@@ -18,21 +18,26 @@ import { HttpError } from "./errors";
 // convertToExcalidrawElements().
 import "./mcp-drawing-core";
 
-let serverDomInitialized = false;
+let mermaidParseQueue: Promise<void> = Promise.resolve();
 
-const ensureServerDomForMermaid = () => {
-  if (serverDomInitialized) {
-    return;
-  }
-  if (typeof globalThis.DOMParser === "undefined") {
-    globalThis.DOMParser =
-      LinkedomDOMParser as unknown as typeof globalThis.DOMParser;
-  }
-  if (typeof globalThis.document === "undefined") {
+const withSerializedMermaidDom = <T>(fn: () => Promise<T>): Promise<T> => {
+  const run = async () => {
+    if (typeof globalThis.DOMParser === "undefined") {
+      globalThis.DOMParser =
+        LinkedomDOMParser as unknown as typeof globalThis.DOMParser;
+    }
+    // Provide a fresh document per serialized Mermaid parse so concurrent calls
+    // never share DOM state.
     const { document } = parseHTML("<!doctype html><html><body></body></html>");
     globalThis.document = document as unknown as typeof globalThis.document;
-  }
-  serverDomInitialized = true;
+    return fn();
+  };
+  const next = mermaidParseQueue.then(run, run);
+  mermaidParseQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
 };
 
 const decodeDataUrl = (
@@ -80,32 +85,30 @@ export const buildMermaidScene = async (
     throw new HttpError(400, "INVALID_INPUT", "Mermaid 定义内容不能为空");
   }
 
-  ensureServerDomForMermaid();
-
-  let parsed: Awaited<ReturnType<typeof parseMermaidToExcalidraw>>;
-  try {
-    parsed = await parseMermaidToExcalidraw(
-      trimmed,
-      MERMAID_TO_EXCALIDRAW_CONFIG,
-    );
-  } catch (err) {
-    if (trimmed.includes('"')) {
-      try {
-        parsed = await parseMermaidToExcalidraw(
-          trimmed.replace(/"/g, "'"),
-          MERMAID_TO_EXCALIDRAW_CONFIG,
-        );
-      } catch {
-        const message =
-          err instanceof Error ? err.message : "Mermaid 语法解析失败";
-        throw new HttpError(400, "INVALID_INPUT", message);
+  const parsed = await withSerializedMermaidDom(async () => {
+    try {
+      return await parseMermaidToExcalidraw(
+        trimmed,
+        MERMAID_TO_EXCALIDRAW_CONFIG,
+      );
+    } catch (err) {
+      if (trimmed.includes('"')) {
+        try {
+          return await parseMermaidToExcalidraw(
+            trimmed.replace(/"/g, "'"),
+            MERMAID_TO_EXCALIDRAW_CONFIG,
+          );
+        } catch {
+          const message =
+            err instanceof Error ? err.message : "Mermaid 语法解析失败";
+          throw new HttpError(400, "INVALID_INPUT", message);
+        }
       }
-    } else {
       const message =
         err instanceof Error ? err.message : "Mermaid 语法解析失败";
       throw new HttpError(400, "INVALID_INPUT", message);
     }
-  }
+  });
 
   const converted = convertToExcalidrawElements(parsed.elements, {
     regenerateIds: true,

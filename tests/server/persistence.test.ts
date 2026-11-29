@@ -3335,6 +3335,23 @@ describe("cloud persistence server", () => {
     expect(artifacts).toHaveLength(0);
   });
 
+  it("rejects cross-site backup GET requests before acquiring the backup lock", async () => {
+    const { handler } = createTestRuntime();
+    const cookie = await authenticate(handler);
+    for (const path of ["/api/backup/snapshot", "/api/backup/full"]) {
+      const response = await request(handler, path, {
+        headers: {
+          Cookie: cookie,
+          "Sec-Fetch-Site": "cross-site",
+        },
+      });
+      expect(response.status).toBe(403);
+      expect(await responseJson<{ code: string }>(response)).toMatchObject({
+        code: "CORS_FORBIDDEN",
+      });
+    }
+  });
+
   it("preflights database snapshot size from stored text before creating artifacts", async () => {
     const { runtime, directory } = createTestRuntime();
     runtime.config.maxBackupBytes = 8 * 1024;

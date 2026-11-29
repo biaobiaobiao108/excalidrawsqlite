@@ -22,12 +22,16 @@ export class TopErrorBoundary extends React.Component<
 
   componentDidCatch(_error: Error) {
     const _localStorage: any = {};
-    for (const [key, value] of Object.entries({ ...localStorage })) {
-      try {
-        _localStorage[key] = JSON.parse(value);
-      } catch (error: any) {
-        _localStorage[key] = value;
+    try {
+      for (const [key, value] of Object.entries({ ...localStorage })) {
+        try {
+          _localStorage[key] = JSON.parse(value);
+        } catch (error: any) {
+          _localStorage[key] = value;
+        }
       }
+    } catch {
+      // Ignore storage access errors so the error boundary still renders.
     }
 
     this.setState({

@@ -38,7 +38,18 @@
       "@excalidraw/utils/*": ["./packages/utils/src/*"]
     }
   },
-  "include": ["packages", "excalidraw-app", "server", "env.d.ts", "react.d.ts"],
+  "include": [
+    "packages",
+    "excalidraw-app",
+    "server",
+    "scripts/build-frontend.ts",
+    "scripts/build-server.ts",
+    "scripts/build-version.ts",
+    "scripts/check-bundle-size.ts",
+    "scripts/serve-static.ts",
+    "env.d.ts",
+    "react.d.ts"
+  ],
   "exclude": [
     "dist",
     "**/dist",

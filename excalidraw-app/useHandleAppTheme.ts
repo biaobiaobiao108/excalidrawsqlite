@@ -10,10 +10,14 @@ const getDarkThemeMediaQuery = (): MediaQueryList | undefined =>
 
 export const useHandleAppTheme = () => {
   const [appTheme, setAppTheme] = useState<Theme | "system">(() => {
-    return (
-      (localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_THEME) as
-        Theme | "system" | null) || THEME.LIGHT
-    );
+    try {
+      return (
+        (localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_THEME) as
+          Theme | "system" | null) || THEME.LIGHT
+      );
+    } catch {
+      return THEME.LIGHT;
+    }
   });
   const [editorTheme, setEditorTheme] = useState<Theme>(THEME.LIGHT);
 
@@ -34,7 +38,11 @@ export const useHandleAppTheme = () => {
   }, [appTheme]);
 
   useLayoutEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.LOCAL_STORAGE_THEME, appTheme);
+    try {
+      localStorage.setItem(STORAGE_KEYS.LOCAL_STORAGE_THEME, appTheme);
+    } catch {
+      // Ignore storage access errors in restricted browser contexts.
+    }
 
     if (appTheme === "system") {
       setEditorTheme(

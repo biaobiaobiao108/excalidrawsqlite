@@ -27,6 +27,23 @@ const compressibleExtensions = new Set([
 ]);
 const compressionThresholdBytes = 1024;
 
+export const precompressStaticFile = (filePath: string) => {
+  const contents = fs.readFileSync(filePath);
+  if (contents.byteLength < compressionThresholdBytes) {
+    return false;
+  }
+  fs.writeFileSync(
+    `${filePath}.br`,
+    brotliCompressSync(contents, {
+      params: {
+        [zlibConstants.BROTLI_PARAM_QUALITY]: 5,
+      },
+    }),
+  );
+  fs.writeFileSync(`${filePath}.gz`, gzipSync(contents, { level: 9 }));
+  return true;
+};
+
 const precompressStaticAssets = (directory: string) => {
   let compressedFileCount = 0;
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -42,20 +59,9 @@ const precompressStaticAssets = (directory: string) => {
       continue;
     }
 
-    const contents = fs.readFileSync(filePath);
-    if (contents.byteLength < compressionThresholdBytes) {
-      continue;
+    if (precompressStaticFile(filePath)) {
+      compressedFileCount += 1;
     }
-    fs.writeFileSync(
-      `${filePath}.br`,
-      brotliCompressSync(contents, {
-        params: {
-          [zlibConstants.BROTLI_PARAM_QUALITY]: 5,
-        },
-      }),
-    );
-    fs.writeFileSync(`${filePath}.gz`, gzipSync(contents, { level: 9 }));
-    compressedFileCount += 1;
   }
   return compressedFileCount;
 };

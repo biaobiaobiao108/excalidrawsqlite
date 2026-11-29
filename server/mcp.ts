@@ -1144,7 +1144,7 @@ export const createMcpRequestHandler = (
         const headers = new Headers({
           "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers":
-            "Accept, Authorization, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id, X-MCP-Token",
+            "Accept, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id",
           "Access-Control-Max-Age": "600",
         });
         const origin = req.headers.get("origin");

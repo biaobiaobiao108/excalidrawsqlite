@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
+import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "bun";
+import { precompressStaticFile } from "./build-frontend";
 
 const appBuildDir = path.resolve(__dirname, "../excalidraw-app/build");
 const versionFile = path.join(appBuildDir, "version.json");
@@ -73,4 +75,7 @@ if (await indexFileHandle.exists()) {
   const content = await indexFileHandle.text();
   const result = content.replace(/{version}/g, version);
   await Bun.write(indexFile, result);
+  if (fs.existsSync(`${indexFile}.br`) || fs.existsSync(`${indexFile}.gz`)) {
+    precompressStaticFile(indexFile);
+  }
 }

@@ -20,6 +20,9 @@ import { streamBackupArchive } from "./stream-response";
 import { requireJsonObject } from "./validation";
 import { writeRateLimitResponse, type RouteContext } from "./routes-shared";
 
+const isCrossSiteRequest = (req: Request) =>
+  req.headers.get("sec-fetch-site")?.toLowerCase() === "cross-site";
+
 export const handleBackupAndAuthRoute = async ({
   runtime,
   req,
@@ -27,6 +30,14 @@ export const handleBackupAndAuthRoute = async ({
   requestAddressResolver,
 }: RouteContext): Promise<Response | null> => {
   if (pathname === "/api/backup/full" && req.method === "GET") {
+    if (isCrossSiteRequest(req)) {
+      return jsonResponse(
+        runtime,
+        req,
+        { error: "不允许跨站触发备份下载", code: "CORS_FORBIDDEN" },
+        403,
+      );
+    }
     if (!isAuthorized(runtime, req)) {
       return jsonResponse(
         runtime,
@@ -75,6 +86,14 @@ export const handleBackupAndAuthRoute = async ({
   }
 
   if (pathname === "/api/backup/snapshot" && req.method === "GET") {
+    if (isCrossSiteRequest(req)) {
+      return jsonResponse(
+        runtime,
+        req,
+        { error: "不允许跨站触发备份下载", code: "CORS_FORBIDDEN" },
+        403,
+      );
+    }
     if (!isAuthorized(runtime, req)) {
       return jsonResponse(
         runtime,
@@ -148,9 +167,10 @@ export const handleBackupAndAuthRoute = async ({
   }
 
   if (pathname === "/api/auth/verify" && req.method === "POST") {
+    const clientKey = getClientKey(runtime, req, requestAddressResolver);
     const rate = consumeRateLimit(
       runtime.authAttempts,
-      getClientKey(runtime, req, requestAddressResolver),
+      clientKey,
       runtime.config.authAttemptsPerWindow,
       AUTH_RATE_WINDOW_MS,
     );
@@ -172,6 +192,7 @@ export const handleBackupAndAuthRoute = async ({
       !runtime.config.authPassword ||
       verifyPassword(password, runtime.config.authPassword)
     ) {
+      runtime.authAttempts.delete(clientKey);
       return jsonResponse(runtime, req, { success: true }, 200, {
         "Set-Cookie": issueSessionCookie(runtime, req),
       });

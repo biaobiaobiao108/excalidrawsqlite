@@ -308,19 +308,27 @@ export class LibraryIndexedDBAdapter {
  * to indexedDB */
 export class LibraryLocalStorageMigrationAdapter {
   static load() {
-    const LSData = localStorage.getItem(
-      STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY,
-    );
-    if (LSData != null) {
-      const libraryItems: ImportedDataState["libraryItems"] =
-        JSON.parse(LSData);
-      if (libraryItems) {
-        return { libraryItems };
+    try {
+      const LSData = localStorage.getItem(
+        STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY,
+      );
+      if (LSData != null) {
+        const libraryItems: ImportedDataState["libraryItems"] =
+          JSON.parse(LSData);
+        if (libraryItems) {
+          return { libraryItems };
+        }
       }
+    } catch {
+      return null;
     }
     return null;
   }
   static clear() {
-    localStorage.removeItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY);
+    } catch {
+      // Ignore storage access errors in restricted browser contexts.
+    }
   }
 }
