@@ -117,6 +117,7 @@
     box-sizing: border-box;
     min-height: 0;
     // 七行命令（40px）、六个间隔（2px）和底部留白（8px）。
+    height: min(300px, 60dvh);
     max-height: min(300px, 60dvh);
     flex: 0 1 auto;
     margin-top: 12px;
@@ -158,10 +159,14 @@
       width: 100%;
       height: 2.5rem;
       padding: 0 0.5rem;
+      border: none;
       border-radius: var(--border-radius-lg, 8px);
+      background: transparent;
+      appearance: none;
       color: var(--popup-text-color);
       cursor: pointer;
       font: inherit;
+      text-align: left;
       --icon-size: 1rem;
 
       &.command-item-large {
@@ -201,7 +206,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-top: 36px;
+      height: 100%;
+      margin-top: 0;
     }
   }
 

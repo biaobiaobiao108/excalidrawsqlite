@@ -5,16 +5,16 @@
 
   .workspace-dialog-content-shell {
     inline-size: min(520px, 100%);
-    block-size: fit-content;
+    block-size: auto;
     max-block-size: min(750px, calc(100dvh - 2rem));
     padding: 1.5rem 1.5rem 0.75rem;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    border-radius: 14px;
+    border-radius: 12px;
     border: 1px solid var(--border-subtle, var(--color-gray-20, #e7e5dd));
     background: var(--surface-elevated, var(--color-surface-lowest, #fffefa));
-    box-shadow: 0 20px 60px rgba(32, 45, 37, 0.16);
+    box-shadow: 0 20px 60px rgba(32, 45, 37, 0.2);
     user-select: none;
     transition: background-color 150ms ease, border-color 150ms ease;
   }
