@@ -15,15 +15,7 @@ import {
   DEFAULT_SIDEBAR,
   debounce,
 } from "@excalidraw/common";
-import {
-  createStore,
-  del,
-  getMany,
-  set,
-  setMany,
-  get,
-  update,
-} from "idb-keyval";
+import { createStore, getMany, set, setMany, get, update } from "idb-keyval";
 
 import { getNonDeletedElements } from "@excalidraw/element";
 
@@ -35,7 +27,6 @@ import type {
   BinaryFileData,
   BinaryFiles,
 } from "@excalidraw/excalidraw/types";
-import type { MaybePromise } from "@excalidraw/common/utility-types";
 
 import { appJotaiStore, atom } from "../app-jotai";
 import { SAVE_TO_LOCAL_STORAGE_TIMEOUT, STORAGE_KEYS } from "../app_constants";

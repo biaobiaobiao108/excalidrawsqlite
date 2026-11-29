@@ -455,7 +455,7 @@ const shouldHideLinkPopup = (
   elementsMap: ElementsMap,
   appState: AppState,
   [clientX, clientY]: GlobalPoint,
-): Boolean => {
+): boolean => {
   const { x: sceneX, y: sceneY } = viewportCoordsToSceneCoords(
     { clientX, clientY },
     appState,

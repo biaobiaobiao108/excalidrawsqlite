@@ -5,13 +5,7 @@ import {
   useExcalidrawAPI,
 } from "@excalidraw/excalidraw";
 import { ErrorDialog } from "@excalidraw/excalidraw/components/ErrorDialog";
-import {
-  EVENT,
-  debounce,
-  isTestEnv,
-  resolvablePromise,
-  isDevEnv,
-} from "@excalidraw/common";
+import { debounce, resolvablePromise, isDevEnv } from "@excalidraw/common";
 import {
   lazy,
   Suspense,
@@ -49,7 +43,6 @@ import type { ResolvablePromise } from "@excalidraw/common/utils";
 
 import CustomStats from "./CustomStats";
 import { useAtomValue } from "./app-jotai";
-import { STORAGE_KEYS } from "./app_constants";
 import { AppFooter } from "./components/AppFooter";
 import { AppMainMenu } from "./components/AppMainMenu";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
@@ -69,7 +62,6 @@ import type { CloudSceneData } from "./data/cloudStorage";
 import { updateStaleImageStatuses } from "./data/FileManager";
 import { FileStatusStore } from "./data/fileStatusStore";
 import { prepareCloudSaveSnapshot } from "./data/prepareCloudSaveSnapshot";
-import { importFromLocalStorage } from "./data/localStorage";
 
 import {
   LibraryIndexedDBAdapter,
@@ -99,8 +91,6 @@ import {
   clearObsoleteLocalFiles,
   getCloudFileIds,
   initializeScene,
-  restoreCloudScene,
-  type InitializeSceneResult,
 } from "./data/editorSceneInit";
 import {
   CloudSaveQueue,
@@ -714,7 +704,7 @@ const ExcalidrawWrapper = (props: {
         sceneId,
         edited: false,
       };
-      let editedDuringLoad = false;
+      let editedDuringLoad: boolean;
       try {
         excalidrawAPI.updateScene({
           elements,

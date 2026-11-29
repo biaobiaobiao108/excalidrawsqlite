@@ -272,8 +272,9 @@ export const actionDeleteSelected = register({
       };
     }
 
-    let { elements: nextElements, appState: nextAppState } =
+    const { elements: nextElements, appState: initialAppState } =
       deleteSelectedElements(elements, appState, app);
+    let nextAppState = initialAppState;
 
     fixBindingsAfterDeletion(
       nextElements,

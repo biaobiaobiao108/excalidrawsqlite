@@ -317,8 +317,8 @@ export const exportToSvg = async (
     appState.frameRendering ?? null,
   );
 
-  let {
-    exportPadding = DEFAULT_EXPORT_PADDING,
+  let { exportPadding = DEFAULT_EXPORT_PADDING } = appState;
+  const {
     exportWithDarkMode = false,
     viewBackgroundColor,
     exportScale = 1,

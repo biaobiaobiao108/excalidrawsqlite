@@ -273,7 +273,7 @@ export const readSystemClipboard = async () => {
         }
       }
     } catch (error: any) {
-      // @ts-ignore
+      // @ts-ignore Safari's Clipboard API types omit read()
       if (navigator.clipboard?.read) {
         console.warn(
           `navigator.clipboard.readText() failed (${error.message}). Failling back to navigator.clipboard.read()`,

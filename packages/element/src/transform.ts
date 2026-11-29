@@ -667,11 +667,12 @@ export const convertToExcalidrawElements = (
       case "diamond":
       case "arrow": {
         if (element.label?.text) {
-          let [container, text] = bindTextToContainer(
+          const [boundContainer, text] = bindTextToContainer(
             excalidrawElement,
             element?.label,
             scene,
           );
+          let container = boundContainer;
           elementStore.add(container);
           elementStore.add(text);
 

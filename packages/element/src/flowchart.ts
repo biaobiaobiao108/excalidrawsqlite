@@ -1,11 +1,6 @@
 import { invariant, toBrandedType, type Bounds } from "@excalidraw/common";
 
-import {
-  clamp,
-  type GlobalPoint,
-  pointFrom,
-  type LocalPoint,
-} from "@excalidraw/math";
+import { clamp, pointFrom } from "@excalidraw/math";
 
 import type {
   AppState,

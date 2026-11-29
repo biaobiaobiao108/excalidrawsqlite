@@ -365,7 +365,7 @@ export const actionChangeStrokeColor = register<
         ...appState,
         ...value,
       },
-      captureUpdate: !!value?.currentItemStrokeColor
+      captureUpdate: value?.currentItemStrokeColor
         ? CaptureUpdateAction.IMMEDIATELY
         : CaptureUpdateAction.EVENTUALLY,
     };
@@ -604,7 +604,8 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
               elements,
               app,
               (element) => element.fillStyle,
-              (element) => element.hasOwnProperty("fillStyle"),
+              (element) =>
+                Object.prototype.hasOwnProperty.call(element, "fillStyle"),
               (hasSelection) =>
                 hasSelection ? null : appState.currentItemFillStyle,
             )}
@@ -689,7 +690,8 @@ export const actionChangeStrokeWidth = register<StrokeWidthKey>({
             elements,
             app,
             getStrokeWidthKeyForElement,
-            (element) => element.hasOwnProperty("strokeWidth"),
+            (element) =>
+              Object.prototype.hasOwnProperty.call(element, "strokeWidth"),
             (hasSelection) =>
               hasSelection ? null : appState.currentItemStrokeWidthKey,
           )}
@@ -743,7 +745,8 @@ export const actionChangeSloppiness = register<ExcalidrawElement["roughness"]>({
             elements,
             app,
             (element) => element.roughness,
-            (element) => element.hasOwnProperty("roughness"),
+            (element) =>
+              Object.prototype.hasOwnProperty.call(element, "roughness"),
             (hasSelection) =>
               hasSelection ? null : appState.currentItemRoughness,
           )}
@@ -879,7 +882,8 @@ export const actionChangeStrokeStyle = register<
             elements,
             app,
             (element) => element.strokeStyle,
-            (element) => element.hasOwnProperty("strokeStyle"),
+            (element) =>
+              Object.prototype.hasOwnProperty.call(element, "strokeStyle"),
             (hasSelection) =>
               hasSelection ? null : appState.currentItemStrokeStyle,
           )}
@@ -1744,7 +1748,8 @@ export const actionChangeRoundness = register<"sharp" | "round">({
                     ? "round"
                     : "sharp",
               (element) =>
-                !isArrowElement(element) && element.hasOwnProperty("roundness"),
+                !isArrowElement(element) &&
+                Object.prototype.hasOwnProperty.call(element, "roundness"),
               (hasSelection) =>
                 hasSelection ? null : appState.currentItemRoundness,
             )}

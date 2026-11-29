@@ -9,8 +9,8 @@ describe("cloud scene refresh ownership", () => {
     const fetch = new Promise<void>((resolve) => {
       finishFetch = resolve;
     });
-    let canvas = "original";
-    let revision = 1;
+    let canvas: string;
+    let revision: number;
     const refresh = (async () => {
       await fetch;
       if (canApply()) {

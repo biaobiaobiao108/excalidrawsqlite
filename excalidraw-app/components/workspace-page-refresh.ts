@@ -17,7 +17,7 @@ export const refreshWorkspacePage = async (
   const seenIds = new Set<string>();
   let cursor: string | null = null;
   let totalCount = knownTotal ?? 0;
-  do {
+  for (;;) {
     if (!isCurrent()) {
       return null;
     }
@@ -42,5 +42,5 @@ export const refreshWorkspacePage = async (
       return { ...page, items, totalCount };
     }
     cursor = page.nextCursor;
-  } while (true);
+  }
 };

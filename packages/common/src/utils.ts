@@ -378,10 +378,7 @@ export const easeOut = (k: number) => {
 };
 
 // https://github.com/lodash/lodash/blob/es/chunk.js
-export const chunk = <T extends any>(
-  array: readonly T[],
-  size: number,
-): T[][] => {
+export const chunk = <T>(array: readonly T[], size: number): T[][] => {
   if (!array.length || size < 1) {
     return [];
   }
@@ -508,6 +505,8 @@ const RS_LTR_CHARS =
   "A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02B8\u0300-\u0590\u0800-\u1FFF" +
   "\u2C00-\uFB1C\uFDFE-\uFE6F\uFEFD-\uFFFF";
 const RS_RTL_CHARS = "\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC";
+// Combining marks are intentionally part of these Unicode ranges.
+// eslint-disable-next-line no-misleading-character-class
 const RE_RTL_CHECK = new RegExp(`^[^${RS_LTR_CHARS}]*[${RS_RTL_CHARS}]`);
 /**
  * Checks whether first directional character is RTL. Meaning whether it starts
@@ -1024,7 +1023,7 @@ export function invariant(condition: any, message: string): asserts condition {
 /**
  * Memoizes on values of `opts` object (strict equality).
  */
-export const memoize = <T extends Record<string, any>, R extends any>(
+export const memoize = <T extends Record<string, any>, R>(
   func: (opts: T) => R,
 ) => {
   let lastArgs: Map<string, any> | undefined;
@@ -1073,7 +1072,7 @@ export const isMemberOf = <T extends string>(
     ? collection.has(value as T)
     : "includes" in collection
       ? collection.includes(value as T)
-      : collection.hasOwnProperty(value);
+      : Object.prototype.hasOwnProperty.call(collection, value);
 };
 
 export const cloneJSON = <T>(obj: T): T => JSON.parse(JSON.stringify(obj));

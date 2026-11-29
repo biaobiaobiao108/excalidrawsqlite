@@ -486,7 +486,7 @@ export const handleFocusPointPointerUp = (
   if (boundElement) {
     scene.mutateElement(boundElement, {
       boundElements: [
-        ...(boundElement.boundElements || [])?.filter(
+        ...(boundElement.boundElements || []).filter(
           ({ id }) => id !== arrow.id,
         ),
         {

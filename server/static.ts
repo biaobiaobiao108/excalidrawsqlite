@@ -86,7 +86,7 @@ export const staticIfNoneMatchMatches = (header: string | null, etag: string) =>
   );
 
 export const buildStaticPath = (staticDir: string, pathname: string) => {
-  let decoded = pathname;
+  let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
   } catch {

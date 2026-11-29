@@ -603,6 +603,9 @@ bun test --check
 # 运行后端持久化测试 (基于 Bun 原生测试驱动)
 bun run test:server
 
+# ESLint 静态检查（React Hooks、TypeScript 推荐规则及项目约定）
+bun run lint
+
 # 全局类型检查（由 Bun 原生 bun check 执行）
 bun run test:typecheck
 
@@ -613,7 +616,7 @@ bun run build
 # 首屏 JS 512 KiB、CSS 220 KiB；懒加载 JS 1 MiB、CSS 220 KiB
 bun run test:size
 
-# 一键运行全量质量测试 (单元、服务端、类型、构建与体积)
+# 一键运行全量质量测试 (Lint、类型、单元、服务端、构建与体积)
 bun run test:all
 ```
 

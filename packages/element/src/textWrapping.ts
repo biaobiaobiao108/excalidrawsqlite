@@ -669,11 +669,12 @@ const trimLine = (
   }
 
   // defensively default to `trimeEnd` in case the regex does not match
-  let [, trimmedLine, whitespaces] = line.match(/^(.+?)(\s+)$/) ?? [
+  const [, initialTrimmedLine, whitespaces] = line.match(/^(.+?)(\s+)$/) ?? [
     line,
     line.trimEnd(),
     "",
   ];
+  let trimmedLine = initialTrimmedLine;
 
   let trimmedLineWidth = getLineWidth(trimmedLine, font);
 

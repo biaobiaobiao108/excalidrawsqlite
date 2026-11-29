@@ -338,7 +338,7 @@ export const getMaximumGroups = <
   elements: T[],
   elementsMap: ElementsMap,
 ): T[][] => {
-  const groups: Map<String, T[]> = new Map<String, T[]>();
+  const groups: Map<string, T[]> = new Map<string, T[]>();
   elements.forEach((element: T) => {
     const groupId =
       element.groupIds.length === 0

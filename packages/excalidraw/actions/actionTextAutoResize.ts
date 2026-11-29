@@ -24,7 +24,7 @@ import { getSelectedElements } from "../scene";
 
 import { register } from "./register";
 
-import type { AppClassProperties, AppState } from "../types";
+import type { AppState } from "../types";
 
 /** the selected free texts (a container's text follows its container) */
 const getSelectedFreeTexts = (

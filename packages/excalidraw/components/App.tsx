@@ -53,7 +53,6 @@ import {
   POINTER_EVENTS,
   TOOL_TYPE,
   DEFAULT_COLLISION_THRESHOLD,
-  DEFAULT_TEXT_ALIGN,
   ARROW_TYPE,
   DEFAULT_REDUCED_GLOBAL_ALPHA,
   isLocalLink,
@@ -432,7 +431,6 @@ import {
 } from "../mermaid";
 import { LassoTrail } from "../lasso";
 import { EraserTrail } from "../eraser";
-import { getShortcutKey } from "../shortcut";
 import { tryParseSpreadsheet } from "../charts";
 
 import ConvertElementTypePopup, {

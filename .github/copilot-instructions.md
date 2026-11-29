@@ -41,7 +41,7 @@
   - Backend/persistence changes: run `bun run test:server` (< 1.5s)
   - Frontend component/logic changes: run `bun test --check` / `bun run test:unit` or `bun run test:typecheck`
   - Document/markdown changes: exempt from testing (commit directly)
-  - Static type checking: run `bun run test:typecheck` (Bun's native `bun check`). This repository does not currently define separate lint or formatter scripts; `bun run test:all` runs the available unit, server, type, production build, and bundle-size checks.
+  - Linting: run `bun run lint` (ESLint flat config). Static type checking: run `bun run test:typecheck` (Bun's native `bun check`). `bun run test:all` runs lint, unit, server, type, production build, and bundle-size checks.
 
 ## Types
 

@@ -1017,7 +1017,7 @@ export const renderElement = (
       break;
     }
     default: {
-      // @ts-ignore
+      // @ts-ignore exhaustive switch for known element types
       throw new Error(`Unimplemented type ${element.type}`);
     }
   }

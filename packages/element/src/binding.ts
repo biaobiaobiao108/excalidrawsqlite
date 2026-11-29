@@ -1422,14 +1422,6 @@ export const moveFrameArrows = (
       updateArrowLabel(arrow, scene, elementsMap);
     } else {
       scene.mutateElement(arrow, moved);
-      const startBindingElement = arrow.startBinding
-        ? elementsMap.get(arrow.startBinding.elementId)
-        : null;
-      const endBindingElement = arrow.endBinding
-        ? startBindingElement?.id === arrow.endBinding.elementId
-          ? startBindingElement
-          : elementsMap.get(arrow.endBinding.elementId)
-        : null;
       LinearElementEditor.movePoints(
         arrow,
         scene,

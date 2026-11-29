@@ -118,7 +118,7 @@ const _newElementBase = <T extends ExcalidrawElement>(
       y,
       width,
       height,
-      // @ts-ignore
+      // @ts-ignore points only exist on linear elements
       points: rest.points,
     });
   }
@@ -149,7 +149,7 @@ const _newElementBase = <T extends ExcalidrawElement>(
     seed: rest.seed ?? randomInteger(),
     version: rest.version || 1,
     versionNonce: rest.versionNonce ?? 0,
-    isDeleted: false as false,
+    isDeleted: false as const,
     boundElements,
     updated: getUpdatedTimestamp(),
     link,
@@ -320,11 +320,13 @@ const getAdjustedDimensions = (
   width: number;
   height: number;
 } => {
-  let { width: nextWidth, height: nextHeight } = measureText(
+  const measured = measureText(
     nextText,
     getFontString(element),
     element.lineHeight,
   );
+  let nextWidth = measured.width;
+  const nextHeight = measured.height;
 
   // wrapped text
   if (!element.autoResize) {

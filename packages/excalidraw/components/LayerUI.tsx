@@ -703,16 +703,16 @@ const LayerUI = ({
 
 const stripIrrelevantAppStateProps = (appState: AppState): UIAppState => {
   const {
-    cursorButton,
-    scrollX,
-    scrollY,
-    zoom,
-    shouldCacheIgnoreZoom,
-    snapLines,
-    originSnapOffset,
-    suggestedBinding,
-    frameToHighlight,
-    elementsToHighlight,
+    cursorButton: _cursorButton,
+    scrollX: _scrollX,
+    scrollY: _scrollY,
+    zoom: _zoom,
+    shouldCacheIgnoreZoom: _shouldCacheIgnoreZoom,
+    snapLines: _snapLines,
+    originSnapOffset: _originSnapOffset,
+    suggestedBinding: _suggestedBinding,
+    frameToHighlight: _frameToHighlight,
+    elementsToHighlight: _elementsToHighlight,
     ...ret
   } = appState;
   return ret;

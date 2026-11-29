@@ -1131,10 +1131,6 @@ describe("cloud persistence server", () => {
       password: "test-password",
     });
     expect(response.headers.get("set-cookie")).toContain("Max-Age=2");
-    const token = response.headers
-      .get("set-cookie")!
-      .split(";", 1)[0]
-      .slice("excalidraw_session=".length);
     expect(
       (
         runtime.db.query("SELECT COUNT(*) AS count FROM sessions").get() as {

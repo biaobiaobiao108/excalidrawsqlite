@@ -25,7 +25,7 @@ export const withBatchedUpdatesThrottled = <
 >(
   func: Parameters<TFunction>["length"] extends 0 | 1 ? TFunction : never,
 ) => {
-  // @ts-ignore
+  // @ts-ignore throttleRAF preserves the wrapped signature
   return throttleRAF<Parameters<TFunction>>(((event) => {
     unstable_batchedUpdates(func, event);
   }) as TFunction);

@@ -70,7 +70,6 @@ import {
 } from "./workspace-home-model";
 import {
   applyBoardSelectionClick,
-  isBoardSelectionModifierClick,
   pruneBoardSelection,
   type BoardSelectionClick,
   type BoardSelectionState,
@@ -502,11 +501,10 @@ export const WorkspaceHome = ({
         }
       } finally {
         if (fullRefreshRef.current === requestId) fullRefreshRef.current = 0;
-        if (!isCurrent()) {
-          return;
+        if (isCurrent()) {
+          workspaceLoadedRef.current = true;
+          setLoading(false);
         }
-        workspaceLoadedRef.current = true;
-        setLoading(false);
       }
     },
     [requireAuthentication],

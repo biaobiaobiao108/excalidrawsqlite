@@ -164,7 +164,7 @@ export const getPathId = (pathname: string, prefix: string, kind: IdKind) => {
   if (!rawId || rawId.includes("/")) {
     throw new HttpError(400, "INVALID_ID", "无效的资源 ID");
   }
-  let id = "";
+  let id: string;
   try {
     id = decodeURIComponent(rawId);
   } catch {

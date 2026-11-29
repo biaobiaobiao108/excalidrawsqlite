@@ -654,17 +654,18 @@ export const cleanupOrphanedFiles = async (runtime: ServerRuntime) => {
         storage_path: string | null;
         updated_at: number;
       }>;
-    let cursor = orphanFileCleanupCursors.get(runtime);
+    const cursor = orphanFileCleanupCursors.get(runtime);
     let rows = findRows(cursor);
     if (rows.length === 0 && cursor) {
-      cursor = undefined;
       orphanFileCleanupCursors.delete(runtime);
       rows = findRows();
     }
 
     for (const row of rows) {
-      cursor = { updatedAt: row.updated_at, id: row.id };
-      orphanFileCleanupCursors.set(runtime, cursor);
+      orphanFileCleanupCursors.set(runtime, {
+        updatedAt: row.updated_at,
+        id: row.id,
+      });
       const filePath = getFilePath(runtime, row.id);
       const quarantinePath = `${filePath}.${randomHex(8)}.gc`;
       let quarantined = false;

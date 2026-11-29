@@ -13,10 +13,7 @@ export const appJotaiStore = createStore();
 
 export { atom, Provider, useAtom, useAtomValue, useSetAtom };
 
-export const useAtomWithInitialValue = <
-  T extends unknown,
-  A extends PrimitiveAtom<T>,
->(
+export const useAtomWithInitialValue = <T, A extends PrimitiveAtom<T>>(
   atom: A,
   initialValue: T | (() => T),
 ) => {
@@ -24,7 +21,7 @@ export const useAtomWithInitialValue = <
 
   useLayoutEffect(() => {
     if (typeof initialValue === "function") {
-      // @ts-ignore
+      // @ts-ignore setValue accepts lazy updater overloads
       setValue(initialValue());
     } else {
       setValue(initialValue);

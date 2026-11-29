@@ -439,7 +439,6 @@ export const handleSceneRoute = async ({
     }
     const nextUpdatedAt = existing.updated_at;
     const revision = currentRevision + 1;
-    let resolvedTargetFolderId: string | null = existing.folder_id || null;
     const transaction = runtime.db.transaction(() => {
       const targetFolderId = resolveSceneFolder(
         runtime,
@@ -447,7 +446,6 @@ export const handleSceneRoute = async ({
         folderId,
         folderName,
       );
-      resolvedTargetFolderId = targetFolderId;
       if (folderName !== undefined) {
         if (
           targetFolderId === existing.folder_id &&

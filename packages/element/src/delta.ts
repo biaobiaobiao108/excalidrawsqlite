@@ -932,13 +932,13 @@ export class AppStateDelta implements DeltaContainer<AppState> {
   ): Partial<ObservedStandaloneAppState> {
     // WARN: Do not remove the type-casts as they here to ensure proper type checks
     const {
-      editingGroupId,
-      selectedGroupIds,
-      selectedElementIds,
-      selectedLinearElement,
-      croppingElementId,
-      lockedMultiSelections,
-      activeLockedId,
+      editingGroupId: _editingGroupId,
+      selectedGroupIds: _selectedGroupIds,
+      selectedElementIds: _selectedElementIds,
+      selectedLinearElement: _selectedLinearElement,
+      croppingElementId: _croppingElementId,
+      lockedMultiSelections: _lockedMultiSelections,
+      activeLockedId: _activeLockedId,
       ...standaloneProps
     } = delta as ObservedAppState;
 
@@ -952,8 +952,11 @@ export class AppStateDelta implements DeltaContainer<AppState> {
     delta: Partial<ObservedAppState>,
   ): Partial<ObservedElementsAppState> {
     // WARN: Do not remove the type-casts as they here to ensure proper type checks
-    const { name, viewBackgroundColor, ...elementsProps } =
-      delta as ObservedAppState;
+    const {
+      name: _name,
+      viewBackgroundColor: _viewBackgroundColor,
+      ...elementsProps
+    } = delta as ObservedAppState;
 
     return elementsProps as SubtypeOf<
       typeof elementsProps,
@@ -996,9 +999,8 @@ export class AppStateDelta implements DeltaContainer<AppState> {
       if (isTestEnv() || isDevEnv()) {
         throw e;
       }
-    } finally {
-      return [deleted, inserted];
     }
+    return [deleted, inserted];
   }
 
   private static orderAppStateKeys(partial: Partial<ObservedAppState>) {
@@ -1458,9 +1460,8 @@ export class ElementsDelta implements DeltaContainer<SceneElementsMap> {
       if (isTestEnv() || isDevEnv()) {
         throw e;
       }
-    } finally {
-      return [nextElements, flags.containsVisibleDifference];
     }
+    return [nextElements, flags.containsVisibleDifference];
   }
 
   public squash(delta: ElementsDelta): this {
@@ -1687,7 +1688,7 @@ export class ElementsDelta implements DeltaContainer<SceneElementsMap> {
 
     if (!flags.containsVisibleDifference) {
       // strip away fractional index, as even if it would be different, it doesn't have to result in visible change
-      const { index, ...rest } = directlyApplicablePartial;
+      const { index: _index, ...rest } = directlyApplicablePartial;
       const containsVisibleDifference = ElementsDelta.checkForVisibleDifference(
         element,
         rest,
@@ -1907,9 +1908,8 @@ export class ElementsDelta implements DeltaContainer<SceneElementsMap> {
       if (isTestEnv() || isDevEnv()) {
         throw e;
       }
-    } finally {
-      return nextElements;
     }
+    return nextElements;
   }
 
   private static redrawTextBoundingBoxes(
@@ -2054,15 +2054,14 @@ export class ElementsDelta implements DeltaContainer<SceneElementsMap> {
       if (isTestEnv() || isDevEnv()) {
         throw e;
       }
-    } finally {
-      return [deleted, inserted];
     }
+    return [deleted, inserted];
   }
 
   private static stripIrrelevantProps(
     partial: Partial<OrderedExcalidrawElement>,
   ): ElementPartial {
-    const { id, updated, ...strippedPartial } = partial;
+    const { id: _id, updated: _updated, ...strippedPartial } = partial;
 
     return strippedPartial;
   }

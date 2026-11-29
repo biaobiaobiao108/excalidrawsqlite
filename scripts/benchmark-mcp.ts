@@ -98,6 +98,9 @@ const measure = async (
   });
 };
 
+if (!directory.startsWith(tempRoot + path.sep) || directory === tempRoot)
+  throw new Error("Unexpected benchmark cleanup path");
+
 try {
   await client.connect(transport);
   const tools = await client.listTools();
@@ -225,7 +228,5 @@ try {
   await client.close();
   await handler.close();
   runtime.db.close();
-  if (!directory.startsWith(tempRoot + path.sep) || directory === tempRoot)
-    throw new Error("Unexpected benchmark cleanup path");
   await rm(directory, { recursive: true, force: true });
 }

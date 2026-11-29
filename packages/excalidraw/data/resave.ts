@@ -25,7 +25,9 @@ export const resaveAsImageWithScene = async (
     );
   }
 
-  let { elements, appState, files } = await data;
+  const resolved = await data;
+  const { elements, files } = resolved;
+  let appState = resolved.appState;
 
   const { exportBackground, viewBackgroundColor } = appState;
 

@@ -8,8 +8,7 @@ export const createEditorAppLoader = (
   return () => {
     if (!loadPromise) {
       const pending = importEditorApp();
-      let wrapped: Promise<EditorAppModule>;
-      wrapped = pending.catch((error) => {
+      const wrapped = pending.catch((error) => {
         if (loadPromise === wrapped) {
           loadPromise = null;
         }

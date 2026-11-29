@@ -712,7 +712,7 @@ const renderElementToSvg = (
 
         addToRoot(g || node, element);
       } else {
-        // @ts-ignore
+        // @ts-ignore exhaustive switch for known element types
         throw new Error(`Unimplemented type ${element.type}`);
       }
     }

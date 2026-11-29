@@ -178,7 +178,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
 
     // Block pinch-zooming on iOS outside of the content area
     const handleTouchMove = (event: TouchEvent) => {
-      // @ts-ignore
+      // @ts-ignore Safari TouchEvent exposes non-standard scale
       if (typeof event.scale === "number" && event.scale !== 1) {
         event.preventDefault();
       }
@@ -262,7 +262,7 @@ const areEqual = (prevProps: ExcalidrawProps, nextProps: ExcalidrawProps) => {
   }
 
   const {
-    initialData: prevInitialData,
+    initialData: _prevInitialData,
     UIOptions: prevUIOptions = {},
     imageOptions: prevImageOptions,
     interaction: prevInteraction,
@@ -271,7 +271,7 @@ const areEqual = (prevProps: ExcalidrawProps, nextProps: ExcalidrawProps) => {
     ...prev
   } = prevProps;
   const {
-    initialData: nextInitialData,
+    initialData: _nextInitialData,
     UIOptions: nextUIOptions = {},
     imageOptions: nextImageOptions,
     interaction: nextInteraction,

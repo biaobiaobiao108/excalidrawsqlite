@@ -414,7 +414,7 @@ export const initializeDatabase = (
     findMigration(migrations, source);
   db.run("PRAGMA busy_timeout = 10000");
   db.run("PRAGMA foreign_keys = ON");
-  let version = readSchemaVersion(db);
+  const version = readSchemaVersion(db);
   if (version > current) throw schemaVersionError(version, current);
   if (version === 0) {
     const baseline = createSchemaAtVersion(BASELINE_SCHEMA_VERSION, migrations);
@@ -431,7 +431,6 @@ export const initializeDatabase = (
     } finally {
       baseline.close();
     }
-    version = readSchemaVersion(db);
   }
   db.transaction(() => {
     const storedVersion = readSchemaVersion(db);

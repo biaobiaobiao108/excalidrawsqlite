@@ -159,7 +159,7 @@ export class LinearElementEditor {
 
   // @deprecated renamed to initialState because the data is used during linear
   // element click creation as well (with multiple pointer down events)
-  // @ts-ignore
+  // @ts-ignore deprecated field retained for API compatibility
   public readonly pointerDownState: never;
 
   constructor(

@@ -211,7 +211,6 @@ export const fetchWithTimeout = async (
   }
   let timedOut = false;
   let responseBody: ReadableStream<Uint8Array> | null = null;
-  let timeout: ReturnType<typeof setTimeout>;
   let rejectTimeout!: (reason: CloudApiError) => void;
   const timeoutPromise = new Promise<never>((_, reject) => {
     rejectTimeout = reject;
@@ -221,7 +220,7 @@ export const fetchWithTimeout = async (
     clearTimeout(timeout);
     callerSignal?.removeEventListener("abort", abortFromCaller);
   };
-  timeout = setTimeout(() => {
+  const timeout = setTimeout(() => {
     timedOut = true;
     controller.abort();
     void responseBody?.cancel().catch(() => {});

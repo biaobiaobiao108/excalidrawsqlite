@@ -11,18 +11,6 @@ import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
 import { createServerConfig } from "../../server/config";
 
-type Element = {
-  id: string;
-  type: string;
-  x: number;
-  y: number;
-  groupIds: string[];
-  points?: number[][];
-  startBinding?: { elementId: string } | null;
-  endBinding?: { elementId: string } | null;
-};
-type Board = { revision: number; elements: Element[] };
-
 const withClient = async (
   run: (
     client: Client,

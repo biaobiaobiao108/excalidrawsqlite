@@ -705,7 +705,7 @@ export const WorkspaceCommandPalette: React.FC<
     ];
 
     for (const cat of categoryOrder) {
-      let items: PaletteCommand[] = [];
+      let items: PaletteCommand[];
       if (cat === "常用操作") {
         items = [
           ...dynamicActions,

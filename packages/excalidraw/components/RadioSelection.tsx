@@ -4,6 +4,8 @@ import { RadioButton } from "./RadioButton";
 
 import type { JSX } from "react";
 
+// Primitive option values such as font IDs are valid selection values.
+// eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
 export const RadioSelection = <T extends Object>(
   props: {
     options: {

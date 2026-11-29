@@ -15,7 +15,6 @@ import {
 import type { ServerRuntime } from "./types";
 
 type HealthCheck = { get: () => unknown };
-type StaticEncoding = "br" | "gzip";
 
 const compressibleStaticExtensions = new Set([
   ".css",

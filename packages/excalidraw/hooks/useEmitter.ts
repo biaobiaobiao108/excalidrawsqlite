@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { Emitter } from "@excalidraw/common";
 
-export const useEmitter = <TEvent extends unknown>(
+export const useEmitter = <TEvent>(
   emitter: Emitter<[TEvent]>,
   initialState: TEvent,
 ) => {

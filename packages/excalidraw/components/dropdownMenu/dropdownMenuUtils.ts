@@ -5,15 +5,15 @@ const getMenuComponent = (component: string) => (children: React.ReactNode) => {
     (child) =>
       React.isValidElement(child) &&
       typeof child.type !== "string" &&
-      //@ts-ignore
+      //@ts-ignore React element type is not narrowed by isValidElement
       child?.type.displayName &&
-      //@ts-ignore
+      //@ts-ignore React element type is not narrowed by isValidElement
       child.type.displayName === component,
   );
   if (!comp) {
     return null;
   }
-  //@ts-ignore
+  //@ts-ignore comp is narrowed above but React's generic type stays broad
   return comp;
 };
 

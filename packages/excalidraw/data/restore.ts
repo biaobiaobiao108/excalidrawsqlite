@@ -583,6 +583,7 @@ export const restoreElement = (
       });
     case "line":
     // @ts-ignore LEGACY type
+    // falls through
     case "draw":
       const startArrowhead = normalizeArrowhead(element.startArrowhead);
       const endArrowhead = normalizeArrowhead(element.endArrowhead);

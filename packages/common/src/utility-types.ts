@@ -70,7 +70,7 @@ export type AllPossibleKeys<T> = T extends any ? keyof T : never;
 
 /** Strip all the methods or functions from a type */
 export type DTO<T> = {
-  [K in keyof T as T[K] extends Function ? never : K]: T[K];
+  [K in keyof T as T[K] extends (...args: any[]) => any ? never : K]: T[K];
 };
 
 export type MapEntry<M extends Map<any, any>> =
