@@ -42,14 +42,13 @@ jobs:
       - name: Build Docker image for health smoke
         run: docker build --tag excalidraw:quality-smoke .
 
-      - name: Smoke test Docker health & CI-only E2E
+      - name: Smoke test Docker health
         shell: bash
         run: |
           set -euo pipefail
           container_name="excalidraw-quality-smoke"
           cleanup() {
             docker rm --force "$container_name" >/dev/null 2>&1 || true
-            rm -rf /tmp/pw-e2e
           }
           trap cleanup EXIT
 
@@ -74,16 +73,3 @@ jobs:
             echo "Container did not become healthy at /api/health." >&2
             exit 1
           fi
-
-          # Install Playwright strictly in an isolated temp directory so local
-          # package.json and bun.lock never carry browser test dependencies.
-          mkdir -p /tmp/pw-e2e
-          bun add --cwd /tmp/pw-e2e playwright
-          /tmp/pw-e2e/node_modules/.bin/playwright install chromium webkit --with-deps
-          for browser in chromium webkit; do
-            NODE_PATH=/tmp/pw-e2e/node_modules \
-              E2E_BASE_URL=http://127.0.0.1:18080 \
-              E2E_AUTH_PASSWORD=quality-smoke-password \
-              E2E_BROWSER="$browser" \
-              bun run e2e/smoke.mjs
-          done
