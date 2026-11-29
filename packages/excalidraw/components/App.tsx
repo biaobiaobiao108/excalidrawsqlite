@@ -14368,7 +14368,6 @@ class App extends React.Component<AppProps, AppState> {
       CONTEXT_MENU_SEPARATOR,
       actionToggleLinearEditor,
       actionEditTTDDiagram,
-      actionEditTTDDiagram,
       CONTEXT_MENU_SEPARATOR,
       actionLink,
       actionCopyElementLink,
