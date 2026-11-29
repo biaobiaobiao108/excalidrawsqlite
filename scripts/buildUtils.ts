@@ -1,10 +1,10 @@
 import path from "node:path";
-import { build } from "esbuild";
+import { build, type BuildOptions } from "esbuild";
 import { sassPlugin } from "esbuild-sass-plugin";
 import { woff2ServerPlugin } from "./woff2/woff2-esbuild-plugins";
 
 // contains all dependencies bundled inside
-const getConfig = (outdir) => ({
+const getConfig = (outdir: string): BuildOptions => ({
   outdir,
   bundle: true,
   format: "esm",
@@ -33,7 +33,7 @@ const getConfig = (outdir) => ({
   },
 });
 
-function buildDev(config) {
+function buildDev(config: BuildOptions) {
   return build({
     ...config,
     sourcemap: true,
@@ -49,7 +49,7 @@ function buildDev(config) {
   });
 }
 
-function buildProd(config) {
+function buildProd(config: BuildOptions) {
   return build({
     ...config,
     minify: true,

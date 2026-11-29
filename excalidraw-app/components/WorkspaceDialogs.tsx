@@ -197,12 +197,14 @@ export const WorkspaceContextMenu = ({
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const initialReturnFocusToRef = useRef(state.returnFocusTo);
   const [position, setPosition] = useState({ x: state.x, y: state.y });
   const [activeItem, setActiveItem] = useState<string | null>(null);
 
   useEffect(() => {
+    const menuNode = menuRef.current;
     previousFocusRef.current =
-      state.returnFocusTo ||
+      initialReturnFocusToRef.current ||
       (document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null);
@@ -213,7 +215,7 @@ export const WorkspaceContextMenu = ({
         previousFocus?.isConnected &&
         (!activeElement ||
           activeElement === document.body ||
-          menuRef.current?.contains(activeElement))
+          menuNode?.contains(activeElement))
       ) {
         previousFocus.focus({ preventScroll: true });
       }

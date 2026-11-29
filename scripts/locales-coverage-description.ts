@@ -164,15 +164,16 @@ const languages = {
   "th-TH": "ภาษาไทย",
 };
 
-const rowData = await Bun.file(
+const rowData = (await Bun.file(
   path.join(import.meta.dir, "../packages/excalidraw/locales/percentages.json"),
-).json();
+).json()) as Record<string, number>;
 
-const coverages = Object.entries(rowData)
+const coverages: Record<string, number> = Object.entries(rowData)
   .sort(([, a], [, b]) => b - a)
-  .reduce((r, [k, v]) => ({ ...r, [k]: v }), {});
+  .reduce<Record<string, number>>((r, [k, v]) => ({ ...r, [k]: v }), {});
 
-const boldIf = (text, condition) => (condition ? `**${text}**` : text);
+const boldIf = (text: string | number, condition: boolean) =>
+  condition ? `**${text}**` : text;
 
 const printHeader = () => {
   let result = "| | Flag | Locale | % |\n";
@@ -180,16 +181,20 @@ const printHeader = () => {
   return result;
 };
 
-const printRow = (id, locale, coverage) => {
+const flagMap: Record<string, string> = flags;
+const languageMap: Record<string, string> = languages;
+const crowdinCodeMap: Record<string, string> = crowdinMap;
+
+const printRow = (id: number, locale: string, coverage: number) => {
   const isOver = coverage >= THRESSHOLD;
   let result = `| ${isOver ? id : "..."} | `;
-  result += `${locale in flags ? flags[locale] : ""} | `;
-  const language = locale in languages ? languages[locale] : locale;
-  if (locale in crowdinMap && crowdinMap[locale]) {
+  result += `${flagMap[locale] ?? ""} | `;
+  const language = languageMap[locale] ?? locale;
+  if (crowdinCodeMap[locale]) {
     result += `[${boldIf(
       language,
       isOver,
-    )}](https://crowdin.com/translate/excalidraw/10/${crowdinMap[locale]}) | `;
+    )}](https://crowdin.com/translate/excalidraw/10/${crowdinCodeMap[locale]}) | `;
   } else {
     result += `${boldIf(language, isOver)} | `;
   }

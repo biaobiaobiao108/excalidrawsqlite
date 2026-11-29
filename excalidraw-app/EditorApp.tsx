@@ -377,10 +377,10 @@ const ExcalidrawWrapper = (props: {
       }),
     [saveThumbnailDebounced, showSavedStatus],
   );
-  const deletedRecoveries = useMemo(
-    () => cloudSaveQueue.getUnavailableScenes(),
-    [cloudSaveQueue, deletedRecoveryVersion],
-  );
+  const deletedRecoveries = useMemo(() => {
+    void deletedRecoveryVersion;
+    return cloudSaveQueue.getUnavailableScenes();
+  }, [cloudSaveQueue, deletedRecoveryVersion]);
   const otherDraft =
     otherDrafts.find((draft) => draft.key === selectedDraftId) ??
     otherDrafts[0];

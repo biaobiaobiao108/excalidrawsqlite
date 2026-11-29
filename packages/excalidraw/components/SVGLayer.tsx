@@ -23,7 +23,7 @@ export const SVGLayer = ({ trails }: SVGLayerProps) => {
         trail.stop();
       }
     };
-  }, trails);
+  }, [trails]);
 
   return (
     <div className="SVGLayer">

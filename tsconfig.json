@@ -42,11 +42,7 @@
     "packages",
     "excalidraw-app",
     "server",
-    "scripts/build-frontend.ts",
-    "scripts/build-server.ts",
-    "scripts/build-version.ts",
-    "scripts/check-bundle-size.ts",
-    "scripts/serve-static.ts",
+    "scripts",
     "env.d.ts",
     "react.d.ts"
   ],

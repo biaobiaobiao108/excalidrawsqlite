@@ -38,6 +38,14 @@ declare module "*.css" {
   export default content;
 }
 
+declare module "wawoff2" {
+  const wawoff2: {
+    compress: (input: ArrayBuffer | Uint8Array) => Promise<Uint8Array>;
+    decompress: (input: ArrayBuffer | Uint8Array) => Promise<Uint8Array>;
+  };
+  export default wawoff2;
+}
+
 interface ImportMetaEnv {
   MODE?: "development" | "production" | "test";
   NODE_ENV?: "development" | "production" | "test";

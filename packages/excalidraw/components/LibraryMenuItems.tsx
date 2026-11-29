@@ -84,6 +84,7 @@ export default function LibraryMenuItems({
     if (scrollPosition > 0) {
       libraryContainerRef.current?.scrollTo(0, scrollPosition);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const { svgCache } = useLibraryCache();

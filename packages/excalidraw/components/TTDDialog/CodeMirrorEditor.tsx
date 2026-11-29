@@ -226,6 +226,7 @@ const CodeMirrorEditor = ({
       view.destroy();
       viewRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- EditorView is initialized once on mount; prop updates use compartments
   }, []);
 
   // Swap theme dynamically via compartment
