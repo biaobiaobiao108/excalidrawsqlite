@@ -326,6 +326,7 @@ import {
   actionLink,
   actionToggleElementLock,
   actionToggleLinearEditor,
+  actionEditTTDDiagram,
   actionToggleObjectsSnapMode,
   actionToggleArrowBinding,
   actionToggleMidpointSnapping,
@@ -5092,6 +5093,127 @@ class App extends React.Component<AppProps, AppState> {
         offsets: { ui: true },
       });
     }
+  };
+
+  replaceTTDElements = (opts: {
+    targetElementIds: readonly ExcalidrawElement["id"][];
+    elements: readonly ExcalidrawElement[];
+    files: BinaryFiles | null;
+  }) => {
+    const targetIdSet = new Set(opts.targetElementIds);
+    const oldElements = this.scene
+      .getNonDeletedElements()
+      .filter((el) => targetIdSet.has(el.id));
+
+    if (!oldElements.length) {
+      this.addElementsFromPasteOrLibrary({
+        elements: opts.elements,
+        files: opts.files,
+        position: "center",
+        fit: "scale-down",
+        alreadyDuplicated: true,
+      });
+      return;
+    }
+
+    const restoredElements = restoreElements(opts.elements, null, {
+      deleteInvisibleElements: true,
+    });
+    if (!restoredElements.length) {
+      return;
+    }
+
+    const [oldMinX, oldMinY, oldMaxX, oldMaxY] = getCommonBounds(oldElements);
+    const oldCenterX = (oldMinX + oldMaxX) / 2;
+    const oldCenterY = (oldMinY + oldMaxY) / 2;
+
+    const [newMinX, newMinY, newMaxX, newMaxY] =
+      getCommonBounds(restoredElements);
+    const newCenterX = (newMinX + newMaxX) / 2;
+    const newCenterY = (newMinY + newMaxY) / 2;
+
+    const [gridX, gridY] = getGridPoint(
+      newMinX + (oldCenterX - newCenterX),
+      newMinY + (oldCenterY - newCenterY),
+      this.getEffectiveGridSize(),
+    );
+
+    const firstFrameId = oldElements[0].frameId;
+    const sharedFrameId =
+      firstFrameId && oldElements.every((el) => el.frameId === firstFrameId)
+        ? firstFrameId
+        : null;
+
+    const positionedElements = restoredElements.map((element) =>
+      newElementWith(element, {
+        x: element.x + gridX - newMinX,
+        y: element.y + gridY - newMinY,
+        ...(sharedFrameId ? { frameId: sharedFrameId } : {}),
+      }),
+    ) as NonDeletedExcalidrawElement[];
+
+    const prevElements = this.scene.getElementsIncludingDeleted();
+    const nextElements: ExcalidrawElement[] = [
+      ...prevElements.map((el) =>
+        targetIdSet.has(el.id) && !el.isDeleted
+          ? newElementWith(el, { isDeleted: true })
+          : el,
+      ),
+      ...positionedElements,
+    ];
+
+    syncMovedIndices(nextElements, arrayToMap(positionedElements));
+
+    this.scene.replaceAllElements(nextElements);
+
+    positionedElements.forEach((newElement) => {
+      if (isTextElement(newElement) && isBoundToContainer(newElement)) {
+        const container = getContainerElement(
+          newElement,
+          this.scene.getElementsMapIncludingDeleted(),
+        );
+        redrawTextBoundingBox(newElement, container, this.scene);
+      }
+    });
+
+    if (isSafari) {
+      Fonts.loadElementsFonts(positionedElements, this.ownerDocument).then(
+        (fontFaces) => {
+          this.fonts.onLoaded(fontFaces);
+        },
+      );
+    }
+
+    if (opts.files) {
+      this.addMissingFiles(opts.files);
+    }
+
+    const nextElementsToSelect =
+      excludeElementsInFramesFromSelection(positionedElements);
+
+    this.store.scheduleCapture();
+    this.setState(
+      {
+        ...this.state,
+        ...getSelectionStateForElements(
+          nextElementsToSelect,
+          this.scene.getNonDeletedElements(),
+          {
+            ...this.state,
+            editingGroupId: null,
+          },
+        ),
+      },
+      () => {
+        if (opts.files) {
+          this.addNewImagesToImageCache();
+        }
+      },
+    );
+    this.setActiveTool(
+      { type: this.state.preferredSelectionTool.type },
+      { keepSelection: true },
+    );
   };
 
   // TODO rewrite this to paste both text & images at the same time if
@@ -14245,6 +14367,8 @@ class App extends React.Component<AppProps, AppState> {
       actionFlipVertical,
       CONTEXT_MENU_SEPARATOR,
       actionToggleLinearEditor,
+      actionEditTTDDiagram,
+      actionEditTTDDiagram,
       CONTEXT_MENU_SEPARATOR,
       actionLink,
       actionCopyElementLink,

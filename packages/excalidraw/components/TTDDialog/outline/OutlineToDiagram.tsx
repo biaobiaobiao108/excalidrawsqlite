@@ -22,6 +22,8 @@ import { TTDDialogPanels } from "../TTDDialogPanels";
 import { TTDDialogSubmitShortcut } from "../TTDDialogSubmitShortcut";
 import { insertToEditor } from "../common";
 
+import type { TTDEditingContext } from "../ttdMetadata";
+
 import { OutlineParseError, parseOutlineToTree } from "./parser";
 import { layoutMindmap } from "./layout";
 import { generateExcalidrawFromLayout } from "./generator";
@@ -60,11 +62,18 @@ const getOutlineErrorMessage = (error: unknown): string => {
   return t("outline.renderError") || "大纲预览生成失败，请检查输入后重试";
 };
 
-export const OutlineToDiagram = ({ isActive }: { isActive?: boolean }) => {
+export const OutlineToDiagram = ({
+  isActive,
+  editing,
+}: {
+  isActive?: boolean;
+  editing?: TTDEditingContext;
+}) => {
   const [text, setText] = useState(
     () =>
-      EditorLocalStorage.get<string>(EDITOR_LS_KEYS.OUTLINE_TO_DIAGRAM) ||
-      DEFAULT_OUTLINE_EXAMPLE,
+      editing?.source ??
+      (EditorLocalStorage.get<string>(EDITOR_LS_KEYS.OUTLINE_TO_DIAGRAM) ||
+        DEFAULT_OUTLINE_EXAMPLE),
   );
   const [error, setError] = useState<string | null>(null);
   const [previewState, setPreviewState] =
@@ -176,16 +185,22 @@ export const OutlineToDiagram = ({ isActive }: { isActive?: boolean }) => {
 
     if (isActive) {
       void doRender();
-      debouncedSaveOutline(text);
+      if (!editing) {
+        debouncedSaveOutline(text);
+      }
     }
-  }, [text, isActive, theme, app]);
+  }, [text, isActive, theme, app, editing]);
 
   useEffect(
     () => () => {
       renderGenerationRef.current += 1;
-      debouncedSaveOutline.flush();
+      if (!editing) {
+        debouncedSaveOutline.flush();
+      } else {
+        debouncedSaveOutline.cancel();
+      }
     },
-    [],
+    [editing],
   );
 
   const onInsertToEditor = () => {
@@ -199,6 +214,9 @@ export const OutlineToDiagram = ({ isActive }: { isActive?: boolean }) => {
     insertToEditor({
       app,
       data,
+      kind: "outline",
+      text,
+      editing,
     });
   };
 
@@ -238,7 +256,9 @@ export const OutlineToDiagram = ({ isActive }: { isActive?: boolean }) => {
           panelActions={[
             {
               action: onInsertToEditor,
-              label: t("mermaid.button") || "插入",
+              label: editing
+                ? t("mermaid.updateButton") || "Update"
+                : t("mermaid.button") || "插入",
               icon: ArrowRightIcon,
               variant: "button",
               disabled: !canInsert,

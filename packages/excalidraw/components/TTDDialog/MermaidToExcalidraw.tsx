@@ -32,6 +32,7 @@ import {
 import "./MermaidToExcalidraw.scss";
 
 import type { BinaryFiles } from "../../types";
+import type { TTDEditingContext } from "./ttdMetadata";
 import type { MermaidToExcalidrawLibProps } from "./types";
 
 const MERMAID_EXAMPLE =
@@ -74,14 +75,17 @@ const mermaidSyntaxLink = (page: string) => (el: React.ReactNode) => (
 const MermaidToExcalidraw = ({
   mermaidToExcalidrawLib,
   isActive,
+  editing,
 }: {
   mermaidToExcalidrawLib: MermaidToExcalidrawLibProps;
   isActive?: boolean;
+  editing?: TTDEditingContext;
 }) => {
   const [text, setText] = useState(
     () =>
-      EditorLocalStorage.get<string>(EDITOR_LS_KEYS.MERMAID_TO_EXCALIDRAW) ||
-      MERMAID_EXAMPLE,
+      editing?.source ??
+      (EditorLocalStorage.get<string>(EDITOR_LS_KEYS.MERMAID_TO_EXCALIDRAW) ||
+        MERMAID_EXAMPLE),
   );
   const deferredText = useDeferredValue(text);
   const [error, setError] = useState<Error | null>(null);
@@ -138,16 +142,22 @@ const MermaidToExcalidraw = ({
       if (mermaidToExcalidrawLib.loaded) {
         void doRender();
       }
-      debouncedSaveMermaidDefinition(deferredText);
+      if (!editing) {
+        debouncedSaveMermaidDefinition(deferredText);
+      }
     }
-  }, [deferredText, mermaidToExcalidrawLib, isActive, theme]);
+  }, [deferredText, mermaidToExcalidrawLib, isActive, theme, editing]);
 
   useEffect(
     () => () => {
       renderGenerationRef.current += 1;
-      debouncedSaveMermaidDefinition.flush();
+      if (!editing) {
+        debouncedSaveMermaidDefinition.flush();
+      } else {
+        debouncedSaveMermaidDefinition.cancel();
+      }
     },
-    [],
+    [editing],
   );
 
   useEffect(() => {
@@ -240,8 +250,10 @@ const MermaidToExcalidraw = ({
     insertToEditor({
       app,
       data,
+      kind: "mermaid",
       text,
-      shouldSaveMermaidDataToStorage: true,
+      editing,
+      shouldSaveMermaidDataToStorage: !editing,
     });
   };
 
@@ -287,7 +299,9 @@ const MermaidToExcalidraw = ({
               action: () => {
                 onInsertToEditor();
               },
-              label: t("mermaid.button"),
+              label: editing
+                ? t("mermaid.updateButton") || "Update"
+                : t("mermaid.button"),
               icon: ArrowRightIcon,
               variant: "button",
             },

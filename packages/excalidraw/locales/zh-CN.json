@@ -158,6 +158,8 @@
       "edit": "编辑线条",
       "editArrow": "编辑箭头"
     },
+    "editMermaid": "编辑 Mermaid",
+    "editOutline": "编辑 Markdown",
     "polygon": {
       "breakPolygon": "解除多边形",
       "convertToPolygon": "转换为多边形"
@@ -660,6 +662,7 @@
   "mermaid": {
     "title": "Mermaid 至 Excalidraw",
     "button": "插入",
+    "updateButton": "更新图表",
     "description": "<flowchartLink>流程图</flowchartLink>、<sequenceLink>序列图</sequenceLink>、<classLink>类图</classLink>、<stateLink>状态图</stateLink>、<erdLink>实体关系（ER）图</erdLink>、<ganttLink>甘特图</ganttLink>、<quadrantLink>象限图</quadrantLink>和<timelineLink>时间线</timelineLink>将转换为 Excalidraw 图元。其他类型将以图像呈现。",
     "syntax": "Mermaid 语法",
     "preview": "预览",

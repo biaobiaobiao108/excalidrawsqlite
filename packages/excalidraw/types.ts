@@ -456,7 +456,16 @@ export interface AppState {
   openDialog:
     | null
     | { name: "imageExport" | "help" | "jsonExport" }
-    | { name: "ttd"; tab: "mermaid" | "outline" }
+    | {
+        name: "ttd";
+        tab: "mermaid" | "outline";
+        editing?: {
+          kind: "mermaid" | "outline";
+          source: string;
+          targetElementIds: readonly ExcalidrawElement["id"][];
+          outerGroupId?: string;
+        };
+      }
     | { name: "commandPalette" }
     | { name: "settings" }
     | { name: "elementLinkSelector"; sourceElementId: ExcalidrawElement["id"] }
@@ -1158,6 +1167,7 @@ export type AppClassProperties = {
   };
   addFiles: App["addFiles"];
   addElementsFromPasteOrLibrary: App["addElementsFromPasteOrLibrary"];
+  replaceTTDElements: App["replaceTTDElements"];
   togglePenMode: App["togglePenMode"];
   toggleLock: App["toggleLock"];
   setActiveTool: App["setActiveTool"];

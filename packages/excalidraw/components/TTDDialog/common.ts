@@ -16,6 +16,12 @@ import type {
 import { EditorLocalStorage } from "../../data/EditorLocalStorage";
 import { MERMAID_TO_EXCALIDRAW_CONFIG } from "../../mermaid";
 
+import {
+  attachTTDMetadata,
+  type TTDDiagramKind,
+  type TTDEditingContext,
+} from "./ttdMetadata";
+
 import type { MermaidToExcalidrawLibProps } from "./types";
 
 import type { AppClassProperties, BinaryFiles } from "../../types";
@@ -157,7 +163,9 @@ export const saveMermaidDataToStorage = (mermaidDefinition: string) => {
 export const insertToEditor = ({
   app,
   data,
+  kind,
   text,
+  editing,
   shouldSaveMermaidDataToStorage,
 }: {
   app: AppClassProperties;
@@ -165,7 +173,9 @@ export const insertToEditor = ({
     elements: readonly NonDeletedExcalidrawElement[];
     files: BinaryFiles | null;
   }>;
+  kind: TTDDiagramKind;
   text?: string;
+  editing?: TTDEditingContext;
   shouldSaveMermaidDataToStorage?: boolean;
 }) => {
   const { elements: newElements, files } = data.current;
@@ -174,15 +184,30 @@ export const insertToEditor = ({
     return;
   }
 
-  app.addElementsFromPasteOrLibrary({
-    elements: newElements,
-    files,
-    position: "center",
-    fit: "scale-down",
-  });
+  const taggedElements = attachTTDMetadata(
+    newElements,
+    kind,
+    text ?? "",
+    editing?.outerGroupId,
+  );
+
+  if (editing) {
+    app.replaceTTDElements({
+      targetElementIds: editing.targetElementIds,
+      elements: taggedElements,
+      files,
+    });
+  } else {
+    app.addElementsFromPasteOrLibrary({
+      elements: taggedElements,
+      files,
+      position: "center",
+      fit: "scale-down",
+    });
+  }
   app.setOpenDialog(null);
 
-  if (shouldSaveMermaidDataToStorage && text) {
+  if (!editing && shouldSaveMermaidDataToStorage && text) {
     saveMermaidDataToStorage(text);
   }
 };

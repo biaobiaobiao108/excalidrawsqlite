@@ -25,6 +25,10 @@ export const TTDDialog = () => {
     appState.openDialog?.name === "ttd" && appState.openDialog.tab === "mermaid"
       ? "mermaid"
       : "outline";
+  const editing =
+    appState.openDialog?.name === "ttd"
+      ? appState.openDialog.editing
+      : undefined;
 
   const [mermaidToExcalidrawLib, setMermaidToExcalidrawLib] =
     useState<MermaidToExcalidrawLibProps>({
@@ -86,13 +90,17 @@ export const TTDDialog = () => {
               </div>
             }
           >
-            <LazyOutlineToDiagram isActive={activeTab === "outline"} />
+            <LazyOutlineToDiagram
+              isActive={activeTab === "outline"}
+              editing={editing?.kind === "outline" ? editing : undefined}
+            />
           </Suspense>
         </TTDDialogTab>
         <TTDDialogTab className="ttd-dialog-content" tab="mermaid">
           <MermaidToExcalidraw
             mermaidToExcalidrawLib={mermaidToExcalidrawLib}
             isActive={activeTab === "mermaid"}
+            editing={editing?.kind === "mermaid" ? editing : undefined}
           />
         </TTDDialogTab>
       </TTDDialogTabs>
