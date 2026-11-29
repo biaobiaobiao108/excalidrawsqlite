@@ -20,6 +20,7 @@ import {
   fetchCloudScenePage,
   fetchCloudSceneSummary,
   fetchCloudWorkspaceStats,
+  onCloudLogout,
   permanentlyDeleteCloudScenes,
   renameCloudFolder,
   restoreCloudScenes,
@@ -86,6 +87,10 @@ import {
 import "./WorkspaceHome.scss";
 
 let workspaceSnapshot: WorkspaceSnapshot | null = null;
+
+onCloudLogout(() => {
+  workspaceSnapshot = null;
+});
 
 export const WorkspaceHome = ({
   onSelectScene,

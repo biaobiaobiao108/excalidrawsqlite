@@ -243,7 +243,7 @@ export const fetchWithTimeout = async (
       timeoutPromise,
     ]);
     responseBody = response.body;
-    if (!response.body) {
+    if (!response.body || response.status === 204 || response.status === 304) {
       clearTimeoutIfNeeded();
     }
     return new Proxy(response, {
@@ -500,6 +500,15 @@ export async function verifyAuthPassword(password: string): Promise<boolean> {
   }
 }
 
+const cloudLogoutListeners = new Set<() => void>();
+
+export function onCloudLogout(listener: () => void): () => void {
+  cloudLogoutListeners.add(listener);
+  return () => {
+    cloudLogoutListeners.delete(listener);
+  };
+}
+
 export async function logoutCloudSession(): Promise<void> {
   const res = await fetchWithTimeout(
     "/api/auth/logout",
@@ -512,6 +521,9 @@ export async function logoutCloudSession(): Promise<void> {
   await assertResponse(res, "退出授权失败");
   cloudSceneCache.clear();
   cloudFileEtags.clear();
+  for (const listener of cloudLogoutListeners) {
+    listener();
+  }
 }
 
 export type CloudScenePage = {

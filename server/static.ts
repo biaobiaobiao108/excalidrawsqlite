@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { ServerRuntime } from "./types";
@@ -97,6 +98,20 @@ export const buildStaticPath = (staticDir: string, pathname: string) => {
   const candidate = path.resolve(base, `.${normalized}`);
   if (candidate !== base && !candidate.startsWith(`${base}${path.sep}`)) {
     return null;
+  }
+  try {
+    const realBase = fs.realpathSync(base);
+    const realCandidate = fs.realpathSync(candidate);
+    if (
+      realCandidate !== realBase &&
+      !realCandidate.startsWith(`${realBase}${path.sep}`)
+    ) {
+      return null;
+    }
+  } catch (error: any) {
+    if (error?.code !== "ENOENT") {
+      return null;
+    }
   }
   return candidate;
 };

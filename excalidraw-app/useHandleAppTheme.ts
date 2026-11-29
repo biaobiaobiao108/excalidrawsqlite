@@ -8,6 +8,12 @@ import { STORAGE_KEYS } from "./app_constants";
 const getDarkThemeMediaQuery = (): MediaQueryList | undefined =>
   window.matchMedia?.("(prefers-color-scheme: dark)");
 
+const syncDocumentDarkClass = (theme: Theme) => {
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.toggle("dark", theme === THEME.DARK);
+  }
+};
+
 export const useHandleAppTheme = () => {
   const [appTheme, setAppTheme] = useState<Theme | "system">(() => {
     try {
@@ -25,7 +31,9 @@ export const useHandleAppTheme = () => {
     const mediaQuery = getDarkThemeMediaQuery();
 
     const handleChange = (e: MediaQueryListEvent) => {
-      setEditorTheme(e.matches ? THEME.DARK : THEME.LIGHT);
+      const nextTheme = e.matches ? THEME.DARK : THEME.LIGHT;
+      setEditorTheme(nextTheme);
+      syncDocumentDarkClass(nextTheme);
     };
 
     if (appTheme === "system") {
@@ -44,13 +52,14 @@ export const useHandleAppTheme = () => {
       // Ignore storage access errors in restricted browser contexts.
     }
 
-    if (appTheme === "system") {
-      setEditorTheme(
-        getDarkThemeMediaQuery()?.matches ? THEME.DARK : THEME.LIGHT,
-      );
-    } else {
-      setEditorTheme(appTheme);
-    }
+    const nextTheme =
+      appTheme === "system"
+        ? getDarkThemeMediaQuery()?.matches
+          ? THEME.DARK
+          : THEME.LIGHT
+        : appTheme;
+    setEditorTheme(nextTheme);
+    syncDocumentDarkClass(nextTheme);
   }, [appTheme]);
 
   return { editorTheme, appTheme, setAppTheme };

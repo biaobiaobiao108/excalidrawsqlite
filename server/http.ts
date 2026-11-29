@@ -188,7 +188,11 @@ export const isSecureRequest = (runtime: ServerRuntime, req: Request) => {
     return false;
   }
   return (
-    req.headers.get("x-forwarded-proto")?.split(",", 1)[0]?.trim() === "https"
+    req.headers
+      .get("x-forwarded-proto")
+      ?.split(",", 1)[0]
+      ?.trim()
+      .toLowerCase() === "https"
   );
 };
 

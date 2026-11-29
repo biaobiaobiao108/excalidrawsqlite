@@ -87,4 +87,21 @@ describe("ttdMetadata", () => {
     const target = getTTDEditTarget([tagged[0], plain], [...tagged, plain]);
     expect(target).toBeNull();
   });
+
+  it("preserves original diagram groupId when wrapped in an outer group", () => {
+    const tagged = attachTTDMetadata(
+      [createRect("a"), createRect("b")],
+      "mermaid",
+      "flowchart TD\n A-->B",
+    );
+    const ttdGroupId = tagged[0].customData?.ttd.groupId;
+    const wrapped = tagged.map((el) => ({
+      ...el,
+      groupIds: [...el.groupIds, "outer-super-group"],
+    }));
+
+    const target = getTTDEditTarget([wrapped[0]], wrapped);
+    expect(target?.outerGroupId).toBe(ttdGroupId);
+    expect(target?.targetElementIds).toEqual(["a", "b"]);
+  });
 });

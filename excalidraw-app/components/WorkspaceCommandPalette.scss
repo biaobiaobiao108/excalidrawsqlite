@@ -104,6 +104,8 @@ html.dark .workspace-command-palette-dialog,
   --color-primary-light: #1d2d24;
   --color-primary-darker: #4f9173;
   --popup-text-color: #e8ece9;
+  --palette-scrollbar-thumb: rgba(157, 168, 160, 0.32);
+  --palette-scrollbar-thumb-hover: rgba(157, 168, 160, 0.52);
 
   .workspace-dialog-content-shell {
     background: var(--surface-elevated, #242a26);

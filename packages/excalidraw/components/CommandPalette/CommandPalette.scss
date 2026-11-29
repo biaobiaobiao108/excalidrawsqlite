@@ -66,6 +66,13 @@
     }
   }
 
+  &.theme--dark {
+    .command-palette-dialog {
+      --palette-scrollbar-thumb: rgba(157, 168, 160, 0.32);
+      --palette-scrollbar-thumb-hover: rgba(157, 168, 160, 0.52);
+    }
+  }
+
   .Dialog--fullscreen.command-palette-dialog {
     .Modal__content {
       height: 100%;

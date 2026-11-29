@@ -13,6 +13,7 @@ export interface TTDCustomData {
   instanceId: string;
   source: string;
   updatedAt: number;
+  groupId?: string;
 }
 
 export interface TTDEditingContext {
@@ -64,6 +65,7 @@ export const attachTTDMetadata = (
     instanceId,
     source,
     updatedAt: Date.now(),
+    groupId: outerGroupId,
   };
 
   return elements.map((element) => {
@@ -100,7 +102,11 @@ export const getTTDEditTarget = (
     return null;
   }
 
-  const firstOuterGroupId = selectedElements[0].groupIds.at(-1);
+  const firstOuterGroupId =
+    firstMeta.groupId &&
+    selectedElements[0].groupIds.includes(firstMeta.groupId)
+      ? firstMeta.groupId
+      : selectedElements[0].groupIds.at(-1);
 
   for (let i = 1; i < selectedElements.length; i++) {
     const el = selectedElements[i];

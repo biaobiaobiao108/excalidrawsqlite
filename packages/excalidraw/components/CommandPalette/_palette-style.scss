@@ -138,10 +138,10 @@
 
     &::-webkit-scrollbar-thumb {
       border-radius: 999px;
-      background: rgba(49, 95, 76, 0.24);
+      background: var(--palette-scrollbar-thumb, rgba(49, 95, 76, 0.24));
 
       &:hover {
-        background: rgba(49, 95, 76, 0.4);
+        background: var(--palette-scrollbar-thumb-hover, rgba(49, 95, 76, 0.4));
       }
     }
 
