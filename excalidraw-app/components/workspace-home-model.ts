@@ -6,9 +6,7 @@ import {
   createCloudScene,
   saveFilesToCloud,
   type CloudSceneBatchEntry,
-  type CloudFolder,
   type CloudSceneSummary,
-  type CloudWorkspaceStats,
 } from "../data/cloudStorage";
 import { remapSceneFileIds } from "../data/cloudSync";
 import { getLocalSceneMigrationIdentity } from "../data/localSceneMigration";
@@ -17,17 +15,6 @@ export type BoardView = "all" | "recent" | "favorites" | "trash";
 export type SortMode = "updated" | "opened" | "created";
 
 const LOCAL_SCENE_MIGRATION_KEY = "excalidraw-cloud-scene-migration-v1";
-export const DEFAULT_PAGE_QUERY_KEY = "all|updated|||";
-
-export type WorkspaceSnapshot = {
-  scenes: CloudSceneSummary[];
-  trashScenes: CloudSceneSummary[];
-  folders: CloudFolder[];
-  stats: CloudWorkspaceStats;
-  pageQueryKey: string;
-  pageTotalCount: number;
-};
-
 export const SORT_OPTIONS = [
   { value: "updated", label: "按最近修改" },
   { value: "opened", label: "按最近打开" },

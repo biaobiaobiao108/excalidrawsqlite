@@ -7,20 +7,15 @@ import React, {
   useState,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useQueryClient } from "@tanstack/react-query";
 import { isDarwin } from "@excalidraw/common";
 
 import {
-  checkAuthStatus,
   clearCloudTrash,
   createCloudFolder,
   createCloudScene,
   deleteCloudFolder,
   deleteCloudScene,
-  fetchCloudFolders,
-  fetchCloudScenePage,
-  fetchCloudSceneSummary,
-  fetchCloudWorkspaceStats,
-  onCloudLogout,
   permanentlyDeleteCloudScenes,
   renameCloudFolder,
   restoreCloudScenes,
@@ -29,21 +24,33 @@ import {
   updateCloudSceneMetadata,
   type CloudFolder,
   type CloudSceneSummary,
-  type CloudScenePageOptions,
-  type CloudWorkspaceStats,
 } from "../data/cloudStorage";
+import { broadcastWorkspaceChanged } from "../data/cloudSync";
+import { onAuthRequired } from "../data/cloud-auth-events";
 import {
-  broadcastWorkspaceChanged,
-  subscribeCloudRealtime,
-  subscribeCloudTabSync,
-} from "../data/cloudSync";
+  clearWorkspaceTrashCache,
+  invalidateAllWorkspace,
+  invalidateWorkspaceMetadata,
+  invalidateWorkspaceScenes,
+  mapScenesInWorkspaceCache,
+  normalizeWorkspaceSceneOptions,
+  removeScenesFromWorkspaceCache,
+  updateSceneInWorkspaceCache,
+  updateWorkspaceFoldersCache,
+  updateWorkspaceStatsCache,
+  useCloudAuthStatus,
+  useWorkspaceFolders,
+  useWorkspaceScenePage,
+  useWorkspaceStats,
+  workspaceKeys,
+  type NormalizedWorkspaceSceneOptions,
+} from "../data/workspace-queries";
 
 import { CustomSelect } from "./CustomSelect";
 import { BoardCard } from "./WorkspaceBoardCard";
 import { WorkspaceHomeOverlays } from "./WorkspaceHomeOverlays";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { EmptyTrashIcon, ExcalidrawMark, TrashIcon } from "./WorkspaceIcons";
-import { refreshWorkspacePage } from "./workspace-page-refresh";
 import { parseWorkspaceSearchQuery } from "./workspace-search";
 import {
   getBackgroundContextMenuItems,
@@ -56,7 +63,6 @@ import {
   BOARD_GRID_INITIAL_GAP,
   BOARD_GRID_VIRTUALIZATION_THRESHOLD,
   BOARD_GRID_VIRTUAL_OVERSCAN_ROWS,
-  DEFAULT_PAGE_QUERY_KEY,
   SORT_OPTIONS,
   getBoardGridFocusableElements,
   getOwnerWindow,
@@ -67,14 +73,11 @@ import {
   type PendingBoardGridFocus,
   type SceneBatchResult,
   type SortMode,
-  type WorkspaceSnapshot,
 } from "./workspace-home-model";
-import {
-  applyBoardSelectionClick,
-  pruneBoardSelection,
-  type BoardSelectionClick,
-  type BoardSelectionState,
-} from "./board-list-selection";
+import { useDebouncedValue } from "./use-debounced-value";
+import { useWorkspacePendingActions } from "./use-workspace-pending-actions";
+import { useWorkspaceRealtime } from "./use-workspace-realtime";
+import { useWorkspaceSelection } from "./use-workspace-selection";
 import {
   DEFAULT_FOLDER_APPEARANCE,
   type ConfirmDialogState,
@@ -86,11 +89,17 @@ import {
 
 import "./WorkspaceHome.scss";
 
-let workspaceSnapshot: WorkspaceSnapshot | null = null;
+const EMPTY_SCENE_PAGE_OPTIONS: NormalizedWorkspaceSceneOptions = {
+  trash: false,
+  query: null,
+  tag: null,
+  folderId: null,
+  favorite: false,
+  opened: false,
+  sort: "updated",
+};
 
-onCloudLogout(() => {
-  workspaceSnapshot = null;
-});
+const EMPTY_FOLDERS: CloudFolder[] = [];
 
 export const WorkspaceHome = ({
   onSelectScene,
@@ -113,43 +122,11 @@ export const WorkspaceHome = ({
     left: false,
     right: false,
   });
-  const [scenes, setScenes] = useState<CloudSceneSummary[]>(() =>
-    workspaceSnapshot?.pageQueryKey === DEFAULT_PAGE_QUERY_KEY
-      ? workspaceSnapshot.scenes
-      : [],
-  );
-  const [trashScenes, setTrashScenes] = useState<CloudSceneSummary[]>(
-    () => workspaceSnapshot?.trashScenes || [],
-  );
-  const [folders, setFolders] = useState<CloudFolder[]>(
-    () => workspaceSnapshot?.folders || [],
-  );
-  const [workspaceStats, setWorkspaceStats] =
-    useState<CloudWorkspaceStats | null>(
-      () => workspaceSnapshot?.stats || null,
-    );
-  const [pageTotalCount, setPageTotalCount] = useState(() =>
-    workspaceSnapshot?.pageQueryKey === DEFAULT_PAGE_QUERY_KEY
-      ? workspaceSnapshot.pageTotalCount
-      : 0,
-  );
-  const loadedPageQueryKeyRef = useRef(workspaceSnapshot?.pageQueryKey || "");
-  // Keep the visible page and its filters together until the next request wins.
-  const [displayedPageOptions, setDisplayedPageOptions] =
-    useState<CloudScenePageOptions>({});
   const [view, setView] = useState<BoardView>("all");
   const [sort, setSort] = useState<SortMode>("updated");
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 180);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
-  const [sceneSelection, setSceneSelection] = useState<BoardSelectionState>(
-    () => ({ ids: new Set(), anchorId: null }),
-  );
-  const sceneSelectionRef = useRef(sceneSelection);
-  sceneSelectionRef.current = sceneSelection;
-  const selectedSceneIds = sceneSelection.ids;
-  const [loading, setLoading] = useState(
-    () => workspaceSnapshot?.pageQueryKey !== DEFAULT_PAGE_QUERY_KEY,
-  );
   const [error, setError] = useState("");
   const [authOpen, setAuthOpen] = useState(false);
   const [realtimeAuthorized, setRealtimeAuthorized] = useState(false);
@@ -165,83 +142,19 @@ export const WorkspaceHome = ({
   const [mobileFoldersOpen, setMobileFoldersOpen] = useState(false);
   const [contextMenu, setContextMenu] =
     useState<WorkspaceContextMenuState | null>(null);
-  const [pendingActions, setPendingActions] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const pendingActionsRef = useRef<ReadonlySet<string>>(new Set());
-  const pendingActionTargets = useMemo(() => {
-    const scenes = new Set<string>();
-    const folders = new Set<string>();
-    let batch = false;
-    for (const action of pendingActions) {
-      const [scope, target] = action.split(":", 3);
-      if (scope === "scene" && target) scenes.add(target);
-      else if (scope === "folder" && target) folders.add(target);
-      else if (scope === "batch") batch = true;
-    }
-    return { scenes, folders, batch };
-  }, [pendingActions]);
-  const beginPendingAction = useCallback((action: string) => {
-    if (pendingActionsRef.current.has(action)) {
-      return false;
-    }
-    const next = new Set(pendingActionsRef.current);
-    next.add(action);
-    pendingActionsRef.current = next;
-    setPendingActions(next);
-    return true;
-  }, []);
-  const finishPendingAction = useCallback((action: string) => {
-    if (!pendingActionsRef.current.has(action)) {
-      return;
-    }
-    const next = new Set(pendingActionsRef.current);
-    next.delete(action);
-    pendingActionsRef.current = next;
-    setPendingActions(next);
-  }, []);
-  const beginSceneAction = useCallback(
-    (sceneId: string, action: string) => {
-      const prefix = `scene:${sceneId}:`;
-      if (
-        Array.from(pendingActionsRef.current).some((pending) =>
-          pending.startsWith(prefix),
-        )
-      ) {
-        return false;
-      }
-      return beginPendingAction(action);
-    },
-    [beginPendingAction],
-  );
-  const beginBatchAction = useCallback(
-    (sceneIds: string[], action: string) => {
-      const scenePrefixes = sceneIds.map((sceneId) => `scene:${sceneId}:`);
-      const blocked = Array.from(pendingActionsRef.current).some(
-        (pending) =>
-          pending.startsWith("batch:") ||
-          scenePrefixes.some((prefix) => pending.startsWith(prefix)),
-      );
-      return blocked ? false : beginPendingAction(action);
-    },
-    [beginPendingAction],
-  );
-  const isActionPending = useCallback(
-    (action: string) => pendingActions.has(action),
-    [pendingActions],
-  );
-  const isSceneActionPending = useCallback(
-    (sceneId: string) => pendingActionTargets.scenes.has(sceneId),
-    [pendingActionTargets.scenes],
-  );
-  const isFolderActionPending = useCallback(
-    (folderId: string) => pendingActionTargets.folders.has(folderId),
-    [pendingActionTargets.folders],
-  );
-  const hasBatchActionPending = pendingActionTargets.batch;
-  const [sceneCursor, setSceneCursor] = useState<string | null>(null);
-  const [trashSceneCursor, setTrashSceneCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const queryClient = useQueryClient();
+  const {
+    pendingActions,
+    pendingActionsRef,
+    hasBatchActionPending,
+    beginPendingAction,
+    finishPendingAction,
+    beginSceneAction,
+    beginBatchAction,
+    isActionPending,
+    isSceneActionPending,
+    isFolderActionPending,
+  } = useWorkspacePendingActions();
   const requireAuthentication = useCallback(() => {
     setRealtimeAuthorized(false);
     setAuthOpen(true);
@@ -259,43 +172,43 @@ export const WorkspaceHome = ({
     },
     [requireAuthentication],
   );
-  const loadRequestRef = useRef(0);
-  const fullRefreshRef = useRef(0);
-  const pageRequestRef = useRef(0);
-  const loadMoreRequestRef = useRef(0);
-  const workspaceMetadataRequestRef = useRef(0);
-  const workspaceLoadedRef = useRef(false);
   const pageQueryKey = [
     view,
     sort,
     searchQuery.trim(),
     selectedFolderId || "",
   ].join("|");
-  const pageQueryKeyRef = useRef(pageQueryKey);
-  pageQueryKeyRef.current = pageQueryKey;
-  const previousPageQueryKeyRef = useRef(pageQueryKey);
-  const previousSearchQueryRef = useRef(searchQuery.trim());
-  const pageTransitionPending = loadedPageQueryKeyRef.current !== pageQueryKey;
+  const pageOptions = {
+    trash: view === "trash",
+    ...parseWorkspaceSearchQuery(debouncedSearchQuery),
+    folderId: view === "trash" ? undefined : selectedFolderId,
+    favorite: view === "favorites",
+    opened: view === "recent",
+    sort: view === "recent" ? "opened" : sort,
+  } satisfies Parameters<typeof useWorkspaceScenePage>[0];
+  const authQuery = useCloudAuthStatus();
+  const authBlocked = Boolean(
+    authQuery.data?.authRequired && !authQuery.data.authenticated,
+  );
+  const queriesEnabled = !authQuery.isPending && !authBlocked;
+  const scenePage = useWorkspaceScenePage(pageOptions, queriesEnabled);
+  const foldersQuery = useWorkspaceFolders(queriesEnabled);
+  const statsQuery = useWorkspaceStats(queriesEnabled);
+  const normalizedPageOptions = normalizeWorkspaceSceneOptions(pageOptions);
+  const displayedPageOptions =
+    scenePage.displayedOptions ?? EMPTY_SCENE_PAGE_OPTIONS;
+  const scenes = scenePage.scenes;
+  const folders = foldersQuery.data ?? EMPTY_FOLDERS;
+  const workspaceStats = statsQuery.data ?? null;
+  const pageTotalCount = scenePage.totalCount;
+  const loading = authQuery.isPending || scenePage.loading;
+  const pageTransitionPending = scenePage.pageTransitionPending;
+  const loadingMore = scenePage.loadingMore;
   const hasDisplayedFilters = Boolean(
     displayedPageOptions.query ||
     displayedPageOptions.tag ||
     displayedPageOptions.folderId,
   );
-  const currentPageOptions: CloudScenePageOptions = {
-    trash: view === "trash",
-    ...parseWorkspaceSearchQuery(searchQuery),
-    folderId: view === "trash" ? undefined : selectedFolderId,
-    favorite: view === "favorites",
-    opened: view === "recent",
-    sort: view === "recent" ? "opened" : sort,
-  };
-  const currentPageRef = useRef({
-    key: pageQueryKey,
-    options: currentPageOptions,
-  });
-  currentPageRef.current = { key: pageQueryKey, options: currentPageOptions };
-  const loadedScenesRef = useRef({ scenes, trashScenes });
-  loadedScenesRef.current = { scenes, trashScenes };
 
   const searchWorkspace = useCallback((query: string) => {
     setView("all");
@@ -304,27 +217,6 @@ export const WorkspaceHome = ({
   }, []);
 
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
-  const updateSceneSelection = useCallback((next: BoardSelectionState) => {
-    const normalized = { ids: new Set(next.ids), anchorId: next.anchorId };
-    sceneSelectionRef.current = normalized;
-    setSceneSelection(normalized);
-  }, []);
-  const clearSceneSelection = useCallback(() => {
-    updateSceneSelection({ ids: new Set(), anchorId: null });
-  }, [updateSceneSelection]);
-  const removeSceneIdsFromSelection = useCallback(
-    (ids: string[]) => {
-      const current = sceneSelectionRef.current;
-      const nextIds = new Set(current.ids);
-      ids.forEach((id) => nextIds.delete(id));
-      const anchorId =
-        current.anchorId && nextIds.has(current.anchorId)
-          ? current.anchorId
-          : nextIds.values().next().value || null;
-      updateSceneSelection({ ids: nextIds, anchorId });
-    },
-    [updateSceneSelection],
-  );
   const showContextMenu = useCallback(
     (
       event: React.MouseEvent<HTMLElement>,
@@ -352,168 +244,49 @@ export const WorkspaceHome = ({
     [],
   );
 
-  useEffect(() => {
-    clearSceneSelection();
-    closeContextMenu();
-  }, [clearSceneSelection, closeContextMenu, pageQueryKey]);
+  const refreshWorkspace = useCallback(() => {
+    void invalidateAllWorkspace(queryClient);
+  }, [queryClient]);
 
-  const loadWorkspace = useCallback(
-    async (pageOnly = false, preserveCount = false) => {
-      const requestId = ++loadRequestRef.current;
-      const { key: queryKey, options } = currentPageRef.current;
-      const refreshAll =
-        !pageOnly || !workspaceSnapshot || !!fullRefreshRef.current;
-      if (refreshAll) fullRefreshRef.current = requestId;
-      pageRequestRef.current += 1;
-      loadMoreRequestRef.current += 1;
-      setLoadingMore(false);
-      const isCurrent = () =>
-        loadRequestRef.current === requestId &&
-        currentPageRef.current.key === queryKey;
-      const loadedCount =
-        loadedPageQueryKeyRef.current === queryKey
-          ? (options.trash
-              ? loadedScenesRef.current.trashScenes
-              : loadedScenesRef.current.scenes
-            ).length
-          : 0;
-      if (!workspaceSnapshot) {
-        setLoading(true);
-      }
-      setError("");
-      try {
-        if (!refreshAll) {
-          const page = await refreshWorkspacePage(
-            options,
-            loadedCount,
-            fetchCloudScenePage,
-            isCurrent,
-            preserveCount && workspaceSnapshot?.pageQueryKey === queryKey
-              ? workspaceSnapshot.pageTotalCount
-              : undefined,
-          );
-          if (page && isCurrent()) {
-            if (options.trash) {
-              setTrashScenes(page.items);
-              setTrashSceneCursor(page.nextCursor);
-            } else {
-              setScenes(page.items);
-              setSceneCursor(page.nextCursor);
-            }
-            setPageTotalCount(page.totalCount);
-            loadedPageQueryKeyRef.current = queryKey;
-            setDisplayedPageOptions(options);
-          }
-          return;
-        }
-        const auth = await checkAuthStatus();
-        if (!isCurrent()) {
-          return;
-        }
-        if (auth.authRequired && !auth.authenticated) {
-          requireAuthentication();
-          return;
-        }
-        const [scenePage, folderList, trashPage, stats] = await Promise.all([
-          options.trash
-            ? fetchCloudScenePage({})
-            : refreshWorkspacePage(
-                options,
-                loadedCount,
-                fetchCloudScenePage,
-                isCurrent,
-              ),
-          fetchCloudFolders(),
-          options.trash
-            ? refreshWorkspacePage(
-                options,
-                loadedCount,
-                fetchCloudScenePage,
-                isCurrent,
-              )
-            : fetchCloudScenePage({ trash: true }),
-          fetchCloudWorkspaceStats(),
-        ]);
-        if (!isCurrent() || !scenePage || !trashPage) {
-          return;
-        }
-        setRealtimeAuthorized(true);
-        let migratedScene: CloudSceneSummary | null = null;
-        if (stats.sceneCount === 0 && stats.trashCount === 0) {
-          try {
-            migratedScene = await migrateLocalScene();
-          } catch (migrationError) {
-            console.warn("迁移本地画板失败", migrationError);
-          }
-        }
-        const [nextScenePage, nextTrashPage, nextStats] = migratedScene
-          ? await Promise.all([
-              fetchCloudScenePage(options.trash ? {} : options),
-              fetchCloudScenePage(options.trash ? options : { trash: true }),
-              fetchCloudWorkspaceStats(),
-            ])
-          : [scenePage, trashPage, stats];
-        const nextSnapshot = {
-          scenes: nextScenePage.items,
-          folders: folderList,
-          trashScenes: nextTrashPage.items,
-          stats: nextStats,
-          pageQueryKey: queryKey,
-          pageTotalCount: options.trash
-            ? nextTrashPage.totalCount
-            : nextScenePage.totalCount,
-        };
-        if (!isCurrent()) {
-          return;
-        }
-        workspaceSnapshot = nextSnapshot;
-        setScenes(nextSnapshot.scenes);
-        setFolders(nextSnapshot.folders);
-        setTrashScenes(nextSnapshot.trashScenes);
-        setWorkspaceStats(nextSnapshot.stats);
-        setPageTotalCount(nextSnapshot.pageTotalCount);
-        loadedPageQueryKeyRef.current = queryKey;
-        setDisplayedPageOptions(options);
-        setSceneCursor(nextScenePage.nextCursor);
-        setTrashSceneCursor(nextTrashPage.nextCursor);
-      } catch (requestError: any) {
-        if (!isCurrent()) {
-          return;
-        }
-        if (
-          requestError?.status === 401 ||
-          requestError?.code === "AUTH_REQUIRED"
-        ) {
-          requireAuthentication();
-        } else {
-          setError(requestError?.message || "加载画板首页失败");
-        }
-        // The page never committed. Leaving the loaded key pointing at the
-        // previous filter keeps the grid permanently inert (no interaction, no
-        // "load more", no retry), while rendering the old boards under the new
-        // heading would be misleading. Settle the key with an empty list.
-        if (loadedPageQueryKeyRef.current !== queryKey) {
-          loadedPageQueryKeyRef.current = queryKey;
-          if (options.trash) {
-            setTrashScenes([]);
-            setTrashSceneCursor(null);
-          } else {
-            setScenes([]);
-            setSceneCursor(null);
-          }
-          setPageTotalCount(0);
-          setDisplayedPageOptions(options);
-        }
-      } finally {
-        if (fullRefreshRef.current === requestId) fullRefreshRef.current = 0;
-        if (isCurrent()) {
-          workspaceLoadedRef.current = true;
-          setLoading(false);
-        }
-      }
-    },
+  const loadMoreScenes = useCallback(async () => {
+    if (loadingMore || !scenePage.hasMore) {
+      return;
+    }
+    try {
+      await scenePage.query.fetchNextPage();
+      setRealtimeAuthorized(true);
+    } catch (requestError) {
+      handleRequestError(requestError, "加载更多画板失败");
+    }
+  }, [handleRequestError, loadingMore, scenePage.hasMore, scenePage.query]);
+
+  useEffect(() => {
+    if (authBlocked) {
+      requireAuthentication();
+    }
+  }, [authBlocked, requireAuthentication]);
+
+  useEffect(
+    () => onAuthRequired(requireAuthentication),
     [requireAuthentication],
   );
+
+  useEffect(() => {
+    const queryError = scenePage.query.error;
+    if (!queryError) {
+      return;
+    }
+    handleRequestError(queryError, "加载画板首页失败");
+  }, [handleRequestError, scenePage.query.error]);
+
+  useEffect(() => {
+    if (scenePage.query.isSuccess) {
+      setError("");
+      if (!authBlocked) {
+        setRealtimeAuthorized(true);
+      }
+    }
+  }, [authBlocked, scenePage.query.dataUpdatedAt, scenePage.query.isSuccess]);
 
   useEffect(() => {
     if (!workspaceStats) {
@@ -527,317 +300,42 @@ export const WorkspaceHome = ({
     }
   }, [workspaceStats, folders, selectedFolderId]);
 
-  const getCurrentPageOptions = useCallback(
-    (cursor: string | null = null) => ({
-      ...currentPageRef.current.options,
-      cursor,
-      includeTotal: cursor ? false : undefined,
-    }),
-    [],
-  );
-
-  const reloadCurrentPage = useCallback(async () => {
-    if (!workspaceLoadedRef.current) {
-      return;
-    }
-    const requestId = ++loadRequestRef.current;
-    const { key: queryKey, options } = currentPageRef.current;
-    setError("");
-    try {
-      // Navigation only changes the list; shared metadata is refreshed on load
-      // and after mutations/tab notifications, rather than on every filter.
-      const page = await fetchCloudScenePage(options);
-      if (
-        loadRequestRef.current !== requestId ||
-        currentPageRef.current.key !== queryKey
-      ) {
-        return;
-      }
-      setRealtimeAuthorized(true);
-      if (options.trash) {
-        setTrashScenes(page.items);
-        setTrashSceneCursor(page.nextCursor);
-      } else {
-        setScenes(page.items);
-        setSceneCursor(page.nextCursor);
-      }
-      setPageTotalCount(page.totalCount);
-      loadedPageQueryKeyRef.current = queryKey;
-      setDisplayedPageOptions(options);
-    } catch (requestError: any) {
-      if (
-        loadRequestRef.current !== requestId ||
-        currentPageRef.current.key !== queryKey
-      ) {
-        return;
-      }
-      if (
-        requestError?.status === 401 ||
-        requestError?.code === "AUTH_REQUIRED"
-      ) {
-        requireAuthentication();
-      } else {
-        setError(requestError?.message || "加载画板列表失败");
-      }
-    } finally {
-      if (loadRequestRef.current === requestId) {
-        setLoading(false);
-      }
-    }
-  }, [requireAuthentication]);
-
-  const loadMoreScenes = useCallback(async () => {
-    const isTrash = view === "trash";
-    const cursor = isTrash ? trashSceneCursor : sceneCursor;
+  const migrationCheckedRef = useRef(false);
+  useEffect(() => {
     if (
-      !cursor ||
-      loadingMore ||
-      loadedPageQueryKeyRef.current !== pageQueryKey
+      migrationCheckedRef.current ||
+      !queriesEnabled ||
+      !workspaceStats ||
+      !scenePage.query.isSuccess
     ) {
       return;
     }
-    const queryKey = pageQueryKey;
-    const requestId = ++loadMoreRequestRef.current;
-    const pageRequestId = ++pageRequestRef.current;
-    setLoadingMore(true);
-    try {
-      const page = await fetchCloudScenePage(getCurrentPageOptions(cursor));
-      if (
-        requestId !== loadMoreRequestRef.current ||
-        pageRequestId !== pageRequestRef.current ||
-        queryKey !== pageQueryKeyRef.current
-      ) {
-        return;
-      }
-      setRealtimeAuthorized(true);
-      const mergeScenes = (current: CloudSceneSummary[]) => {
-        const existingIds = new Set(current.map((scene) => scene.id));
-        return [
-          ...current,
-          ...page.items.filter((scene) => !existingIds.has(scene.id)),
-        ];
-      };
-      if (isTrash) {
-        setTrashScenes(mergeScenes);
-        setTrashSceneCursor(page.nextCursor);
-      } else {
-        setScenes(mergeScenes);
-        setSceneCursor(page.nextCursor);
-      }
-    } catch (requestError: any) {
-      if (
-        requestId === loadMoreRequestRef.current &&
-        pageRequestId === pageRequestRef.current &&
-        queryKey === pageQueryKeyRef.current
-      ) {
-        handleRequestError(requestError, "加载更多画板失败");
-      }
-    } finally {
-      if (requestId === loadMoreRequestRef.current) {
-        setLoadingMore(false);
-      }
-    }
-  }, [
-    getCurrentPageOptions,
-    handleRequestError,
-    loadingMore,
-    pageQueryKey,
-    sceneCursor,
-    trashSceneCursor,
-    view,
-  ]);
-
-  useEffect(() => {
-    void loadWorkspace();
-    return () => {
-      loadRequestRef.current += 1;
-      pageRequestRef.current += 1;
-      loadMoreRequestRef.current += 1;
-    };
-  }, [loadWorkspace]);
-
-  useEffect(() => {
-    if (previousPageQueryKeyRef.current === pageQueryKey) {
+    migrationCheckedRef.current = true;
+    if (workspaceStats.sceneCount !== 0 || workspaceStats.trashCount !== 0) {
       return;
     }
-    previousPageQueryKeyRef.current = pageQueryKey;
-    const searchChanged = previousSearchQueryRef.current !== searchQuery.trim();
-    previousSearchQueryRef.current = searchQuery.trim();
-    // Invalidate old requests immediately, before the debounce starts.
-    loadRequestRef.current += 1;
-    pageRequestRef.current += 1;
-    loadMoreRequestRef.current += 1;
-    setLoadingMore(false);
-    const reload = () => {
-      if (workspaceLoadedRef.current) {
-        void reloadCurrentPage();
-      } else {
-        void loadWorkspace();
-      }
-    };
-    if (!searchChanged) {
-      reload();
-      return;
-    }
-    const timer = setTimeout(reload, 180);
-    return () => clearTimeout(timer);
-  }, [pageQueryKey, searchQuery, reloadCurrentPage, loadWorkspace]);
-
-  useEffect(() => {
-    if (workspaceSnapshot && workspaceStats) {
-      workspaceSnapshot = {
-        scenes,
-        folders,
-        trashScenes,
-        stats: workspaceStats,
-        pageQueryKey: loadedPageQueryKeyRef.current,
-        pageTotalCount,
-      };
-    }
-  }, [folders, loading, scenes, trashScenes, workspaceStats, pageTotalCount]);
-
-  useEffect(() => {
-    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-    let refreshMetadata = false;
-    let recountPage = false;
-    const thumbnailRequests = new Map<string, object>();
-    let closed = false;
-    let thumbnailVersion = 0;
-    const scheduleRefresh = (metadata: boolean, recount: boolean) => {
-      if (refreshTimer) clearTimeout(refreshTimer);
-      refreshMetadata ||= metadata;
-      recountPage ||= recount;
-      refreshTimer = setTimeout(() => {
-        refreshTimer = null;
-        const pageOnly = !refreshMetadata;
-        const preserveCount = !recountPage;
-        refreshMetadata = false;
-        recountPage = false;
-        void loadWorkspace(pageOnly, preserveCount);
-      }, 250);
-    };
-    const unsubscribeTab = subscribeCloudTabSync((event) => {
-      const contentOnly =
-        event.type === "scene_saved" && !event.metadataChanged;
-      scheduleRefresh(!contentOnly, !contentOnly);
-    });
-    if (!realtimeAuthorized) {
-      return () => {
-        unsubscribeTab();
-        if (refreshTimer) {
-          clearTimeout(refreshTimer);
+    let cancelled = false;
+    void migrateLocalScene()
+      .then((scene) => {
+        if (!cancelled && scene) {
+          void invalidateAllWorkspace(queryClient);
         }
-      };
-    }
-    const unsubscribe = subscribeCloudRealtime(null, (event) => {
-      if (
-        event.type !== "scene_changed" &&
-        event.type !== "workspace_changed"
-      ) {
-        return;
-      }
-      if (event.changeKind === "opened") {
-        const options = currentPageRef.current.options;
-        if (options.trash || options.sort !== "opened") return;
-      }
-      if (event.changeKind === "metadata" && event.sceneId && event.revision) {
-        const revision = event.revision;
-        if (
-          [
-            ...loadedScenesRef.current.scenes,
-            ...loadedScenesRef.current.trashScenes,
-          ].some(
-            (scene) => scene.id === event.sceneId && scene.revision >= revision,
-          )
-        ) {
-          return;
-        }
-      }
-      if (
-        event.changeKind !== "thumbnail" &&
-        typeof event.sceneId === "string" &&
-        Array.from(pendingActionsRef.current).some((action) =>
-          action.startsWith(`scene:${event.sceneId}:`),
-        )
-      ) {
-        return;
-      }
-      if (
-        event.type === "workspace_changed" &&
-        event.changeKind === "thumbnail" &&
-        typeof event.sceneId === "string" &&
-        loadedScenesRef.current.scenes.some(
-          (scene) => scene.id === event.sceneId,
-        ) &&
-        thumbnailRequests.size < 100 &&
-        !refreshTimer
-      ) {
-        const id = event.sceneId;
-        thumbnailVersion = Math.max(
-          event.updatedAt,
-          Date.now(),
-          thumbnailVersion + 1,
-        );
-        const version = thumbnailVersion;
-        const token = {};
-        thumbnailRequests.set(id, token);
-        void fetchCloudSceneSummary(id)
-          .then((summary) => {
-            if (closed || thumbnailRequests.get(id) !== token) return;
-            const current = loadedScenesRef.current.scenes.find(
-              (scene) => scene.id === id,
-            );
-            if (current && current.revision !== summary.revision) {
-              void loadWorkspace();
-              return;
-            }
-            setScenes((current) =>
-              current.map((scene) =>
-                scene.id === id && scene.revision === summary.revision
-                  ? {
-                      ...scene,
-                      thumbnail_file_id: summary.thumbnail_file_id,
-                      thumbnailVersion: version,
-                    }
-                  : scene,
-              ),
-            );
-          })
-          .catch(() => {
-            if (!closed && thumbnailRequests.get(id) === token)
-              void loadWorkspace();
-          })
-          .finally(() => {
-            if (thumbnailRequests.get(id) === token)
-              thumbnailRequests.delete(id);
-          });
-        return;
-      }
-      if (
-        event.type === "workspace_changed" &&
-        event.changeKind === "thumbnail" &&
-        typeof event.sceneId === "string" &&
-        !loadedScenesRef.current.scenes.some(
-          (scene) => scene.id === event.sceneId,
-        )
-      )
-        return;
-      thumbnailRequests.clear();
-      const pageOnly =
-        !(event.type === "workspace_changed" && event.metadataChanged) &&
-        ["opened", "content", "thumbnail"].includes(event.changeKind || "");
-      scheduleRefresh(!pageOnly, !pageOnly || event.changeKind === "opened");
-    });
+      })
+      .catch((migrationError) => {
+        console.warn("迁移本地画板失败", migrationError);
+      });
     return () => {
-      closed = true;
-      thumbnailRequests.clear();
-      unsubscribe();
-      unsubscribeTab();
-      if (refreshTimer) {
-        clearTimeout(refreshTimer);
-      }
+      cancelled = true;
     };
-  }, [loadWorkspace, realtimeAuthorized]);
+  }, [queriesEnabled, queryClient, scenePage.query.isSuccess, workspaceStats]);
+
+  useWorkspaceRealtime({
+    enabled: realtimeAuthorized,
+    queryClient,
+    pendingActionsRef,
+    scenes,
+    options: normalizedPageOptions,
+  });
 
   useEffect(() => {
     const ownerWindow = getOwnerWindow(rootRef.current);
@@ -920,9 +418,8 @@ export const WorkspaceHome = ({
 
   const filteredScenes = useMemo(() => {
     const options = displayedPageOptions;
-    const targetScenes = options.trash ? trashScenes : scenes;
     const normalizedQuery = (options.query || "").toLowerCase();
-    const filtered = targetScenes.filter((scene) => {
+    const filtered = scenes.filter((scene) => {
       if (options.opened && !scene.last_opened_at) {
         return false;
       }
@@ -945,7 +442,24 @@ export const WorkspaceHome = ({
       return searchable.includes(normalizedQuery);
     });
     return sortScenes(filtered, options.sort || "updated");
-  }, [scenes, trashScenes, displayedPageOptions]);
+  }, [scenes, displayedPageOptions]);
+
+  const filteredSceneIds = useMemo(
+    () => filteredScenes.map((scene) => scene.id),
+    [filteredScenes],
+  );
+  const {
+    selectionRef: sceneSelectionRef,
+    selectedIds: selectedSceneIds,
+    clearSelection: clearSceneSelection,
+    toggleSelection: handleToggleSceneSelection,
+    removeFromSelection: removeSceneIdsFromSelection,
+  } = useWorkspaceSelection(filteredSceneIds);
+
+  useEffect(() => {
+    clearSceneSelection();
+    closeContextMenu();
+  }, [clearSceneSelection, closeContextMenu, pageQueryKey]);
 
   const selectedScenes = useMemo(
     () => filteredScenes.filter((scene) => selectedSceneIds.has(scene.id)),
@@ -954,33 +468,6 @@ export const WorkspaceHome = ({
   const batchActionsDisabled =
     hasBatchActionPending ||
     selectedScenes.some((scene) => isSceneActionPending(scene.id));
-
-  const handleToggleSceneSelection = useCallback(
-    (id: string, modifiers: Omit<BoardSelectionClick, "id"> = {}) => {
-      const next = applyBoardSelectionClick(
-        sceneSelectionRef.current,
-        filteredScenes.map((scene) => scene.id),
-        { ...modifiers, id },
-      );
-      updateSceneSelection(next);
-    },
-    [filteredScenes, updateSceneSelection],
-  );
-
-  useEffect(() => {
-    const current = sceneSelectionRef.current;
-    const next = pruneBoardSelection(
-      current,
-      filteredScenes.map((scene) => scene.id),
-    );
-    if (
-      current.anchorId !== next.anchorId ||
-      current.ids.size !== next.ids.size ||
-      [...current.ids].some((id) => !next.ids.has(id))
-    ) {
-      updateSceneSelection(next);
-    }
-  }, [filteredScenes, updateSceneSelection]);
 
   const updateBoardGridMetrics = useCallback(() => {
     const root = rootRef.current;
@@ -1025,10 +512,7 @@ export const WorkspaceHome = ({
     });
   }, []);
 
-  const hasMoreScenes = Boolean(
-    !pageTransitionPending &&
-    (view === "trash" ? trashSceneCursor : sceneCursor),
-  );
+  const hasMoreScenes = Boolean(!pageTransitionPending && scenePage.hasMore);
 
   const shouldVirtualizeBoardGrid =
     filteredScenes.length > BOARD_GRID_VIRTUALIZATION_THRESHOLD;
@@ -1200,33 +684,15 @@ export const WorkspaceHome = ({
     [onSelectScene],
   );
 
-  const refreshWorkspaceMetadata = useCallback(async () => {
-    const requestId = ++workspaceMetadataRequestRef.current;
-    try {
-      const [folderList, stats] = await Promise.all([
-        fetchCloudFolders(),
-        fetchCloudWorkspaceStats(),
-      ]);
-      if (workspaceMetadataRequestRef.current !== requestId) {
-        return;
-      }
-      setFolders(folderList);
-      setWorkspaceStats(stats);
-    } catch (requestError) {
-      console.warn("刷新工作区摘要失败", requestError);
-    }
-  }, []);
-
   const notifyWorkspaceChanged = useCallback(
-    (reloadPage = false) => {
+    (reloadScenes = false) => {
       broadcastWorkspaceChanged();
-      if (reloadPage) {
-        void loadWorkspace();
-      } else {
-        void refreshWorkspaceMetadata();
+      void invalidateWorkspaceMetadata(queryClient);
+      if (reloadScenes) {
+        void invalidateWorkspaceScenes(queryClient);
       }
     },
-    [loadWorkspace, refreshWorkspaceMetadata],
+    [queryClient],
   );
 
   const handleCreateScene = async (
@@ -1246,7 +712,7 @@ export const WorkspaceHome = ({
         folder_id: folderId,
         appState: { viewBackgroundColor: "#fbfaf7" },
       });
-      notifyWorkspaceChanged();
+      notifyWorkspaceChanged(true);
       navigateToScene(scene);
     } catch (requestError: any) {
       handleRequestError(requestError, "创建画板失败");
@@ -1262,47 +728,31 @@ export const WorkspaceHome = ({
     }
     const nextFavorite = !scene.favorite;
     const favoriteDelta = nextFavorite ? 1 : -1;
-    setWorkspaceStats((current) =>
-      current
-        ? {
-            ...current,
-            favoriteCount: Math.max(0, current.favoriteCount + favoriteDelta),
-          }
-        : current,
-    );
-    setScenes((current) =>
-      current.map((item) =>
-        item.id === scene.id ? { ...item, favorite: nextFavorite } : item,
-      ),
+    updateWorkspaceStatsCache(queryClient, (current) => ({
+      ...current,
+      favoriteCount: Math.max(0, current.favoriteCount + favoriteDelta),
+    }));
+    updateSceneInWorkspaceCache(queryClient, scene.id, (item, options) =>
+      options.favorite && !nextFavorite
+        ? null
+        : { ...item, favorite: nextFavorite },
     );
     try {
       const updated = await updateCloudSceneMetadata(scene.id, {
         favorite: nextFavorite,
         baseRevision: scene.revision,
       });
-      if (view === "favorites" && !updated.favorite) {
-        setScenes((current) => current.filter((item) => item.id !== scene.id));
-        setPageTotalCount((current) => Math.max(0, current - 1));
-      } else {
-        setScenes((current) =>
-          current.map((item) => (item.id === scene.id ? updated : item)),
-        );
-      }
+      updateSceneInWorkspaceCache(queryClient, scene.id, (_item, options) =>
+        options.favorite && !updated.favorite ? null : updated,
+      );
       notifyWorkspaceChanged();
     } catch (requestError: any) {
-      setWorkspaceStats((current) =>
-        current
-          ? {
-              ...current,
-              favoriteCount: Math.max(0, current.favoriteCount - favoriteDelta),
-            }
-          : current,
-      );
-      setScenes((current) =>
-        current.map((item) =>
-          item.id === scene.id ? { ...item, favorite: scene.favorite } : item,
-        ),
-      );
+      updateWorkspaceStatsCache(queryClient, (current) => ({
+        ...current,
+        favoriteCount: Math.max(0, current.favoriteCount - favoriteDelta),
+      }));
+      updateSceneInWorkspaceCache(queryClient, scene.id, () => scene);
+      void invalidateWorkspaceScenes(queryClient);
       handleRequestError(requestError, "更新收藏状态失败");
     } finally {
       finishPendingAction(action);
@@ -1330,9 +780,7 @@ export const WorkspaceHome = ({
         folder_id: metadataDialog.folderId || null,
         baseRevision: metadataDialog.scene.revision,
       });
-      setScenes((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      updateSceneInWorkspaceCache(queryClient, updated.id, () => updated);
       setMetadataDialog(null);
       notifyWorkspaceChanged();
       if (
@@ -1340,7 +788,7 @@ export const WorkspaceHome = ({
         displayedPageOptions.tag ||
         displayedPageOptions.folderId
       ) {
-        void loadWorkspace();
+        void invalidateWorkspaceScenes(queryClient);
       }
     } catch (requestError: any) {
       handleRequestError(requestError, "保存画板信息失败");
@@ -1363,9 +811,11 @@ export const WorkspaceHome = ({
           }
           try {
             await deleteCloudScene(scene.id, true, scene.revision);
-            setTrashScenes((current) =>
-              current.filter((item) => item.id !== scene.id),
-            );
+            removeScenesFromWorkspaceCache(queryClient, new Set([scene.id]));
+            updateWorkspaceStatsCache(queryClient, (current) => ({
+              ...current,
+              trashCount: Math.max(0, current.trashCount - 1),
+            }));
             notifyWorkspaceChanged();
           } catch (requestError: any) {
             handleRequestError(requestError, "彻底删除画板失败");
@@ -1383,11 +833,7 @@ export const WorkspaceHome = ({
     }
     try {
       await deleteCloudScene(scene.id, false);
-      setScenes((current) => current.filter((item) => item.id !== scene.id));
-      setTrashScenes((current) => [
-        { ...scene, deleted_at: Date.now() },
-        ...current,
-      ]);
+      removeScenesFromWorkspaceCache(queryClient, new Set([scene.id]));
       notifyWorkspaceChanged(true);
     } catch (requestError: any) {
       handleRequestError(requestError, "删除画板失败");
@@ -1420,18 +866,16 @@ export const WorkspaceHome = ({
             workspaceStats.trashCutoff,
             workspaceStats.trashCount,
           );
-          setTrashScenes([]);
-          setWorkspaceStats((current) =>
-            current ? { ...current, trashCount: 0 } : current,
-          );
-          if (view === "trash") {
-            setPageTotalCount(0);
-          }
+          clearWorkspaceTrashCache(queryClient);
+          updateWorkspaceStatsCache(queryClient, (current) => ({
+            ...current,
+            trashCount: 0,
+          }));
           notifyWorkspaceChanged();
         } catch (requestError: any) {
           if (requestError?.code === "TRASH_CHANGED") {
             setError("回收站内容已发生变化，请重新确认");
-            void loadWorkspace();
+            refreshWorkspace();
           } else {
             handleRequestError(requestError, "清空回收站失败");
           }
@@ -1450,10 +894,11 @@ export const WorkspaceHome = ({
     setError("");
     try {
       await restoreCloudScene(scene.id);
-      setTrashScenes((current) =>
-        current.filter((item) => item.id !== scene.id),
-      );
-      setScenes((current) => [{ ...scene, deleted_at: null }, ...current]);
+      removeScenesFromWorkspaceCache(queryClient, new Set([scene.id]));
+      updateWorkspaceStatsCache(queryClient, (current) => ({
+        ...current,
+        trashCount: Math.max(0, current.trashCount - 1),
+      }));
       notifyWorkspaceChanged(true);
     } catch (requestError: any) {
       handleRequestError(requestError, "还原画板失败");
@@ -1513,14 +958,7 @@ export const WorkspaceHome = ({
         return;
       }
       const completedIds = new Set(completed.map((scene) => scene.id));
-      const deletedAt = Date.now();
-      setScenes((current) =>
-        current.filter((scene) => !completedIds.has(scene.id)),
-      );
-      setTrashScenes((current) => [
-        ...completed.map((scene) => ({ ...scene, deleted_at: deletedAt })),
-        ...current.filter((scene) => !completedIds.has(scene.id)),
-      ]);
+      removeScenesFromWorkspaceCache(queryClient, completedIds);
       removeSceneIdsFromSelection([...completedIds]);
       notifyWorkspaceChanged(true);
     } finally {
@@ -1547,13 +985,11 @@ export const WorkspaceHome = ({
         return;
       }
       const completedIds = new Set(completed.map((scene) => scene.id));
-      setTrashScenes((current) =>
-        current.filter((scene) => !completedIds.has(scene.id)),
-      );
-      setScenes((current) => [
-        ...completed.map((scene) => ({ ...scene, deleted_at: null })),
-        ...current.filter((scene) => !completedIds.has(scene.id)),
-      ]);
+      removeScenesFromWorkspaceCache(queryClient, completedIds);
+      updateWorkspaceStatsCache(queryClient, (current) => ({
+        ...current,
+        trashCount: Math.max(0, current.trashCount - completedIds.size),
+      }));
       removeSceneIdsFromSelection([...completedIds]);
       notifyWorkspaceChanged(true);
     } finally {
@@ -1598,9 +1034,11 @@ export const WorkspaceHome = ({
             return;
           }
           const completedIds = new Set(completed.map((scene) => scene.id));
-          setTrashScenes((current) =>
-            current.filter((scene) => !completedIds.has(scene.id)),
-          );
+          removeScenesFromWorkspaceCache(queryClient, completedIds);
+          updateWorkspaceStatsCache(queryClient, (current) => ({
+            ...current,
+            trashCount: Math.max(0, current.trashCount - completedIds.size),
+          }));
           removeSceneIdsFromSelection([...completedIds]);
           notifyWorkspaceChanged();
         } finally {
@@ -1625,17 +1063,15 @@ export const WorkspaceHome = ({
           folderDialog.name.trim(),
           { icon: folderDialog.icon, color: folderDialog.color },
         );
-        setFolders((current) =>
+        updateWorkspaceFoldersCache(queryClient, (current) =>
           current.map((folder) =>
             folder.id === updated.id ? { ...folder, ...updated } : folder,
           ),
         );
-        setScenes((current) =>
-          current.map((scene) =>
-            scene.folder_id === updated.id
-              ? { ...scene, folder_name: updated.name }
-              : scene,
-          ),
+        mapScenesInWorkspaceCache(queryClient, (scene) =>
+          scene.folder_id === updated.id
+            ? { ...scene, folder_name: updated.name }
+            : scene,
         );
         notifyWorkspaceChanged();
       } else {
@@ -1643,7 +1079,10 @@ export const WorkspaceHome = ({
           icon: folderDialog.icon,
           color: folderDialog.color,
         });
-        setFolders((current) => [...current, created]);
+        updateWorkspaceFoldersCache(queryClient, (current) => [
+          ...current,
+          created,
+        ]);
         notifyWorkspaceChanged();
       }
       setFolderDialog(null);
@@ -1667,15 +1106,13 @@ export const WorkspaceHome = ({
         }
         try {
           await deleteCloudFolder(folder.id);
-          setFolders((current) =>
+          updateWorkspaceFoldersCache(queryClient, (current) =>
             current.filter((item) => item.id !== folder.id),
           );
-          setScenes((current) =>
-            current.map((scene) =>
-              scene.folder_id === folder.id
-                ? { ...scene, folder_id: null, folder_name: null }
-                : scene,
-            ),
+          mapScenesInWorkspaceCache(queryClient, (scene) =>
+            scene.folder_id === folder.id
+              ? { ...scene, folder_id: null, folder_name: null }
+              : scene,
           );
           notifyWorkspaceChanged(true);
           if (selectedFolderId === folder.id) {
@@ -1808,7 +1245,7 @@ export const WorkspaceHome = ({
         setSearchQuery("");
       },
       onClearSelection: clearSceneSelection,
-      onReload: () => void loadWorkspace(),
+      onReload: refreshWorkspace,
     });
     if (items) {
       showContextMenu(event, items);
@@ -1946,7 +1383,7 @@ export const WorkspaceHome = ({
               <button
                 type="button"
                 className="workspace-error-retry"
-                onClick={() => void loadWorkspace()}
+                onClick={refreshWorkspace}
               >
                 重试
               </button>
@@ -1969,9 +1406,7 @@ export const WorkspaceHome = ({
                           : "所有画板"}
                 </h2>
                 <span>
-                  {loadedPageQueryKeyRef.current === pageQueryKey
-                    ? pageTotalCount
-                    : "…"}
+                  {pageTransitionPending || loading ? "…" : pageTotalCount}
                 </span>
               </div>
               <div className="section-tools">
@@ -2152,7 +1587,19 @@ export const WorkspaceHome = ({
         authOpen={authOpen}
         onAuthSuccess={() => {
           setAuthOpen(false);
-          void loadWorkspace();
+          queryClient.setQueryData(
+            workspaceKeys.auth,
+            (
+              current:
+                | {
+                    authRequired: boolean;
+                    authenticated: boolean;
+                  }
+                | undefined,
+            ) => (current ? { ...current, authenticated: true } : current),
+          );
+          void queryClient.invalidateQueries({ queryKey: workspaceKeys.auth });
+          refreshWorkspace();
         }}
         onAuthClose={() => setAuthOpen(false)}
         commandPaletteOpen={commandPaletteOpen}
@@ -2175,7 +1622,7 @@ export const WorkspaceHome = ({
         onChangeSort={setSort}
         onSearch={searchWorkspace}
         onEmptyTrash={handleEmptyTrash}
-        onReload={() => void loadWorkspace()}
+        onReload={refreshWorkspace}
         onCommandPaletteClose={() => setCommandPaletteOpen(false)}
         contextMenu={contextMenu}
         onContextMenuClose={closeContextMenu}

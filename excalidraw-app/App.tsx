@@ -5,12 +5,15 @@ import {
   useRef,
   useState,
 } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 
 import "./app-pwa";
+import { appQueryClient } from "./app-query";
 import { Provider, appJotaiStore } from "./app-jotai";
 import { WorkspaceHome } from "./components/WorkspaceHome";
 import { TopErrorBoundary } from "./components/TopErrorBoundary";
 import { loadEditorApp } from "./editorAppLoader";
+import { onCloudLogout } from "./data/cloudStorage";
 
 type EditorAppComponent = typeof import("./EditorApp").default;
 
@@ -58,6 +61,14 @@ const ExcalidrawApp = () => {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(
+    () =>
+      onCloudLogout(() => {
+        appQueryClient.clear();
+      }),
+    [],
+  );
 
   const location = new URL(currentUrl);
   const sceneId = location.searchParams.get("id");
@@ -112,24 +123,26 @@ const ExcalidrawApp = () => {
 
   return (
     <TopErrorBoundary>
-      <Provider store={appJotaiStore}>
-        {shouldRenderWorkspaceHome ? (
-          <WorkspaceHome
-            onSelectScene={navigateToScene}
-            onPreloadScene={preloadEditorApp}
-          />
-        ) : EditorApp ? (
-          <EditorApp
-            key={sceneId || currentUrl}
-            onNavigateHome={navigateToWorkspace}
-          />
-        ) : (
-          <EditorLoadingState
-            error={editorLoadError}
-            onRetry={() => setEditorLoadAttempt((attempt) => attempt + 1)}
-          />
-        )}
-      </Provider>
+      <QueryClientProvider client={appQueryClient}>
+        <Provider store={appJotaiStore}>
+          {shouldRenderWorkspaceHome ? (
+            <WorkspaceHome
+              onSelectScene={navigateToScene}
+              onPreloadScene={preloadEditorApp}
+            />
+          ) : EditorApp ? (
+            <EditorApp
+              key={sceneId || currentUrl}
+              onNavigateHome={navigateToWorkspace}
+            />
+          ) : (
+            <EditorLoadingState
+              error={editorLoadError}
+              onRetry={() => setEditorLoadAttempt((attempt) => attempt + 1)}
+            />
+          )}
+        </Provider>
+      </QueryClientProvider>
     </TopErrorBoundary>
   );
 };

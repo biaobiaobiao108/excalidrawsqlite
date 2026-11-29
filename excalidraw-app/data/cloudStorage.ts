@@ -540,10 +540,12 @@ export type CloudWorkspaceStats = {
   tags: string[];
 };
 
-export async function fetchCloudWorkspaceStats(): Promise<CloudWorkspaceStats> {
+export async function fetchCloudWorkspaceStats(
+  signal?: AbortSignal,
+): Promise<CloudWorkspaceStats> {
   return fetchJson<CloudWorkspaceStats>(
     "/api/workspace/stats",
-    { headers: getHeaders() },
+    { headers: getHeaders(), signal },
     "获取画板统计失败",
     CLOUD_READ_RETRIES,
   );
@@ -565,6 +567,7 @@ export type CloudScenePageOptions = {
 export async function fetchCloudScenePage(
   options: CloudScenePageOptions = {},
   fallback = options.trash ? "获取回收站画板失败" : "获取云端画板列表失败",
+  signal?: AbortSignal,
 ): Promise<CloudScenePage> {
   const params = new URLSearchParams({
     limit: String(Math.min(100, Math.max(1, options.limit || 100))),
@@ -597,7 +600,7 @@ export async function fetchCloudScenePage(
     Omit<CloudScenePage, "totalCount"> & { totalCount: number | null }
   >(
     `${options.trash ? "/api/scenes/trash" : "/api/scenes"}?${params.toString()}`,
-    { headers: getHeaders() },
+    { headers: getHeaders(), signal },
     fallback,
     CLOUD_READ_RETRIES,
   );
@@ -779,10 +782,12 @@ export async function saveCloudSceneThumbnail(
   };
 }
 
-export async function fetchCloudFolders(): Promise<CloudFolder[]> {
+export async function fetchCloudFolders(
+  signal?: AbortSignal,
+): Promise<CloudFolder[]> {
   return fetchJson(
     "/api/folders",
-    { headers: getHeaders() },
+    { headers: getHeaders(), signal },
     "获取文件夹列表失败",
     CLOUD_READ_RETRIES,
   );

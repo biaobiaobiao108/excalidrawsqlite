@@ -6,6 +6,7 @@
   },
   "include": [
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "env.d.ts",
     "react.d.ts",
     "packages/excalidraw/global.d.ts"

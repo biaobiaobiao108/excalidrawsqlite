@@ -4,6 +4,7 @@ import {
   ExcalidrawAPIProvider,
   useExcalidrawAPI,
 } from "@excalidraw/excalidraw";
+import { useQuery } from "@tanstack/react-query";
 import { ErrorDialog } from "@excalidraw/excalidraw/components/ErrorDialog";
 import { debounce, resolvablePromise, isDevEnv } from "@excalidraw/common";
 import {
@@ -108,6 +109,8 @@ import {
 import type { CloudSaveSnapshot } from "./data/cloudSync";
 import { createCloudSceneRefreshGuard } from "./data/cloudSceneRefresh";
 import { loadEditorFontStyles } from "./data/editorFontStyles";
+
+const EMPTY_DRAFTS: CloudDraftSummary[] = [];
 
 const LazyAuthDialog = lazy(async () => {
   const { AuthDialog } = await import("./components/AuthDialog");
@@ -215,7 +218,6 @@ const ExcalidrawWrapper = (props: {
   const [isRecoveringDeletedScene, setIsRecoveringDeletedScene] =
     useState(false);
   const [showOtherDrafts, setShowOtherDrafts] = useState(false);
-  const [otherDrafts, setOtherDrafts] = useState<CloudDraftSummary[]>([]);
   const [selectedDraftId, setSelectedDraftId] = useState("");
   const [currentSceneId, setCurrentSceneId] = useState<string | null>(null);
   const [cloudSaveStatus, setCloudSaveStatus] =
@@ -381,20 +383,22 @@ const ExcalidrawWrapper = (props: {
     void deletedRecoveryVersion;
     return cloudSaveQueue.getUnavailableScenes();
   }, [cloudSaveQueue, deletedRecoveryVersion]);
+  const otherDraftsQuery = useQuery({
+    queryKey: ["editor", "otherDrafts", currentSceneId],
+    queryFn: () => cloudSaveQueue.listOtherDrafts(),
+    enabled: Boolean(currentSceneId),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const otherDrafts = otherDraftsQuery.data ?? EMPTY_DRAFTS;
   const otherDraft =
     otherDrafts.find((draft) => draft.key === selectedDraftId) ??
     otherDrafts[0];
-
-  const otherDraftsRequestIdRef = useRef(0);
-
+  const refetchOtherDrafts = otherDraftsQuery.refetch;
   const refreshOtherDrafts = useCallback(async () => {
-    const requestId = ++otherDraftsRequestIdRef.current;
-    const drafts = await cloudSaveQueue.listOtherDrafts();
-    if (requestId === otherDraftsRequestIdRef.current) {
-      setOtherDrafts(drafts);
-    }
-    return drafts;
-  }, [cloudSaveQueue]);
+    const result = await refetchOtherDrafts();
+    return result.data ?? [];
+  }, [refetchOtherDrafts]);
 
   useEffect(() => {
     if (!currentSceneId) return;
@@ -428,7 +432,6 @@ const ExcalidrawWrapper = (props: {
 
   useEffect(
     () => () => {
-      otherDraftsRequestIdRef.current += 1;
       cloudBootstrapPromiseRef.current = null;
       cloudFileLoadControllerRef.current?.abort();
       cloudFileLoadControllerRef.current = null;
