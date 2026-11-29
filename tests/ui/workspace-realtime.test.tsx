@@ -12,6 +12,9 @@ import {
 } from "../../excalidraw-app/data/workspace-queries";
 
 let realtimeCallback: ((event: CloudRealtimeEvent) => void) | null = null;
+let tabSyncCallback:
+  ((message: { type: string; metadataChanged?: boolean }) => void) | null =
+  null;
 
 mock.module("../../excalidraw-app/data/cloudSync", () => ({
   ...actualCloudSync,
@@ -24,7 +27,14 @@ mock.module("../../excalidraw-app/data/cloudSync", () => ({
       realtimeCallback = null;
     };
   },
-  subscribeCloudTabSync: () => () => {},
+  subscribeCloudTabSync: (
+    callback: (message: { type: string; metadataChanged?: boolean }) => void,
+  ) => {
+    tabSyncCallback = callback;
+    return () => {
+      tabSyncCallback = null;
+    };
+  },
 }));
 
 mock.module("../../excalidraw-app/data/cloudStorage", () => ({
@@ -82,6 +92,7 @@ const seedSceneCache = (queryClient: QueryClient) => {
 
 afterEach(() => {
   realtimeCallback = null;
+  tabSyncCallback = null;
 });
 
 describe("workspace realtime", () => {
@@ -153,6 +164,34 @@ describe("workspace realtime", () => {
     });
 
     await waitFor(() => expect(calls).toHaveLength(3));
+    expect(calls[0]).toEqual({ queryKey: workspaceKeys.scenes });
+  });
+
+  it("refreshes only scenes for a content-only cross-tab save", async () => {
+    const queryClient = new QueryClient();
+    seedSceneCache(queryClient);
+    const calls: unknown[] = [];
+    queryClient.invalidateQueries = mock((filters?: unknown) => {
+      calls.push(filters);
+      return Promise.resolve();
+    }) as typeof queryClient.invalidateQueries;
+
+    renderHook(() =>
+      useWorkspaceRealtime({
+        enabled: true,
+        queryClient,
+        pendingActionsRef: { current: new Set() },
+        scenes: [currentScene],
+        options,
+      }),
+    );
+    await waitFor(() => expect(tabSyncCallback).not.toBeNull());
+
+    act(() => {
+      tabSyncCallback?.({ type: "scene_saved", metadataChanged: false });
+    });
+
+    await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual({ queryKey: workspaceKeys.scenes });
   });
 });

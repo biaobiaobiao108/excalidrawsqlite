@@ -98,6 +98,42 @@ describe("workspace scene query", () => {
     expect(result.current.totalCount).toBe(2);
     expect(result.current.hasMore).toBe(false);
   });
+
+  it("merges a 100-board page and the remaining tail", async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      const cursor = url.searchParams.get("cursor");
+      const items = cursor
+        ? Array.from({ length: 5 }, (_, index) => scene(`tail-${index}`))
+        : Array.from({ length: 100 }, (_, index) => scene(`board-${index}`));
+      return new Response(
+        JSON.stringify({
+          items,
+          nextCursor: cursor ? null : "tail",
+          totalCount: cursor ? 0 : 105,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const { Wrapper } = createQueryWrapper();
+    const { result } = renderHook(
+      () => useWorkspaceScenePage({ sort: "updated" }),
+      { wrapper: Wrapper },
+    );
+
+    await waitFor(() => expect(result.current.scenes).toHaveLength(100));
+    await act(async () => {
+      await result.current.query.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.scenes).toHaveLength(105));
+
+    expect(new Set(result.current.scenes.map((item) => item.id)).size).toBe(
+      105,
+    );
+    expect(result.current.totalCount).toBe(105);
+    expect(result.current.hasMore).toBe(false);
+  });
 });
 
 describe("workspace cache", () => {
