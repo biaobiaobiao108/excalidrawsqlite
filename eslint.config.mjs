@@ -100,6 +100,21 @@ export default tseslint.config(
   {
     files: ["packages/**/*.{ts,tsx}"],
     rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["excalidraw-app/*", "**/excalidraw-app/*"],
+              message: "Excalidraw 核心包不能反向依赖应用层。",
+            },
+            {
+              group: ["server/*", "**/server/*"],
+              message: "Excalidraw 核心包不能依赖服务端实现。",
+            },
+          ],
+        },
+      ],
       "@typescript-eslint/no-empty-object-type": "off",
       "@typescript-eslint/no-namespace": "off",
       "@typescript-eslint/no-this-alias": "off",

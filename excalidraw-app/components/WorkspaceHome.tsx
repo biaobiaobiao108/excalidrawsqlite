@@ -46,11 +46,12 @@ import {
   type NormalizedWorkspaceSceneOptions,
 } from "../data/workspace-queries";
 
-import { CustomSelect } from "./CustomSelect";
 import { BoardCard } from "./WorkspaceBoardCard";
+import { WorkspaceBoardToolbar } from "./WorkspaceBoardToolbar";
+import { WorkspaceEmptyState } from "./WorkspaceEmptyState";
 import { WorkspaceHomeOverlays } from "./WorkspaceHomeOverlays";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
-import { EmptyTrashIcon, ExcalidrawMark, TrashIcon } from "./WorkspaceIcons";
+import { TrashIcon } from "./WorkspaceIcons";
 import { parseWorkspaceSearchQuery } from "./workspace-search";
 import {
   getBackgroundContextMenuItems,
@@ -63,7 +64,6 @@ import {
   BOARD_GRID_INITIAL_GAP,
   BOARD_GRID_VIRTUALIZATION_THRESHOLD,
   BOARD_GRID_VIRTUAL_OVERSCAN_ROWS,
-  SORT_OPTIONS,
   getBoardGridFocusableElements,
   getOwnerWindow,
   migrateLocalScene,
@@ -1391,54 +1391,19 @@ export const WorkspaceHome = ({
           )}
 
           <section className="all-boards-section">
-            <div className="section-heading all-boards-heading">
-              <div className="section-heading-title">
-                <h2>
-                  {view === "trash"
-                    ? "已删除画板"
-                    : selectedFolderId
-                      ? folders.find((folder) => folder.id === selectedFolderId)
-                          ?.name
-                      : view === "favorites"
-                        ? "收藏"
-                        : view === "recent"
-                          ? "最近打开"
-                          : "所有画板"}
-                </h2>
-                <span>
-                  {pageTransitionPending || loading ? "…" : pageTotalCount}
-                </span>
-              </div>
-              <div className="section-tools">
-                {folders.length > 0 && view !== "trash" && (
-                  <CustomSelect
-                    className="workspace-select-folder"
-                    value={selectedFolderId || ""}
-                    onChange={(folderId) =>
-                      setSelectedFolderId(folderId || null)
-                    }
-                    ariaLabel="按文件夹筛选"
-                    options={[
-                      {
-                        value: "",
-                        label: `所有文件夹 (${workspaceStats?.sceneCount ?? "…"})`,
-                      },
-                      ...folders.map((folder) => ({
-                        value: folder.id,
-                        label: `${folder.name} (${folderSceneCounts.get(folder.id) || 0})`,
-                      })),
-                    ]}
-                  />
-                )}
-                <CustomSelect
-                  className="workspace-select-sort"
-                  value={sort}
-                  onChange={(nextSort) => setSort(nextSort as SortMode)}
-                  ariaLabel="排序方式"
-                  options={SORT_OPTIONS}
-                />
-              </div>
-            </div>
+            <WorkspaceBoardToolbar
+              view={view}
+              selectedFolderId={selectedFolderId}
+              folders={folders}
+              folderSceneCounts={folderSceneCounts}
+              workspaceStats={workspaceStats}
+              sort={sort}
+              pageTotalCount={pageTotalCount}
+              pageTransitionPending={pageTransitionPending}
+              loading={loading}
+              onSelectFolder={setSelectedFolderId}
+              onChangeSort={setSort}
+            />
 
             <div
               aria-busy={pageTransitionPending || loading}
@@ -1449,38 +1414,11 @@ export const WorkspaceHome = ({
                   正在加载画板...
                 </div>
               ) : filteredScenes.length === 0 ? (
-                <div className="workspace-empty-state">
-                  <div className="empty-state-icon">
-                    {displayedPageOptions.trash ? (
-                      <EmptyTrashIcon />
-                    ) : (
-                      <ExcalidrawMark />
-                    )}
-                  </div>
-                  <h3>
-                    {displayedPageOptions.trash
-                      ? "回收站为空"
-                      : hasDisplayedFilters
-                        ? "没有找到匹配的画板"
-                        : "还没有画板"}
-                  </h3>
-                  <p>
-                    {displayedPageOptions.trash
-                      ? "删除的画板会暂存在这里，方便随时还原。"
-                      : hasDisplayedFilters
-                        ? "试试更换关键词或筛选条件。"
-                        : "创建一个画板，把下一个想法画出来。"}
-                  </p>
-                  {!hasDisplayedFilters && !displayedPageOptions.trash && (
-                    <button
-                      className="primary-button"
-                      type="button"
-                      onClick={() => void handleCreateScene()}
-                    >
-                      新建第一个画板
-                    </button>
-                  )}
-                </div>
+                <WorkspaceEmptyState
+                  trash={Boolean(displayedPageOptions.trash)}
+                  hasFilters={hasDisplayedFilters}
+                  onCreateScene={() => void handleCreateScene()}
+                />
               ) : shouldVirtualizeBoardGrid ? (
                 <div
                   ref={boardGridRef}
