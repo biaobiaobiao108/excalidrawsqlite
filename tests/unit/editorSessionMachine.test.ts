@@ -216,4 +216,33 @@ describe("editor session controller", () => {
     expect(controller.getSceneId()).toBeNull();
     controller.dispose();
   });
+
+  it("releases a failed load back to the previous state", () => {
+    const controller = new EditorSessionController();
+    const activeGeneration = controller.beginLoad("a");
+    expect(controller.finishLoad("a", activeGeneration)).toBe(1);
+
+    const failedGeneration = controller.beginLoad("b");
+    expect(controller.getSnapshot().value).toBe("loading");
+
+    controller.cancelPendingLoad();
+
+    expect(controller.getSnapshot().value).toBe("active");
+    expect(controller.getSnapshot().context.pendingSceneId).toBeNull();
+    expect(controller.finishLoad("b", failedGeneration)).toBeNull();
+    controller.dispose();
+  });
+
+  it("releases a failed initial load back to idle", () => {
+    const controller = new EditorSessionController();
+    controller.beginLoad("a");
+
+    controller.cancelPendingLoad();
+
+    expect(controller.getSnapshot().value).toBe("idle");
+    expect(controller.getSnapshot().context.pendingSceneId).toBeNull();
+    controller.cancelPendingLoad();
+    expect(controller.getSnapshot().value).toBe("idle");
+    controller.dispose();
+  });
 });

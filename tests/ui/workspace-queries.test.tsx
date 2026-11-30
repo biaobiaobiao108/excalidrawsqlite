@@ -134,6 +134,82 @@ describe("workspace scene query", () => {
     expect(result.current.totalCount).toBe(105);
     expect(result.current.hasMore).toBe(false);
   });
+
+  it("keeps loaded pages when loading more fails and retries the same cursor", async () => {
+    let failNextPage = true;
+    const cursors: Array<string | null> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      const cursor = url.searchParams.get("cursor");
+      cursors.push(cursor);
+      if (!cursor) {
+        return Response.json({
+          items: [scene("first")],
+          nextCursor: "next",
+          totalCount: 2,
+        });
+      }
+      if (failNextPage) {
+        return Response.json(
+          { error: "服务暂不可用" },
+          { status: 503, headers: { "content-type": "application/json" } },
+        );
+      }
+      return Response.json({
+        items: [scene("second")],
+        nextCursor: null,
+        totalCount: 2,
+      });
+    }) as typeof fetch;
+
+    const { Wrapper } = createQueryWrapper();
+    const { result } = renderHook(
+      () => useWorkspaceScenePage({ sort: "updated" }),
+      { wrapper: Wrapper },
+    );
+
+    await waitFor(() => expect(result.current.scenes).toHaveLength(1));
+    await act(async () => {
+      await result.current.query.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.query.isError).toBe(true));
+
+    expect(result.current.scenes.map((item) => item.id)).toEqual(["first"]);
+    expect(result.current.totalCount).toBe(2);
+    expect(result.current.hasMore).toBe(true);
+
+    failNextPage = false;
+    await act(async () => {
+      await result.current.query.fetchNextPage();
+    });
+
+    await waitFor(() => expect(result.current.scenes).toHaveLength(2));
+    expect(result.current.scenes.map((item) => item.id)).toEqual([
+      "first",
+      "second",
+    ]);
+    expect(cursors[0]).toBeNull();
+    expect(cursors.slice(1).every((cursor) => cursor === "next")).toBe(true);
+  });
+
+  it("starts from an empty page when the first request fails", async () => {
+    globalThis.fetch = (async () =>
+      Response.json(
+        { error: "服务暂不可用" },
+        { status: 503, headers: { "content-type": "application/json" } },
+      )) as unknown as typeof fetch;
+
+    const { Wrapper } = createQueryWrapper();
+    const { result } = renderHook(
+      () => useWorkspaceScenePage({ sort: "updated" }),
+      { wrapper: Wrapper },
+    );
+
+    await waitFor(() => expect(result.current.query.isError).toBe(true));
+    expect(result.current.scenes).toEqual([]);
+    expect(result.current.totalCount).toBe(0);
+    expect(result.current.hasMore).toBe(false);
+  });
 });
 
 describe("workspace cache", () => {

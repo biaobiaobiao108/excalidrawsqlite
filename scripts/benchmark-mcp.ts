@@ -12,7 +12,7 @@ import { createRuntime } from "../server/runtime";
 
 // In-process SDK/SQLite benchmark. It excludes network latency and model reasoning.
 // Run: bun scripts/benchmark-mcp.ts
-const samples = 30;
+const samples = 50;
 const tempRoot = path.resolve(os.tmpdir());
 const directory = path.resolve(
   tempRoot,
@@ -237,7 +237,7 @@ try {
       "REVISION_CONFLICT",
     ),
   );
-  const largeSamples = 3;
+  const largeSamples = 20;
   for (const size of [1_000, 5_000, 10_000]) {
     const board = await createLargeBoard(size, `large_${size}`);
     await measure(

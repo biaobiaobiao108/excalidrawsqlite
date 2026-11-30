@@ -56,21 +56,92 @@ const getAssetKind = (fileName: string): AssetKind | null => {
   return null;
 };
 
-const getInitialAssetPaths = (buildDirectory: string) => {
+export type InitialAssetClosure = {
+  paths: Set<string>;
+  unresolved: string[];
+};
+
+const resolveAssetSpecifier = (
+  specifier: string,
+  importerPath: string,
+): string | null => {
+  const clean = specifier.split(/[?#]/, 1)[0];
+  if (!clean || /^[a-z][a-z0-9+.-]*:/i.test(clean) || clean.startsWith("//")) {
+    return null;
+  }
+  if (clean.startsWith("/")) {
+    return normalizeRelativePath(clean.slice(1));
+  }
+  if (clean.startsWith("./") || clean.startsWith("../")) {
+    return normalizeRelativePath(
+      path.posix.join(path.posix.dirname(importerPath), clean),
+    );
+  }
+  return null;
+};
+
+const collectModuleSpecifiers = (contents: string, kind: AssetKind) => {
+  const patterns =
+    kind === "js"
+      ? [
+          /\b(?:import|export)\s*(?:[^"'()]*?\sfrom\s*)["']([^"']+)["']/g,
+          /\bimport\s*["']([^"']+)["']/g,
+        ]
+      : [/@import\s+(?:url\(\s*)?["']([^"']+)["']/g];
+  const specifiers: string[] = [];
+  for (const pattern of patterns) {
+    for (const match of contents.matchAll(pattern)) {
+      if (match[1]) {
+        specifiers.push(match[1]);
+      }
+    }
+  }
+  return specifiers;
+};
+
+export const getInitialAssetClosure = (
+  buildDirectory: string,
+): InitialAssetClosure | null => {
   const indexPath = path.join(buildDirectory, "index.html");
   if (!fs.existsSync(indexPath)) {
     return null;
   }
 
   const html = fs.readFileSync(indexPath, "utf8");
-  const initialAssetPaths = new Set<string>();
-  const assetReferencePattern = /(?:src|href)="\/([^"]+\.(?:js|css))"/gi;
+  const pending: string[] = [];
+  const assetReferencePattern = /(?:src|href)=["']\/([^"']+\.(?:js|css))/gi;
 
   for (const match of html.matchAll(assetReferencePattern)) {
-    initialAssetPaths.add(normalizeRelativePath(match[1]));
+    pending.push(normalizeRelativePath(match[1]));
   }
 
-  return initialAssetPaths;
+  const paths = new Set<string>();
+  const unresolved = new Set<string>();
+  while (pending.length) {
+    const relativePath = pending.pop()!;
+    if (paths.has(relativePath) || unresolved.has(relativePath)) {
+      continue;
+    }
+    const absolutePath = path.join(buildDirectory, relativePath);
+    if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
+      unresolved.add(relativePath);
+      continue;
+    }
+    paths.add(relativePath);
+    const kind = getAssetKind(relativePath);
+    if (!kind) {
+      continue;
+    }
+    const contents = fs.readFileSync(absolutePath, "utf8");
+    for (const specifier of collectModuleSpecifiers(contents, kind)) {
+      const dependency = resolveAssetSpecifier(specifier, relativePath);
+      if (dependency && !paths.has(dependency)) {
+        pending.push(dependency);
+      }
+    }
+  }
+
+  return { paths, unresolved: [...unresolved] };
 };
 
 const collectBundleAssets = (
@@ -263,15 +334,22 @@ export const checkBundleSize = (
     return false;
   }
 
-  const initialAssetPaths = getInitialAssetPaths(buildDirectory);
-  if (!initialAssetPaths) {
+  const initialAssets = getInitialAssetClosure(buildDirectory);
+  if (!initialAssets) {
     console.info(
       `❌ Bundle size check failed: index.html not found in ${buildDirectory}`,
     );
     return false;
   }
+  if (initialAssets.unresolved.length > 0) {
+    console.info("❌ Bundle size check failed:");
+    for (const asset of initialAssets.unresolved) {
+      console.info(`  initial asset is missing: ${asset}`);
+    }
+    return false;
+  }
 
-  const assets = collectBundleAssets(buildDirectory, initialAssetPaths).sort(
+  const assets = collectBundleAssets(buildDirectory, initialAssets.paths).sort(
     (a, b) => a.relativePath.localeCompare(b.relativePath),
   );
 
