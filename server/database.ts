@@ -462,7 +462,10 @@ export const performDatabaseMaintenance = (runtime: ServerRuntime) => {
       .query("DELETE FROM scene_create_requests WHERE expires_at <= ?")
       .run(Date.now());
     runtime.db.run("PRAGMA wal_checkpoint(PASSIVE);");
+    // Keep the truncation small enough for an hourly background task. This is
+    // a no-op for databases that were created without incremental auto-vacuum.
+    runtime.db.run("PRAGMA incremental_vacuum(1000);");
   } catch (error) {
-    console.info("[Database] WAL checkpoint failed", error);
+    console.info("[Database] maintenance failed", error);
   }
 };

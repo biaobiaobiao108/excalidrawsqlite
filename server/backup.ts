@@ -491,6 +491,10 @@ export const createFullBackup = async (
     }
 
     const archiveFile = Bun.file(archivePath);
+    if (archiveFile.size > runtime.config.maxBackupBytes) {
+      await removeBackupArtifact(runtime, archivePath).catch(() => {});
+      throw new HttpError(413, "BACKUP_TOO_LARGE", "备份内容超过大小限制");
+    }
     return {
       archivePath,
       size: archiveFile.size,

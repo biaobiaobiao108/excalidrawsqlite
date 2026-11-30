@@ -1220,7 +1220,9 @@ export const createMcpRequestHandler = (
         }
         const mcpResponse = await mcp.fetch(req, {
           authInfo: {
-            token: expectedToken,
+            // The path token has already been verified. Do not hand the secret
+            // to the SDK, which may include auth metadata in diagnostics.
+            token: "mcp-path-authenticated",
             clientId: "excalidrawsqlite-mcp-client",
             scopes: ["boards:read", "boards:write"],
             expiresAt: Number.MAX_SAFE_INTEGER,

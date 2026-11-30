@@ -748,10 +748,18 @@ export const handleSceneRoute = async ({
         "选中的画板已发生变化，请刷新列表后重新选择",
       );
     }
+    if (isPermanent && existing.deleted_at === null) {
+      throw new HttpError(
+        409,
+        "SCENE_NOT_TRASHED",
+        "画板不在回收站，不能彻底删除",
+      );
+    }
     if (isPermanent) {
       const transaction = runtime.db.transaction(() => {
         const current = stmts.getSceneStateById.get(id) as {
           revision: number;
+          deleted_at: number | null;
         } | null;
         if (
           !current ||
@@ -761,6 +769,13 @@ export const handleSceneRoute = async ({
             409,
             "SCENE_SELECTION_STALE",
             "选中的画板已发生变化，请刷新列表后重新选择",
+          );
+        }
+        if (current.deleted_at === null) {
+          throw new HttpError(
+            409,
+            "SCENE_NOT_TRASHED",
+            "画板不在回收站，不能彻底删除",
           );
         }
         runtime.db.run("DELETE FROM scene_files WHERE scene_id = ?", [id]);

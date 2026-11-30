@@ -9,6 +9,7 @@ const recoveryActions: Readonly<Partial<Record<string, string>>> = {
   REVISION_CONFLICT:
     "重新读取画板，核对最新 revision 后使用 expectedRevision 重试。",
   SCENE_SELECTION_STALE: "重新读取画板及其修订号，核对后重试。",
+  SCENE_NOT_TRASHED: "先软删除画板到回收站，再从回收站彻底删除。",
   FOLDER_NAME_EXISTS: "用 ensure_folder 复用现有文件夹，或换一个名称。",
   FOLDER_CHANGED: "重新读取文件夹及画板数量，核对后重试。",
   IDEMPOTENCY_KEY_CONFLICT: "原参数重试时复用原 key，修改参数时换一个 key。",

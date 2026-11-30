@@ -53,7 +53,7 @@ SQLite 以 schema 基线和 `PRAGMA user_version` 标记版本；启动时从当
 - **离开保护**：离开画板或返回工作台主页时，前端会主动等待队列保存完毕再跳转。
 - **本地草稿**：每个编辑标签页单独保存未同步的草稿。重新打开画板时从编辑器的「草稿」入口可把其他会话的草稿恢复为新画板。
 - **附件独立存储**：图片/媒体文件存储于本地 `data/files/`，SQLite 仅保存文件元数据与 SHA-256 哈希，避免大文件膨胀数据库。
-- **附件生命周期**：上传采用流式写临时文件、增量 SHA-256、原子替换与同内容幂等更新；未引用附件按批次回收，删除前先移动到 `.gc` 隔离文件，启动/维护任务会清理过期临时产物。
+- **附件生命周期**：上传采用流式写临时文件、增量 SHA-256、原子替换与同内容幂等更新；附件写入使用独立限流桶，避免大量图片与画板 JSON 写入互相挤占；未引用附件按批次回收，删除前先移动到 `.gc` 隔离文件，启动/维护任务会清理过期临时产物。
 
 ### 3. 🗂️ 完善的多画板与工作台系统
 
@@ -215,7 +215,7 @@ AUTH_PASSWORD=your-password bun run dev
 | `HOST`                     | `0.0.0.0`           |     否     | 服务监听地址。默认绑定所有网络接口；仅需本机访问时设置 `HOST=127.0.0.1`。 |
 | `DATA_DIR`                 | `./data`            |     否     | SQLite 数据库文件与图片附件存储目录。                                                                                                                                                                                        |
 | `AUTH_SESSION_TTL_MS`      | `604800000` (7 天)  |     否     | 登录会话在服务端与浏览器 Cookie 中的有效期（毫秒）。                                                                                                                                                                         |
-| `TRASH_RETENTION_DAYS`     | `30` (30 天)        |     否     | 回收站画板保留天数。设为 `0` 禁用自动清理；超期后自动物理删除并回收 SQLite 空间与关联孤立附件。                                                                                                                              |
+| `TRASH_RETENTION_DAYS`     | `30` (30 天)        |     否     | 回收站画板保留天数。设为 `0` 禁用自动清理；超期后自动物理删除并触发关联附件 GC，新库的空闲页由增量 auto-vacuum 按页回收（旧库需手动 `VACUUM` 才能立即缩小文件）。                                                                 |
 | `MAX_FILE_BYTES`           | `4194304` (4MB)     |     否     | 单个图片/附件上传大小限制（字节）。                                                                                                                                                                                          |
 | `MAX_SCENE_BODY_BYTES`     | `16777216` (16MB)   |     否     | 单个画板 JSON 数据最大请求体大小。                                                                                                                                                                                           |
 | `MAX_IN_FLIGHT_BODY_BYTES` | `67108864` (64MB)   |     否     | 所有并发请求体的聚合字节预算；不包含 JSON 解析后对象及运行时额外分配。若配置低于单请求上限，会自动提升到安全下限。启用 MCP 时，下限至少为两倍单画板请求上限，为工具内部 API 调用保留预算。                                   |
@@ -343,7 +343,7 @@ MCP 使用 HTTP JSON/SSE，不需要 WebSocket Upgrade。代理需放行 `GET/PO
 
 `measure_text` 接受 `text/fontFamily/fontSize/width`，返回 `width/height/text/originalText/lineCount`；`width` 固定换行宽度，省略时估算自然宽度。测量与网格使用现有 MCP 文字估算器，明确返回 `estimated=true`，不宣称浏览器字体测量精度，实际显示仍需打开画板确认。
 
-`create_board/create_layout/create_from_mermaid/create_from_markdown` 可传 `idempotencyKey`（1–128 字符），记录有效期 24 小时。同一 key、相同创建参数重试，返回原画板当前摘要和 `idempotentReplay:true/addedCount:0`；不会重新创建，也不重复首次生成的图元 ID 或卡片映射，需要时用 `get_board` 读取。`responseMode` 不影响幂等参数判断；同一 key 改动业务参数返回冲突，应为新操作换 key。画板已删除时保留幂等墓碑并报冲突，记录过期后才能复用。记录有容量上限，满时明确报错，保持现有有效记录。
+`create_board/create_layout/create_from_mermaid/create_from_markdown` 可传 `idempotencyKey`（1–128 字符），记录有效期 24 小时。同一 key、相同创建参数重试，返回原画板当前摘要和 `idempotentReplay:true/addedCount:0`；不会重新创建，也不重复首次生成的图元 ID 或卡片映射，需要时用 `get_board` 读取。`responseMode` 不影响幂等参数判断；同一 key 改动业务参数返回冲突，应为新操作换 key。画板已删除时保留幂等墓碑并报冲突，记录过期后才能复用。记录有容量上限，满时明确报错，保持现有有效记录。`add_elements`/`update_board` 不支持 `idempotencyKey`；重试前重新读取画板 revision。
 
 自由绘图可在 `create_board/add_elements/update_board` 显式设 `autoBind:true`，对本次新增箭头尚未绑定的端点尝试连接 24 个画布单位以内的最近矩形、椭圆或菱形。默认关闭，保留显式绑定和箭头路径，距离接近的多个候选或推断自连接时不猜测。只检查新箭头，不修改已有装饰箭头；返回 `autoBinding` 的绑定列表、提示和 `complete`，超过容量时保持未处理端点，需改用显式绑定。
 
@@ -409,11 +409,11 @@ MCP 使用 HTTP JSON/SSE，不需要 WebSocket Upgrade。代理需放行 `GET/PO
 
 独立 `text` 图元可传 `width` 固定文字框宽度并自动换行，例如 `{"type":"text","x":100,"y":100,"text":"这是一段需要自动换行的文字","width":160,"fontSize":20}`。省略 `width` 时按内容自动计算宽度；`height` 始终按换行后的内容与字号计算，不传 `height`。更新内容或字号会保留固定宽度并重新换行；`update_board.updates` 中传 `autoResize:true` 可恢复自动宽度（不能同时传 `width`）。`get_board.view=input` 保留独立文字的固定宽度，可直接用于跨画板复制。形状绑定标签的宽度由所属形状决定，需要调整时修改形状 `width`。
 
-创建或移动时 `folderId` 与 `folderName` 二选一，`folderId=null` 表示根目录，`folderName` 自动获取或创建文件夹；已有文件夹不修改外观，同名歧义报错。`create_board/update_board.tags` 表示完整标签列表，增删标签使用 `manage_board`。不修改内容地打开画板、保存或返回主页不再产生内容修订；恢复未保存草稿和真实编辑仍正常保存。
+创建或移动时 `folderId` 与 `folderName` 二选一，`folderId=null` 表示根目录，`folderName` 自动获取或创建文件夹；已有文件夹不修改外观，同名时直接复用。`create_board/update_board.tags` 表示完整标签列表，增删标签使用 `manage_board`。不修改内容地打开画板、保存或返回主页不再产生内容修订；恢复未保存草稿和真实编辑仍正常保存。
 
-文件夹名称去除首尾空白后按大小写敏感的精确名称匹配；新建或改名不允许重复，并发 `ensure_folder` 也只创建一条记录。历史重名文件夹保留，按名称操作返回歧义错误，需指定 ID。相同画板元数据的 `noop` 同时保持 `revision` 和 `updated_at`，包括 HTTP API 的同内容更新。
+文件夹名称去除首尾空白后按大小写敏感的精确名称匹配；新建或改名不允许重复，并发 `ensure_folder` 也只创建一条记录。旧库存在重名时升级会拒绝启动，需先清理重名数据；按名称操作返回已有文件夹或 `FOLDER_NAME_EXISTS`，不存在歧义路径。相同画板元数据的 `noop` 同时保持 `revision` 和 `updated_at`，包括 HTTP API 的同内容更新。
 
-软删除和还原的实际状态变化也递增 `revision` 并更新 `updated_at`；重复相同状态返回 `noop`，不递增。删除后还原会使旧的 `expectedRevision` 失效，调用方应使用最新回执版本。`list_tags.nextCursor` 是按标签名排序的边界，SQL 读取名称大于该边界的标签，不要求该标签仍存在；分页不是一致快照，期间改名或新增可能影响后续页，完整重新核对时从第一页读取。
+软删除和还原的实际状态变化也递增 `revision`，但保留原 `updated_at`，避免工作台按更新时间重排；重复相同状态返回 `noop`，不递增。删除后还原会使旧的 `expectedRevision` 失效，调用方应使用最新回执版本。`list_tags.nextCursor` 是按标签名排序的边界，SQL 读取名称大于该边界的标签，不要求该标签仍存在；分页不是一致快照，期间改名或新增可能影响后续页，完整重新核对时从第一页读取。
 
 完整机器数据在 `structuredContent` 中，`content` 提供最长 1024 字符的中文摘要。客户端应透传 `structuredContent` 并检查 `ok` 和 `error.code`。配置有效的 `PUBLIC_URL` 后，结构化画板结果包含 `webUrl`，原 `url` 字段已替换。画板和文件夹返回的 Unix 毫秒时间字段同时提供 ISO 格式，例如 `updatedAtISO`；有 `deletedAt` 时同时提供 `isDeleted`。绘图写入默认 `responseMode=minimal`，返回修订号、数量及已配置的 `webUrl`。`copy_elements` 始终额外返回 `idMap/warnings`。`create_board/add_elements/update_board/copy_elements` 在 `responseMode=ids` 时对新增图元使用同一套 `elementMap` 回执；`addedCount` 是实际创建的本体加绑定文字的数量，`requestedElementIds.length` 是本体数量，`elementCount` 是全画板当前图元数量。
 
@@ -573,7 +573,7 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 | `PATCH`  | `/api/scenes/:id`           | 修改画板元数据（名称、文件夹、标签、收藏状态）                                                            |
 | `PUT`    | `/api/scenes/:id`           | 保存画板快照，携带 `baseRevision` 乐观锁校验                                                              |
 | `PUT`    | `/api/scenes/:id/thumbnail` | 保存画板缩略图预览                                                                                        |
-| `DELETE` | `/api/scenes/:id`           | 软删除画板至回收站                                                                                        |
+| `DELETE` | `/api/scenes/:id`           | 软删除画板至回收站；回收站内画板可传 `permanent=true&revision=N` 彻底删除                                    |
 | `GET`    | `/api/scenes/trash`         | 获取回收站画板 keyset 分页；支持同样的分页参数                                                            |
 | `POST`   | `/api/scenes/:id/restore`   | 从回收站还原指定画板                                                                                      |
 | `DELETE` | `/api/scenes/trash`         | 按 `before` 时间与 `expectedCount` 快照清空回收站；快照过期返回 `409 TRASH_CHANGED`                       |

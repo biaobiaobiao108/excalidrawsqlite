@@ -1209,7 +1209,10 @@ describe("Excalidraw MCP endpoint", () => {
       }
       expect(instructions).toContain("回写只取 input 视图的 elements");
       expect(instructions).toContain("一次提交全部内容");
-      expect(instructions).toContain("创建或追加重试复用 idempotencyKey");
+      expect(instructions).toContain(
+        "创建类工具（含图表追加）重试复用 idempotencyKey",
+      );
+      expect(instructions).toContain("add_elements/update_board 不使用该字段");
       expect(instructions).toContain("回收站保留 30 天后自动清理");
       expect(client.getInstructions()!.length).toBeLessThanOrEqual(1600);
 

@@ -14,11 +14,22 @@ export class CloudApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code: string,
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "CloudApiError";
   }
 }
+
+const parseRetryAfterMs = (value: string | null) => {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const retryAt = Date.parse(value);
+  return Number.isFinite(retryAt)
+    ? Math.max(0, retryAt - Date.now())
+    : undefined;
+};
 
 export const getHeaders = (extraHeaders: Record<string, string> = {}) => ({
   "Content-Type": "application/json",
@@ -139,12 +150,18 @@ const parseError = async (res: Response, fallback: string) => {
       body.error || fallback,
       res.status,
       body.code || "HTTP_ERROR",
+      parseRetryAfterMs(res.headers.get("retry-after")),
     );
   } catch (error) {
     if (error instanceof CloudApiError && error.code === "NETWORK_TIMEOUT") {
       return error;
     }
-    return new CloudApiError(fallback, res.status, "HTTP_ERROR");
+    return new CloudApiError(
+      fallback,
+      res.status,
+      "HTTP_ERROR",
+      parseRetryAfterMs(res.headers.get("retry-after")),
+    );
   }
 };
 

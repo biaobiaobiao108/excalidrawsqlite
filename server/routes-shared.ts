@@ -1,4 +1,8 @@
-import { WRITE_RATE_WINDOW_MS, WRITE_REQUESTS_PER_WINDOW } from "./config";
+import {
+  FILE_UPLOAD_REQUESTS_PER_WINDOW,
+  WRITE_RATE_WINDOW_MS,
+  WRITE_REQUESTS_PER_WINDOW,
+} from "./config";
 import { randomHex } from "./crypto";
 import { HttpError } from "./errors";
 import { isMcpCreateSession } from "./create-idempotency";
@@ -202,10 +206,15 @@ export const writeRateLimitResponse = (
   if (sessionToken && isMcpCreateSession(runtime, sessionToken)) {
     return null;
   }
+  const isAttachmentUpload =
+    req.method === "PUT" && new URL(req.url).pathname.startsWith("/api/files/");
+  const clientKey = getClientKey(runtime, req, requestAddressResolver);
   const rate = consumeRateLimit(
     runtime.writeAttempts,
-    getClientKey(runtime, req, requestAddressResolver),
-    WRITE_REQUESTS_PER_WINDOW,
+    isAttachmentUpload ? `files:${clientKey}` : clientKey,
+    isAttachmentUpload
+      ? FILE_UPLOAD_REQUESTS_PER_WINDOW
+      : WRITE_REQUESTS_PER_WINDOW,
     WRITE_RATE_WINDOW_MS,
   );
   if (rate.allowed) {

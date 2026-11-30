@@ -11,6 +11,7 @@ import {
   createRuntime,
   createServerConfig,
   cleanupStaleFileArtifacts,
+  performDatabaseMaintenance,
   resolveServerHostname,
   type ServerRuntime,
 } from "../../server/server";
@@ -24,7 +25,10 @@ import {
   upsertStagedFile,
   withStorageMutationLock,
 } from "../../server/files";
-import { ORPHAN_FILE_CLEANUP_BATCH_SIZE } from "../../server/config";
+import {
+  FILE_UPLOAD_REQUESTS_PER_WINDOW,
+  ORPHAN_FILE_CLEANUP_BATCH_SIZE,
+} from "../../server/config";
 import { BodyMemoryBudget } from "../../server/types";
 import { cleanupExpiredTrashScenes } from "../../server/scenes";
 import { cleanupExpiredSessions, consumeRateLimit } from "../../server/auth";
@@ -645,6 +649,9 @@ describe("cloud persistence server", () => {
         AUTH_PASSWORD: "a".repeat(257),
       }),
     ).toThrow("cannot exceed 256");
+    expect(() => createServerConfig({ AUTH_PASSWORD: "        " })).toThrow(
+      "only whitespace",
+    );
     expect(
       createServerConfig({
         NODE_ENV: "production",
@@ -1660,11 +1667,18 @@ describe("cloud persistence server", () => {
       { headers: { Cookie: cookie } },
     );
     expect(createScene.status).toBe(201);
-    const createdScene = await responseJson<{ revision: number }>(createScene);
+
+    const trashed = await request(handler, "/api/scenes/scene_delete", {
+      method: "DELETE",
+      headers: { Cookie: cookie },
+    });
+    expect(trashed.status).toBe(200);
+    const trashRevision = (await responseJson<{ revision: number }>(trashed))
+      .revision;
 
     const deleted = await request(
       handler,
-      `/api/scenes/scene_delete?permanent=true&revision=${createdScene.revision}`,
+      `/api/scenes/scene_delete?permanent=true&revision=${trashRevision}`,
       {
         method: "DELETE",
         headers: { Cookie: cookie },
@@ -1684,6 +1698,40 @@ describe("cloud persistence server", () => {
         count: number;
       },
     ).toEqual({ count: 0 });
+  });
+
+  it("only permanently deletes scenes that are already in the trash", async () => {
+    const { handler } = createTestRuntime();
+    const cookie = await authenticate(handler);
+    const created = await jsonRequest(
+      handler,
+      "/api/scenes",
+      {
+        id: "scene_active_permanent",
+        name: "活动画板",
+        elements: [],
+        appState: {},
+      },
+      { headers: { Cookie: cookie } },
+    );
+    expect(created.status).toBe(201);
+    const revision = (await responseJson<{ revision: number }>(created))
+      .revision;
+
+    const rejected = await request(
+      handler,
+      `/api/scenes/scene_active_permanent?permanent=true&revision=${revision}`,
+      { method: "DELETE", headers: { Cookie: cookie } },
+    );
+    expect(rejected.status).toBe(409);
+    expect(await responseJson(rejected)).toMatchObject({
+      code: "SCENE_NOT_TRASHED",
+    });
+    expect(
+      await request(handler, "/api/scenes/scene_active_permanent", {
+        headers: { Cookie: cookie },
+      }),
+    ).toHaveProperty("status", 200);
   });
 
   it("rejects stale revisions for single-scene permanent deletion", async () => {
@@ -2046,10 +2094,22 @@ describe("cloud persistence server", () => {
     expect(activeItems.length).toBe(1);
     expect(activeItems[0].id).toBe("scene_trash_test");
 
-    // 6. Permanent delete
+    // 6. Move back to trash, then permanently delete.
+    const trashedAgain = await request(
+      handler,
+      "/api/scenes/scene_trash_test",
+      {
+        method: "DELETE",
+        headers: { Cookie: cookie },
+      },
+    );
+    expect(trashedAgain.status).toBe(200);
+    const trashRevision = (
+      await responseJson<{ revision: number }>(trashedAgain)
+    ).revision;
     const permanentDelete = await request(
       handler,
-      `/api/scenes/scene_trash_test?permanent=true&revision=${activeItems[0].revision}`,
+      `/api/scenes/scene_trash_test?permanent=true&revision=${trashRevision}`,
       {
         method: "DELETE",
         headers: { Cookie: cookie },
@@ -2275,6 +2335,7 @@ describe("cloud persistence server", () => {
       ).toEqual({ updated_at: editedTimes.get(id) });
     }
 
+    for (const entry of entries) entry.revision = 3;
     const invalidPermanentDelete = await jsonRequest(
       handler,
       "/api/scenes/batch",
@@ -2282,8 +2343,10 @@ describe("cloud persistence server", () => {
       { method: "DELETE", headers: { Cookie: cookie } },
     );
     expect(invalidPermanentDelete.status).toBe(409);
+    expect(await responseJson(invalidPermanentDelete)).toMatchObject({
+      code: "SCENE_NOT_TRASHED",
+    });
 
-    for (const entry of entries) entry.revision = 3;
     const trashedAgain = await jsonRequest(
       handler,
       "/api/scenes/batch",
@@ -3318,6 +3381,34 @@ describe("cloud persistence server", () => {
     expect(artifacts).toHaveLength(0);
   });
 
+  it("uses a separate rate limit bucket for attachment uploads", async () => {
+    const { handler, runtime } = createTestRuntime();
+    const cookie = await authenticate(handler);
+    runtime.writeAttempts.set("unknown", {
+      startedAt: Date.now(),
+      count: 120,
+    });
+
+    const upload = await request(handler, "/api/files/file_rate_ok", {
+      method: "PUT",
+      headers: { Cookie: cookie, "Content-Type": "image/png" },
+      body: new Uint8Array([1]),
+    });
+    expect(upload.status).toBe(201);
+
+    runtime.writeAttempts.set("files:unknown", {
+      startedAt: Date.now(),
+      count: FILE_UPLOAD_REQUESTS_PER_WINDOW,
+    });
+    const limited = await request(handler, "/api/files/file_rate_limited", {
+      method: "PUT",
+      headers: { Cookie: cookie, "Content-Type": "image/png" },
+      body: new Uint8Array([2]),
+    });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+  });
+
   it("rejects an oversized database snapshot and removes its temp file", async () => {
     const { handler, directory } = createTestRuntime({ MAX_BACKUP_BYTES: "1" });
     const cookie = await authenticate(handler);
@@ -3424,6 +3515,44 @@ describe("cloud persistence server", () => {
       runtime.config.maxBackupBytes,
     );
     await snapshot.cleanup();
+  });
+
+  it("reclaims free pages during database maintenance", () => {
+    const { runtime } = createTestRuntime();
+    const createPadding = runtime.db.transaction(() => {
+      runtime.db.run(
+        "CREATE TABLE maintenance_padding (payload TEXT NOT NULL)",
+      );
+      const insert = runtime.db.query(
+        "INSERT INTO maintenance_padding (payload) VALUES (?)",
+      );
+      const payload = "x".repeat(8192);
+      for (let index = 0; index < 300; index += 1) {
+        insert.run(payload);
+      }
+    });
+    createPadding.immediate();
+    runtime.db.run("DROP TABLE maintenance_padding");
+
+    const before = Number(
+      (
+        runtime.db.query("PRAGMA freelist_count").get() as {
+          freelist_count: number;
+        }
+      ).freelist_count,
+    );
+    expect(before).toBeGreaterThan(0);
+
+    performDatabaseMaintenance(runtime);
+
+    const after = Number(
+      (
+        runtime.db.query("PRAGMA freelist_count").get() as {
+          freelist_count: number;
+        }
+      ).freelist_count,
+    );
+    expect(after).toBeLessThan(before);
   });
 
   it("exports a complete backup containing the database, manifest and attachments", async () => {

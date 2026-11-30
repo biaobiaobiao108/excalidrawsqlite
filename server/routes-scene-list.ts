@@ -137,13 +137,19 @@ export const handleSceneListRoute = async ({
         } | null;
         if (
           !existing ||
-          storedSceneRevision(existing.revision) !== entry.revision ||
-          (isPermanent && existing.deleted_at === null)
+          storedSceneRevision(existing.revision) !== entry.revision
         ) {
           throw new HttpError(
             409,
             "SCENE_SELECTION_STALE",
             "选中的画板已发生变化，请刷新列表后重新选择",
+          );
+        }
+        if (isPermanent && existing.deleted_at === null) {
+          throw new HttpError(
+            409,
+            "SCENE_NOT_TRASHED",
+            "画板不在回收站，不能彻底删除",
           );
         }
         if (

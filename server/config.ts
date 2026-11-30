@@ -22,6 +22,9 @@ export const MAX_AUTH_PASSWORD_LENGTH = 256;
 export const AUTH_ATTEMPTS_PER_WINDOW = 5;
 export const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
 export const WRITE_REQUESTS_PER_WINDOW = 120;
+// Attachments are uploaded one file at a time, so a normal multi-image board
+// can legitimately exceed the general JSON write budget in a single minute.
+export const FILE_UPLOAD_REQUESTS_PER_WINDOW = 600;
 export const WRITE_RATE_WINDOW_MS = 60 * 1000;
 export const MAX_RATE_LIMIT_KEYS = 10_000;
 export const ORPHAN_FILE_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -85,6 +88,9 @@ export const createServerConfig = (
     throw new Error(
       `AUTH_PASSWORD cannot exceed ${MAX_AUTH_PASSWORD_LENGTH} characters`,
     );
+  }
+  if (authPassword && !authPassword.trim()) {
+    throw new Error("AUTH_PASSWORD cannot contain only whitespace");
   }
 
   if (nodeEnv === "production") {

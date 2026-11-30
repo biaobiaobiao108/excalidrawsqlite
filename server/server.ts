@@ -126,6 +126,8 @@ export const shutdownServer = async (options: {
     } catch (error) {
       console.info("[Server] 强制关闭失败", error);
     }
+    // Do not access SQLite after the drain timeout: background work may still
+    // be running, and WAL recovery will handle the next startup.
     return { forced: true };
   }
 
@@ -295,6 +297,7 @@ export const startServer = async () => {
     staticDir,
   });
   cleanupExpiredTrashScenes(runtime);
+  performDatabaseMaintenance(runtime);
   trackBackgroundTask(
     cleanupOrphanedFiles(runtime).catch((error) => {
       console.info("[Files] initial cleanup failed", error);

@@ -717,7 +717,13 @@ export class CloudSaveQueue {
             );
             return;
           }
-          await sleep(RETRY_DELAYS_MS[attempt]);
+          const retryAfterMs =
+            error instanceof CloudApiError ? error.retryAfterMs : undefined;
+          await sleep(
+            retryAfterMs === undefined
+              ? RETRY_DELAYS_MS[attempt]
+              : Math.min(retryAfterMs, 60_000),
+          );
         }
       }
     } finally {

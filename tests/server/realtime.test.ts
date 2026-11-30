@@ -126,12 +126,15 @@ describe("native websocket realtime", () => {
       body: JSON.stringify({ id: "scene_removed", name: "断线画板" }),
     });
     expect(created.status).toBe(201);
-    const scene = runtime.db
-      .query("SELECT revision FROM scenes WHERE id = ?")
-      .get("scene_removed") as { revision: number };
+    const trashed = await request(handler, "/api/scenes/scene_removed", {
+      method: "DELETE",
+    });
+    expect(trashed.status).toBe(200);
+    const trashRevision = ((await trashed.json()) as { revision: number })
+      .revision;
     const removed = await request(
       handler,
-      `/api/scenes/scene_removed?permanent=true&revision=${scene.revision}`,
+      `/api/scenes/scene_removed?permanent=true&revision=${trashRevision}`,
       { method: "DELETE" },
     );
     expect(removed.status).toBe(200);
