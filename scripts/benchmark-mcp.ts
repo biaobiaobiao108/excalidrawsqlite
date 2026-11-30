@@ -12,7 +12,7 @@ import { createRuntime } from "../server/runtime";
 
 // In-process SDK/SQLite benchmark. It excludes network latency and model reasoning.
 // Run: bun scripts/benchmark-mcp.ts
-const samples = 50;
+const samples = 100;
 const tempRoot = path.resolve(os.tmpdir());
 const directory = path.resolve(
   tempRoot,
@@ -79,6 +79,7 @@ const measure = async (
   name: string,
   run: (index: number) => Promise<Outcome>,
   sampleCount = samples,
+  after?: () => void,
 ) => {
   const durations: number[] = [];
   const sizes: number[] = [];
@@ -87,6 +88,7 @@ const measure = async (
     const value = await run(i);
     durations.push(performance.now() - start);
     sizes.push(JSON.stringify(value).length);
+    after?.();
   }
   durations.sort((a, b) => a - b);
   sizes.sort((a, b) => a - b);
@@ -237,9 +239,41 @@ try {
       "REVISION_CONFLICT",
     ),
   );
-  const largeSamples = 20;
+  const largeSamples = 50;
   for (const size of [1_000, 5_000, 10_000]) {
     const board = await createLargeBoard(size, `large_${size}`);
+    const initialBoard = runtime.db
+      .query(
+        `SELECT elements, app_state, updated_at, revision, element_count, content_bytes
+           FROM scenes WHERE id = ?`,
+      )
+      .get(board.boardId) as {
+      elements: string;
+      app_state: string;
+      updated_at: number;
+      revision: number;
+      element_count: number;
+      content_bytes: number;
+    };
+    let revision = board.revision;
+    const restoreBoard = () => {
+      runtime.db.run(
+        `UPDATE scenes
+            SET elements = ?, app_state = ?, updated_at = ?, revision = ?,
+                element_count = ?, content_bytes = ?
+          WHERE id = ?`,
+        [
+          initialBoard.elements,
+          initialBoard.app_state,
+          initialBoard.updated_at,
+          initialBoard.revision,
+          initialBoard.element_count,
+          initialBoard.content_bytes,
+          board.boardId,
+        ],
+      );
+      revision = initialBoard.revision;
+    };
     await measure(
       `get_board compact ${size}`,
       () => call("get_board", { boardId: board.boardId, view: "compact" }),
@@ -250,7 +284,6 @@ try {
       () => call("get_board", { boardId: board.boardId, view: "input" }),
       largeSamples,
     );
-    let revision = board.revision;
     await measure(
       `update_board 20 @ ${size}`,
       async (i) => {
@@ -279,6 +312,7 @@ try {
         return value;
       },
       largeSamples,
+      restoreBoard,
     );
   }
   console.log(

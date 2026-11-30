@@ -571,15 +571,15 @@ const ExcalidrawWrapper = (props: {
     [cloudSaveQueue, excalidrawAPI],
   );
 
-  const loadSelectedCloudScene = useCallback(
+  const applySelectedCloudScene = useCallback(
     async (
       sceneId: string,
+      requestGeneration: number,
       updateUrl = true,
       prefetchedCloudScene?: CloudSceneData,
       onConflictReload?: (revision: number) => void,
     ) => {
       const openingScene = editorSession.getSceneId() !== sceneId;
-      const requestGeneration = editorSession.beginLoad(sceneId);
       const canApplyRefresh =
         excalidrawAPI &&
         editorSession.getSceneId() === sceneId &&
@@ -794,6 +794,30 @@ const ExcalidrawWrapper = (props: {
     ],
   );
 
+  const loadSelectedCloudScene = useCallback(
+    async (
+      sceneId: string,
+      updateUrl = true,
+      prefetchedCloudScene?: CloudSceneData,
+      onConflictReload?: (revision: number) => void,
+    ) => {
+      const requestGeneration = editorSession.beginLoad(sceneId);
+      try {
+        return await applySelectedCloudScene(
+          sceneId,
+          requestGeneration,
+          updateUrl,
+          prefetchedCloudScene,
+          onConflictReload,
+        );
+      } catch (error) {
+        editorSession.cancelLoad(requestGeneration);
+        throw error;
+      }
+    },
+    [applySelectedCloudScene, editorSession],
+  );
+
   const createCurrentCloudSnapshot = useCallback(() => {
     const sceneId = editorSession.getSceneId();
     if (!sceneId || !excalidrawAPI) {
@@ -955,7 +979,6 @@ const ExcalidrawWrapper = (props: {
         cloudSaveQueue.resumePending();
       })
       .catch((error: any) => {
-        editorSession.cancelPendingLoad();
         if (error?.status === 401) {
           setIsAuthOpen(true);
         } else {
@@ -997,7 +1020,6 @@ const ExcalidrawWrapper = (props: {
         await loadSelectedCloudScene(nextScene.id);
         cloudSaveQueue.resumePending();
       } catch (error: any) {
-        editorSession.cancelPendingLoad();
         if (error?.status === 401) {
           setIsAuthOpen(true);
         } else {
@@ -1039,7 +1061,6 @@ const ExcalidrawWrapper = (props: {
         }
         editorSession.resolveConflict(cloudConflict.sceneId);
       } catch (error: any) {
-        editorSession.cancelPendingLoad();
         if (error?.status === 401) {
           authSceneIdsRef.current.add(cloudConflict.sceneId);
           setIsAuthOpen(true);
@@ -1100,7 +1121,6 @@ const ExcalidrawWrapper = (props: {
         await refreshOtherDrafts();
       }
     } catch (error: any) {
-      editorSession.cancelPendingLoad();
       setErrorMessage(error?.message || "恢复本地草稿失败");
     } finally {
       editorSession.finishRecovery();
@@ -1156,7 +1176,6 @@ const ExcalidrawWrapper = (props: {
       void loadSelectedCloudScene(sceneId, false)
         .catch((error: any) => {
           if (!isCurrent()) return;
-          editorSession.cancelPendingLoad();
           if (error?.status === 401) {
             authSceneIdsRef.current.add(sceneId);
             setIsAuthOpen(true);

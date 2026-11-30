@@ -170,9 +170,11 @@ describe("workspace scene query", () => {
 
     await waitFor(() => expect(result.current.scenes).toHaveLength(1));
     await act(async () => {
-      await result.current.query.fetchNextPage();
+      const failedPageResult = await result.current.query.fetchNextPage();
+      expect(failedPageResult.isError).toBe(true);
     });
     await waitFor(() => expect(result.current.query.isError).toBe(true));
+    expect(result.current.query.isFetchNextPageError).toBe(true);
 
     expect(result.current.scenes.map((item) => item.id)).toEqual(["first"]);
     expect(result.current.totalCount).toBe(2);

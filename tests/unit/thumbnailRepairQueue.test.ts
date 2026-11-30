@@ -1,6 +1,8 @@
 import { expect, it } from "bun:test";
 import { ThumbnailRepairQueue } from "../../excalidraw-app/data/thumbnailRepairQueue";
 
+const nextTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 it("serializes repairs, releases cancelled jobs and continues after failure", async () => {
   const queue = new ThumbnailRepairQueue();
   let finish!: () => void;
@@ -26,8 +28,22 @@ it("serializes repairs, releases cancelled jobs and continues after failure", as
       resolve();
     });
   });
+  await nextTurn();
   expect(calls).toEqual(["active"]);
   finish();
   await done;
   expect(calls).toEqual(["active", "failed", "last"]);
+});
+
+it("lets a cancelled job leave the idle queue before it starts", async () => {
+  const queue = new ThumbnailRepairQueue();
+  let calls = 0;
+  const cancel = queue.schedule(async () => {
+    calls += 1;
+  });
+
+  cancel();
+  await nextTurn();
+
+  expect(calls).toBe(0);
 });

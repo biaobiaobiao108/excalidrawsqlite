@@ -225,7 +225,7 @@ describe("editor session controller", () => {
     const failedGeneration = controller.beginLoad("b");
     expect(controller.getSnapshot().value).toBe("loading");
 
-    controller.cancelPendingLoad();
+    controller.cancelLoad(failedGeneration);
 
     expect(controller.getSnapshot().value).toBe("active");
     expect(controller.getSnapshot().context.pendingSceneId).toBeNull();
@@ -235,14 +235,28 @@ describe("editor session controller", () => {
 
   it("releases a failed initial load back to idle", () => {
     const controller = new EditorSessionController();
-    controller.beginLoad("a");
+    const failedGeneration = controller.beginLoad("a");
 
-    controller.cancelPendingLoad();
+    controller.cancelLoad(failedGeneration);
 
     expect(controller.getSnapshot().value).toBe("idle");
     expect(controller.getSnapshot().context.pendingSceneId).toBeNull();
-    controller.cancelPendingLoad();
+    controller.cancelLoad(failedGeneration);
     expect(controller.getSnapshot().value).toBe("idle");
+    controller.dispose();
+  });
+
+  it("does not cancel a newer load when an older request fails", () => {
+    const controller = new EditorSessionController();
+    const olderGeneration = controller.beginLoad("a");
+    const newerGeneration = controller.beginLoad("b");
+
+    controller.cancelLoad(olderGeneration);
+
+    expect(controller.getSnapshot().value).toBe("loading");
+    expect(controller.getSnapshot().context.pendingSceneId).toBe("b");
+    expect(controller.finishLoad("b", newerGeneration)).toBe(1);
+    expect(controller.getSceneId()).toBe("b");
     controller.dispose();
   });
 });

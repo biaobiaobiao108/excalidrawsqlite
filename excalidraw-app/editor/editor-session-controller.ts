@@ -58,14 +58,6 @@ export class EditorSessionController {
     this.send({ type: "LOAD_CANCELLED", generation });
   }
 
-  cancelPendingLoad() {
-    const { pendingSceneId, loadGeneration } = this.actor.getSnapshot().context;
-    if (!pendingSceneId) {
-      return;
-    }
-    this.send({ type: "LOAD_CANCELLED", generation: loadGeneration });
-  }
-
   beginClose() {
     this.send({ type: "CLOSE_STARTED" });
   }

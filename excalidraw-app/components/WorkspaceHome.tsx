@@ -128,6 +128,7 @@ export const WorkspaceHome = ({
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 180);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [authOpen, setAuthOpen] = useState(false);
   const [realtimeAuthorized, setRealtimeAuthorized] = useState(false);
   const [metadataDialog, setMetadataDialog] =
@@ -245,20 +246,40 @@ export const WorkspaceHome = ({
   );
 
   const refreshWorkspace = useCallback(() => {
+    setLoadMoreError("");
     void invalidateAllWorkspace(queryClient);
   }, [queryClient]);
+
+  const handleLoadMoreError = useCallback(
+    (requestError: any) => {
+      if (
+        requestError?.status === 401 ||
+        requestError?.code === "AUTH_REQUIRED"
+      ) {
+        requireAuthentication();
+      } else {
+        setLoadMoreError(requestError?.message || "加载更多画板失败");
+      }
+    },
+    [requireAuthentication],
+  );
 
   const loadMoreScenes = useCallback(async () => {
     if (loadingMore || !scenePage.hasMore) {
       return;
     }
+    setLoadMoreError("");
     try {
-      await scenePage.query.fetchNextPage();
-      setRealtimeAuthorized(true);
+      const result = await scenePage.query.fetchNextPage();
+      if (result.isError) {
+        handleLoadMoreError(result.error);
+      } else {
+        setRealtimeAuthorized(true);
+      }
     } catch (requestError) {
-      handleRequestError(requestError, "加载更多画板失败");
+      handleLoadMoreError(requestError);
     }
-  }, [handleRequestError, loadingMore, scenePage.hasMore, scenePage.query]);
+  }, [handleLoadMoreError, loadingMore, scenePage.hasMore, scenePage.query]);
 
   useEffect(() => {
     if (authBlocked) {
@@ -273,15 +294,20 @@ export const WorkspaceHome = ({
 
   useEffect(() => {
     const queryError = scenePage.query.error;
-    if (!queryError) {
+    if (!queryError || scenePage.query.isFetchNextPageError) {
       return;
     }
     handleRequestError(queryError, "加载画板首页失败");
-  }, [handleRequestError, scenePage.query.error]);
+  }, [
+    handleRequestError,
+    scenePage.query.error,
+    scenePage.query.isFetchNextPageError,
+  ]);
 
   useEffect(() => {
     if (scenePage.query.isSuccess) {
       setError("");
+      setLoadMoreError("");
       if (!authBlocked) {
         setRealtimeAuthorized(true);
       }
@@ -431,6 +457,7 @@ export const WorkspaceHome = ({
   useEffect(() => {
     clearSceneSelection();
     closeContextMenu();
+    setLoadMoreError("");
   }, [clearSceneSelection, closeContextMenu, pageQueryKey]);
 
   const selectedScenes = useMemo(
@@ -1433,7 +1460,22 @@ export const WorkspaceHome = ({
                   )}
                 </div>
               )}
-              {hasMoreScenes && (
+              {loadMoreError && (
+                <div
+                  className="workspace-error workspace-load-more-error"
+                  role="alert"
+                >
+                  <span>{loadMoreError}</span>
+                  <button
+                    type="button"
+                    className="workspace-error-retry"
+                    onClick={() => void loadMoreScenes()}
+                  >
+                    重试
+                  </button>
+                </div>
+              )}
+              {hasMoreScenes && !loadMoreError && (
                 <div className="workspace-load-more">
                   <button
                     type="button"
