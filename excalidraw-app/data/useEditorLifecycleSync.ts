@@ -1,7 +1,7 @@
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import { EVENT, debounce, isTestEnv, preventUnload } from "@excalidraw/common";
 import { isInitializedImageElement } from "@excalidraw/element";
-import { useCallback, useEffect, type MutableRefObject } from "react";
+import { useCallback, useEffect } from "react";
 
 import type { FileId } from "@excalidraw/element/types";
 import type {
@@ -20,14 +20,14 @@ import type { CloudSaveQueue } from "./cloudSync";
 
 type UseEditorLifecycleSyncOptions = {
   excalidrawAPI: ExcalidrawImperativeAPI | null;
-  currentSceneIdRef: MutableRefObject<string | null>;
+  getCurrentSceneId: () => string | null;
   cloudSaveQueue: CloudSaveQueue;
   setLangCode: (langCode: string) => void;
 };
 
 export const useEditorLifecycleSync = ({
   excalidrawAPI,
-  currentSceneIdRef,
+  getCurrentSceneId,
   cloudSaveQueue,
   setLangCode,
 }: UseEditorLifecycleSyncOptions) => {
@@ -45,7 +45,7 @@ export const useEditorLifecycleSync = ({
         // securely by subscribeCloudTabSync via BroadcastChannel per sceneId.
         // We must NEVER overwrite currentSceneId with global localStorage.
         if (
-          !currentSceneIdRef.current &&
+          !getCurrentSceneId() &&
           isBrowserStorageStateNewer(STORAGE_KEYS.VERSION_DATA_STATE)
         ) {
           const localDataState = importFromLocalStorage();
@@ -57,7 +57,7 @@ export const useEditorLifecycleSync = ({
         }
 
         if (
-          !currentSceneIdRef.current &&
+          !getCurrentSceneId() &&
           isBrowserStorageStateNewer(STORAGE_KEYS.VERSION_FILES)
         ) {
           const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
@@ -99,7 +99,7 @@ export const useEditorLifecycleSync = ({
 
     const flushCloudSave = () => {
       LocalData.flushSave();
-      const sceneId = currentSceneIdRef.current;
+      const sceneId = getCurrentSceneId();
       if (sceneId) {
         void cloudSaveQueue.flush(sceneId);
       }
@@ -139,13 +139,13 @@ export const useEditorLifecycleSync = ({
         false,
       );
     };
-  }, [excalidrawAPI, setLangCode, cloudSaveQueue, currentSceneIdRef]);
+  }, [excalidrawAPI, setLangCode, cloudSaveQueue, getCurrentSceneId]);
 
   useEffect(() => {
     const unloadHandler = (event: BeforeUnloadEvent) => {
       LocalData.flushSave();
       cloudSaveQueue.protectPendingSnapshotsForUnload(true);
-      const sceneId = currentSceneIdRef.current;
+      const sceneId = getCurrentSceneId();
       if (sceneId) {
         void cloudSaveQueue.flush(sceneId);
       }
@@ -173,7 +173,7 @@ export const useEditorLifecycleSync = ({
     return () => {
       window.removeEventListener(EVENT.BEFORE_UNLOAD, unloadHandler);
     };
-  }, [excalidrawAPI, cloudSaveQueue, currentSceneIdRef]);
+  }, [excalidrawAPI, cloudSaveQueue, getCurrentSceneId]);
 
   const onExport: Required<ExcalidrawProps>["onExport"] = useCallback(
     async function* () {

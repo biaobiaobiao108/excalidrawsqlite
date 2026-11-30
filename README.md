@@ -524,6 +524,10 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 │   ├── data/
 │   │   ├── cloudStorage.ts # 云端 REST API 客户端与数据接口
 │   │   └── cloudSync.ts    # 30s 防抖保存队列、分页读取与 WebSocket 自动重连同步
+│   ├── editor/
+│   │   ├── editor-session-machine.ts    # 画板会话状态机（加载代次、冲突、恢复与错误）
+│   │   ├── editor-session-controller.ts # XState actor 控制器与事件入口
+│   │   └── use-editor-session.ts        # React useSyncExternalStore 订阅 Hook
 │   └── index.html          # 前端 HTML 入口 (直接由 Bun.build 解析打包)
 ├── packages/               # Excalidraw 核心内部包 (Monorepo)
 │   ├── excalidraw/         # 核心渲染与画布引擎 (Excalifont 本地，霞鹜文楷与小赖字体由 CDN 加载)
@@ -537,6 +541,14 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 ├── docker-compose.yml      # 容器化编排配置文件
 └── bun.lock                # Bun 统一依赖锁文件
 ```
+
+### 前端状态分层
+
+前端状态按职责分开，避免新增一层重复的全局 store：
+
+- **服务端状态**由 TanStack React Query 管理（工作台分页、实时刷新与缓存失效）。
+- **编辑器会话编排**由 XState 状态机管理（场景切换、请求/应用代次、保存状态、冲突、草稿恢复与瞬时错误）。React 通过 `useSyncExternalStore` 订阅，不把状态机复制进组件 state。
+- **局部 UI 与轻量偏好**继续使用 React state 或 Jotai；Zustand 与这些职责重叠，因此不引入。
 
 ### 后端模块职责
 

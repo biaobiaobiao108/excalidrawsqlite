@@ -27,7 +27,8 @@
     "idb-keyval": "^6.3.0",
     "jotai": "^3.0.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "xstate": "^5"
   },
   "scripts": {
     "build:app:docker": "bun ../scripts/build-frontend.ts",

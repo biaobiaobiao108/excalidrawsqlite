@@ -109,6 +109,7 @@ import {
 import type { CloudSaveSnapshot } from "./data/cloudSync";
 import { createCloudSceneRefreshGuard } from "./data/cloudSceneRefresh";
 import { loadEditorFontStyles } from "./data/editorFontStyles";
+import { useEditorSession } from "./editor/use-editor-session";
 
 const EMPTY_DRAFTS: CloudDraftSummary[] = [];
 
@@ -151,8 +152,8 @@ const ExcalidrawWrapper = (props: {
 }) => {
   const { initialCloudScene, onNavigateHome } = props;
   const excalidrawAPI = useExcalidrawAPI();
-
-  const [errorMessage, setErrorMessage] = useState("");
+  const { controller: editorSession, snapshot: editorSessionSnapshot } =
+    useEditorSession();
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
 
@@ -203,26 +204,37 @@ const ExcalidrawWrapper = (props: {
 
   // Cloud Whiteboard (SQLite) State & Handlers
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [cloudBootstrapError, setCloudBootstrapError] = useState("");
   const authSceneIdsRef = useRef(new Set<string>());
-  const [cloudConflicts, setCloudConflicts] = useState<
-    Array<{
-      sceneId: string;
-      snapshot: CloudSaveSnapshot;
-    }>
-  >([]);
-  const [isCloudConflictDismissed, setIsCloudConflictDismissed] =
-    useState(false);
-  const isResolvingCloudConflict = useRef(false);
-  const [deletedRecoveryVersion, setDeletedRecoveryVersion] = useState(0);
-  const [isRecoveringDeletedScene, setIsRecoveringDeletedScene] =
-    useState(false);
   const [showOtherDrafts, setShowOtherDrafts] = useState(false);
   const [selectedDraftId, setSelectedDraftId] = useState("");
-  const [currentSceneId, setCurrentSceneId] = useState<string | null>(null);
-  const [cloudSaveStatus, setCloudSaveStatus] =
-    useState<CloudSaveStatus>("idle");
-  const currentSceneIdRef = useRef<string | null>(null);
+  const currentSceneId = editorSessionSnapshot.context.sceneId;
+  const cloudBootstrapError = editorSessionSnapshot.context.bootstrapError;
+  const errorMessage = editorSessionSnapshot.context.error;
+  const deletedRecoveryVersion =
+    editorSessionSnapshot.context.deletedRecoveryVersion;
+  const isRecoveringDeletedScene = editorSessionSnapshot.context.recovering;
+  const cloudConflicts = editorSessionSnapshot.context.conflicts;
+  const isCloudConflictDismissed =
+    editorSessionSnapshot.context.conflictDismissed;
+  const cloudSaveStatus = editorSessionSnapshot.context.saveStatus;
+  const setCloudSaveStatus = useCallback(
+    (status: CloudSaveStatus) => {
+      editorSession.setSaveStatus(status);
+    },
+    [editorSession],
+  );
+  const setErrorMessage = useCallback(
+    (message: string) => {
+      editorSession.setError(message);
+    },
+    [editorSession],
+  );
+  const setIsCloudConflictDismissed = useCallback(
+    (dismissed: boolean) => {
+      editorSession.dismissConflict(dismissed);
+    },
+    [editorSession],
+  );
   const cloudPersistenceSignatureRef = useRef<string | null>(null);
   const cloudPersistenceDirtyRef = useRef(true);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -230,13 +242,11 @@ const ExcalidrawWrapper = (props: {
   );
   const isApplyingCloudSceneRef = useRef(false);
   const cloudSceneLoadingRef = useRef<{
-    loadId: number;
+    generation: number;
     sceneId: string;
     edited: boolean;
   } | null>(null);
-  const cloudBootstrapPromiseRef = useRef<Promise<void> | null>(null);
-  const cloudSceneLoadIdRef = useRef(0);
-  const cloudSceneRequestIdRef = useRef(0);
+  const persistenceSceneIdRef = useRef<string | null>(null);
   const onCloudSaveDrainedRef = useRef<((sceneId: string) => void) | null>(
     null,
   );
@@ -266,7 +276,7 @@ const ExcalidrawWrapper = (props: {
         .then(() => {
           if (
             api.isDestroyed ||
-            (loadId !== undefined && loadId !== cloudSceneLoadIdRef.current)
+            (loadId !== undefined && !editorSession.isCurrentApply(loadId))
           ) {
             return;
           }
@@ -274,17 +284,19 @@ const ExcalidrawWrapper = (props: {
         })
         .catch((error) => console.warn("加载编辑器字体失败", error));
     },
-    [excalidrawAPI],
+    [editorSession, excalidrawAPI],
   );
 
   useEffect(() => {
     reloadSceneFonts();
   }, [reloadSceneFonts]);
 
-  const setActiveCloudScene = useCallback((sceneId: string | null) => {
-    const changed = currentSceneIdRef.current !== sceneId;
-    currentSceneIdRef.current = sceneId;
-    if (changed) {
+  const syncPersistenceScene = useCallback(
+    (sceneId: string | null) => {
+      if (persistenceSceneIdRef.current === sceneId) {
+        return;
+      }
+      persistenceSceneIdRef.current = sceneId;
       cloudPersistenceSignatureRef.current = null;
       cloudPersistenceDirtyRef.current = true;
       if (savedStatusTimerRef.current) {
@@ -292,25 +304,28 @@ const ExcalidrawWrapper = (props: {
         savedStatusTimerRef.current = null;
       }
       setCloudSaveStatus("idle");
-    }
-    setCurrentSceneId(sceneId);
-  }, []);
+    },
+    [setCloudSaveStatus],
+  );
 
-  const showSavedStatus = useCallback((sceneId: string) => {
-    if (currentSceneIdRef.current !== sceneId) {
-      return;
-    }
-    setCloudSaveStatus("saved");
-    if (savedStatusTimerRef.current) {
-      clearTimeout(savedStatusTimerRef.current);
-    }
-    savedStatusTimerRef.current = setTimeout(() => {
-      if (currentSceneIdRef.current === sceneId) {
-        setCloudSaveStatus("idle");
+  const showSavedStatus = useCallback(
+    (sceneId: string) => {
+      if (editorSession.getSceneId() !== sceneId) {
+        return;
       }
-      savedStatusTimerRef.current = null;
-    }, 2000);
-  }, []);
+      setCloudSaveStatus("saved");
+      if (savedStatusTimerRef.current) {
+        clearTimeout(savedStatusTimerRef.current);
+      }
+      savedStatusTimerRef.current = setTimeout(() => {
+        if (editorSession.getSceneId() === sceneId) {
+          setCloudSaveStatus("idle");
+        }
+        savedStatusTimerRef.current = null;
+      }, 2000);
+    },
+    [editorSession, setCloudSaveStatus],
+  );
 
   const saveThumbnailDebounced = useMemo(
     () =>
@@ -350,26 +365,17 @@ const ExcalidrawWrapper = (props: {
           setIsAuthOpen(true);
         },
         onConflict: (sceneId, snapshot) => {
-          setCloudConflicts((current) => {
-            const index = current.findIndex((item) => item.sceneId === sceneId);
-            if (index < 0) {
-              return [...current, { sceneId, snapshot }];
-            }
-            return current.map((item, itemIndex) =>
-              itemIndex === index ? { sceneId, snapshot } : item,
-            );
-          });
-          setIsCloudConflictDismissed(false);
+          editorSession.addConflict(sceneId, snapshot);
         },
         onSceneUnavailable: () => {
-          setDeletedRecoveryVersion((version) => version + 1);
+          editorSession.bumpDeletedRecoveryVersion();
         },
         onError: (error) => {
           setCloudSaveStatus("error");
           console.error("云端自动保存失败", error);
         },
         onStatusChange: (sceneId, status) => {
-          if (currentSceneIdRef.current === sceneId) {
+          if (editorSession.getSceneId() === sceneId) {
             setCloudSaveStatus(status);
             if (status === "saved") {
               showSavedStatus(sceneId);
@@ -377,7 +383,12 @@ const ExcalidrawWrapper = (props: {
           }
         },
       }),
-    [saveThumbnailDebounced, showSavedStatus],
+    [
+      editorSession,
+      saveThumbnailDebounced,
+      setCloudSaveStatus,
+      showSavedStatus,
+    ],
   );
   const deletedRecoveries = useMemo(() => {
     void deletedRecoveryVersion;
@@ -423,7 +434,7 @@ const ExcalidrawWrapper = (props: {
     } catch (error: any) {
       setErrorMessage(error?.message || "读取本地草稿列表失败");
     }
-  }, [refreshOtherDrafts]);
+  }, [refreshOtherDrafts, setErrorMessage]);
 
   useEffect(() => {
     cloudSaveQueue.activate();
@@ -432,7 +443,6 @@ const ExcalidrawWrapper = (props: {
 
   useEffect(
     () => () => {
-      cloudBootstrapPromiseRef.current = null;
       cloudFileLoadControllerRef.current?.abort();
       cloudFileLoadControllerRef.current = null;
       if (savedStatusTimerRef.current) {
@@ -452,20 +462,20 @@ const ExcalidrawWrapper = (props: {
   useEffect(() => {
     const retryCloudSave = () => {
       cloudSaveQueue.retryPending();
-      const sceneId = currentSceneIdRef.current;
+      const sceneId = editorSession.getSceneId();
       if (sceneId) {
         void cloudSaveQueue.flush(sceneId);
       }
     };
     window.addEventListener("online", retryCloudSave);
     return () => window.removeEventListener("online", retryCloudSave);
-  }, [cloudSaveQueue]);
+  }, [cloudSaveQueue, editorSession]);
 
   const loadCloudFilesIntoScene = useCallback(
     async (
       elements: readonly any[],
       sceneId?: string,
-      loadId = cloudSceneLoadIdRef.current,
+      loadId = editorSession.getApplyGeneration(),
       revalidate = true,
     ) => {
       if (!excalidrawAPI) {
@@ -492,9 +502,9 @@ const ExcalidrawWrapper = (props: {
         });
         if (
           (sceneId &&
-            currentSceneIdRef.current &&
-            currentSceneIdRef.current !== sceneId) ||
-          loadId !== cloudSceneLoadIdRef.current
+            editorSession.getSceneId() &&
+            editorSession.getSceneId() !== sceneId) ||
+          !editorSession.isCurrentApply(loadId)
         ) {
           FileStatusStore.cancelLoading(loadToken);
           return;
@@ -525,16 +535,16 @@ const ExcalidrawWrapper = (props: {
       } catch (error: any) {
         const isStale = Boolean(
           (sceneId &&
-            currentSceneIdRef.current &&
-            currentSceneIdRef.current !== sceneId) ||
-          loadId !== cloudSceneLoadIdRef.current,
+            editorSession.getSceneId() &&
+            editorSession.getSceneId() !== sceneId) ||
+          !editorSession.isCurrentApply(loadId),
         );
         if (
           !isStale &&
           !loadController.signal.aborted &&
           error?.status === 401
         ) {
-          const blockedSceneId = sceneId || currentSceneIdRef.current;
+          const blockedSceneId = sceneId || editorSession.getSceneId();
           if (blockedSceneId) {
             authSceneIdsRef.current.add(blockedSceneId);
           }
@@ -554,7 +564,7 @@ const ExcalidrawWrapper = (props: {
         }
       }
     },
-    [excalidrawAPI],
+    [editorSession, excalidrawAPI],
   );
 
   const enqueueCloudSceneSnapshot = useCallback(
@@ -612,16 +622,16 @@ const ExcalidrawWrapper = (props: {
       prefetchedCloudScene?: CloudSceneData,
       onConflictReload?: (revision: number) => void,
     ) => {
-      const openingScene = currentSceneIdRef.current !== sceneId;
-      const requestId = ++cloudSceneRequestIdRef.current;
+      const openingScene = editorSession.getSceneId() !== sceneId;
+      const requestGeneration = editorSession.beginLoad(sceneId);
       const canApplyRefresh =
         excalidrawAPI &&
-        currentSceneIdRef.current === sceneId &&
+        editorSession.getSceneId() === sceneId &&
         !onConflictReload
           ? createCloudSceneRefreshGuard(() => {
               const appState = excalidrawAPI.getAppState();
               return {
-                sceneId: currentSceneIdRef.current,
+                sceneId: editorSession.getSceneId(),
                 revision: cloudSaveQueue.getRevision(sceneId),
                 // Attachment hydration can change the file cache without editing the canvas.
                 signature: getCloudPersistenceSignature(
@@ -660,12 +670,13 @@ const ExcalidrawWrapper = (props: {
       if (!excalidrawAPI || excalidrawAPI.isDestroyed) {
         throw new Error("编辑器尚未初始化");
       }
-      if (requestId !== cloudSceneRequestIdRef.current) {
+      if (!editorSession.isCurrentLoad(sceneId, requestGeneration)) {
         return cloudData;
       }
       // An edit can start and even finish saving while the fetch is in flight.
       // Keep that canvas and its queue revision rather than applying stale data.
       if (canApplyRefresh && !canApplyRefresh()) {
+        editorSession.cancelLoad(requestGeneration);
         return cloudData;
       }
 
@@ -678,13 +689,20 @@ const ExcalidrawWrapper = (props: {
         excalidrawAPI.getAppState(),
       );
 
-      // A failed or superseded fetch must leave the displayed scene hydrating.
-      const loadId = ++cloudSceneLoadIdRef.current;
+      // Applying the scene advances the generation so hydration work from the
+      // previous canvas cannot write into the new one.
+      const applyGeneration = editorSession.finishLoad(
+        sceneId,
+        requestGeneration,
+      );
+      if (applyGeneration === null) {
+        return cloudData;
+      }
       if (cloudSceneViewportTimerRef.current) {
         clearTimeout(cloudSceneViewportTimerRef.current);
         cloudSceneViewportTimerRef.current = null;
       }
-      setCloudBootstrapError("");
+      editorSession.clearBootstrapError();
       if (updateUrl) {
         window.history.replaceState(
           {},
@@ -698,12 +716,12 @@ const ExcalidrawWrapper = (props: {
         sceneId,
         recoveredSnapshot?.baseRevision ?? cloudData.revision,
       );
-      setActiveCloudScene(sceneId);
+      syncPersistenceScene(sceneId);
       if (openingScene && cloudSaveQueue.reopenScene(sceneId)) {
-        setDeletedRecoveryVersion((version) => version + 1);
+        editorSession.bumpDeletedRecoveryVersion();
       }
       cloudSceneLoadingRef.current = {
-        loadId,
+        generation: applyGeneration,
         sceneId,
         edited: false,
       };
@@ -714,7 +732,7 @@ const ExcalidrawWrapper = (props: {
           appState: restoredAppState,
           captureUpdate: CaptureUpdateAction.NEVER,
         });
-        reloadSceneFonts(loadId);
+        reloadSceneFonts(applyGeneration);
         onConflictReload?.(remoteData.revision);
         if (recoveredSnapshot) {
           excalidrawAPI.addFiles(Object.values(recoveredSnapshot.files), {
@@ -725,22 +743,22 @@ const ExcalidrawWrapper = (props: {
         await loadCloudFilesIntoScene(
           elements,
           sceneId,
-          loadId,
+          applyGeneration,
           !recoveredSnapshot,
         );
         editedDuringLoad = Boolean(
-          cloudSceneLoadingRef.current?.loadId === loadId &&
+          cloudSceneLoadingRef.current?.generation === applyGeneration &&
           cloudSceneLoadingRef.current.edited,
         );
         if (
-          loadId === cloudSceneLoadIdRef.current &&
+          editorSession.isCurrentApply(applyGeneration) &&
           cloudData.elements.length
         ) {
           cloudSceneViewportTimerRef.current = setTimeout(() => {
             cloudSceneViewportTimerRef.current = null;
             if (
-              loadId === cloudSceneLoadIdRef.current &&
-              currentSceneIdRef.current === sceneId &&
+              editorSession.isCurrentApply(applyGeneration) &&
+              editorSession.getSceneId() === sceneId &&
               !excalidrawAPI.isDestroyed
             ) {
               excalidrawAPI.setViewport({
@@ -752,12 +770,12 @@ const ExcalidrawWrapper = (props: {
           }, 50);
         }
       } finally {
-        if (loadId === cloudSceneLoadIdRef.current) {
+        if (editorSession.isCurrentApply(applyGeneration)) {
           isApplyingCloudSceneRef.current = false;
           cloudSceneLoadingRef.current = null;
         }
       }
-      if (loadId !== cloudSceneLoadIdRef.current) {
+      if (!editorSession.isCurrentApply(applyGeneration)) {
         return cloudData;
       }
       if (openingScene) {
@@ -815,12 +833,13 @@ const ExcalidrawWrapper = (props: {
       enqueueCloudSceneSnapshot,
       loadCloudFilesIntoScene,
       reloadSceneFonts,
-      setActiveCloudScene,
+      editorSession,
+      syncPersistenceScene,
     ],
   );
 
   const createCurrentCloudSnapshot = useCallback(() => {
-    const sceneId = currentSceneIdRef.current;
+    const sceneId = editorSession.getSceneId();
     if (!sceneId || !excalidrawAPI) {
       return null;
     }
@@ -844,20 +863,20 @@ const ExcalidrawWrapper = (props: {
       },
       files,
     } as CloudSaveSnapshot;
-  }, [excalidrawAPI]);
+  }, [editorSession, excalidrawAPI]);
 
   const saveCurrentCloudScene = useCallback(async () => {
     const snapshot = createCurrentCloudSnapshot();
     if (!snapshot || !excalidrawAPI) {
       return false;
     }
-    const loadId = cloudSceneLoadIdRef.current;
+    const applyGeneration = editorSession.getApplyGeneration();
     try {
       const persistedSnapshot = await prepareCloudSaveSnapshot(
         createCurrentCloudSnapshot,
         () =>
-          currentSceneIdRef.current === snapshot.sceneId &&
-          cloudSceneLoadIdRef.current === loadId,
+          editorSession.getSceneId() === snapshot.sceneId &&
+          editorSession.isCurrentApply(applyGeneration),
       );
       const signature = getCloudPersistenceSignature(
         persistedSnapshot.name,
@@ -882,7 +901,7 @@ const ExcalidrawWrapper = (props: {
         // Do not replace its baseline or clear its dirty flag with this save.
         if (
           currentSnapshot?.sceneId === snapshot.sceneId &&
-          cloudSceneLoadIdRef.current === loadId &&
+          editorSession.isCurrentApply(applyGeneration) &&
           getCloudPersistenceSignature(
             currentSnapshot.name,
             currentSnapshot.elements.filter((element) => !element.isDeleted),
@@ -908,92 +927,87 @@ const ExcalidrawWrapper = (props: {
   }, [
     cloudSaveQueue,
     createCurrentCloudSnapshot,
+    editorSession,
     excalidrawAPI,
     saveThumbnailDebounced,
+    setCloudSaveStatus,
+    setErrorMessage,
     showSavedStatus,
     thumbnailSaveQueue,
   ]);
 
   const bootstrapCloud = useCallback(() => {
-    if (cloudBootstrapPromiseRef.current) {
-      return cloudBootstrapPromiseRef.current;
-    }
-
-    const run = (async () => {
-      if (!excalidrawAPI) {
-        return;
-      }
-
-      setCloudBootstrapError("");
-      await initialStatePromiseRef.current.promise;
-      const status = await checkAuthStatus();
-      if (status.authRequired && !status.authenticated) {
-        setIsAuthOpen(true);
-        return;
-      }
-
-      const requestedId = new URLSearchParams(window.location.search).get("id");
-      if (requestedId) {
-        try {
-          await loadSelectedCloudScene(
-            requestedId,
-            false,
-            initialSceneDataRef.current?.cloudScene,
-          );
-          cloudSaveQueue.resumePending();
+    return editorSession
+      .runBootstrap(async () => {
+        if (!excalidrawAPI) {
           return;
-        } catch (error: any) {
-          if (error?.status !== 400 && error?.status !== 404) {
-            throw error;
-          }
-          window.history.replaceState({}, "", window.location.pathname);
         }
-      }
 
-      const page = await fetchCloudScenePage({ limit: 1 });
-      let scene = page.items[0];
-      if (!scene) {
-        const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
-        const files: BinaryFiles = {};
-        for (const fileId of getCloudFileIds(elements)) {
-          const file = excalidrawAPI.getFiles()[fileId];
-          if (file) {
-            files[fileId] = file;
+        editorSession.clearBootstrapError();
+        await initialStatePromiseRef.current.promise;
+        const status = await checkAuthStatus();
+        if (status.authRequired && !status.authenticated) {
+          setIsAuthOpen(true);
+          return;
+        }
+
+        const requestedId = new URLSearchParams(window.location.search).get(
+          "id",
+        );
+        if (requestedId) {
+          try {
+            await loadSelectedCloudScene(
+              requestedId,
+              false,
+              initialSceneDataRef.current?.cloudScene,
+            );
+            cloudSaveQueue.resumePending();
+            return;
+          } catch (error: any) {
+            if (error?.status !== 400 && error?.status !== 404) {
+              throw error;
+            }
+            window.history.replaceState({}, "", window.location.pathname);
           }
         }
-        const replacements = await saveFilesToCloud(files, {
-          preserveExisting: true,
-        });
-        scene = await createCloudScene({
-          name: excalidrawAPI.getName() || "我的画板",
-          elements: remapSceneFileIds(elements, replacements),
-          appState: {
-            viewBackgroundColor:
-              excalidrawAPI.getAppState().viewBackgroundColor,
-            gridSize: excalidrawAPI.getAppState().gridSize,
-          },
-        });
-      }
-      await loadSelectedCloudScene(scene.id);
-      cloudSaveQueue.resumePending();
-    })();
 
-    cloudBootstrapPromiseRef.current = run;
-    void run
+        const page = await fetchCloudScenePage({ limit: 1 });
+        let scene = page.items[0];
+        if (!scene) {
+          const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+          const files: BinaryFiles = {};
+          for (const fileId of getCloudFileIds(elements)) {
+            const file = excalidrawAPI.getFiles()[fileId];
+            if (file) {
+              files[fileId] = file;
+            }
+          }
+          const replacements = await saveFilesToCloud(files, {
+            preserveExisting: true,
+          });
+          scene = await createCloudScene({
+            name: excalidrawAPI.getName() || "我的画板",
+            elements: remapSceneFileIds(elements, replacements),
+            appState: {
+              viewBackgroundColor:
+                excalidrawAPI.getAppState().viewBackgroundColor,
+              gridSize: excalidrawAPI.getAppState().gridSize,
+            },
+          });
+        }
+        await loadSelectedCloudScene(scene.id);
+        cloudSaveQueue.resumePending();
+      })
       .catch((error: any) => {
         if (error?.status === 401) {
           setIsAuthOpen(true);
         } else {
-          setCloudBootstrapError(error?.message || "初始化云端画板失败");
-        }
-      })
-      .finally(() => {
-        if (cloudBootstrapPromiseRef.current === run) {
-          cloudBootstrapPromiseRef.current = null;
+          editorSession.setBootstrapError(
+            error?.message || "初始化云端画板失败",
+          );
         }
       });
-    return run;
-  }, [cloudSaveQueue, excalidrawAPI, loadSelectedCloudScene]);
+  }, [cloudSaveQueue, editorSession, excalidrawAPI, loadSelectedCloudScene]);
 
   useEffect(() => {
     if (!excalidrawAPI) {
@@ -1006,19 +1020,18 @@ const ExcalidrawWrapper = (props: {
     async (sceneId: string) => {
       const recovery = cloudSaveQueue.preserveForRecovery(sceneId);
       if (recovery) {
-        setDeletedRecoveryVersion((version) => version + 1);
+        editorSession.bumpDeletedRecoveryVersion();
       } else {
         cloudSaveQueue.cancel(sceneId);
       }
-      if (currentSceneIdRef.current !== sceneId) {
+      if (editorSession.getSceneId() !== sceneId) {
         return;
       }
-      cloudSceneRequestIdRef.current += 1;
-      cloudSceneLoadIdRef.current += 1;
+      editorSession.markDeleted(sceneId);
       cloudFileLoadControllerRef.current?.abort();
       cloudSceneLoadingRef.current = null;
       isApplyingCloudSceneRef.current = false;
-      setActiveCloudScene(null);
+      syncPersistenceScene(null);
       window.history.replaceState({}, "", window.location.pathname);
       try {
         const page = await fetchCloudScenePage({ limit: 1 });
@@ -1034,20 +1047,29 @@ const ExcalidrawWrapper = (props: {
         }
       }
     },
-    [cloudSaveQueue, loadSelectedCloudScene, setActiveCloudScene],
+    [
+      cloudSaveQueue,
+      editorSession,
+      loadSelectedCloudScene,
+      setErrorMessage,
+      syncPersistenceScene,
+    ],
   );
 
   const resolveCloudConflict = useCallback(
     async (keepLocal: boolean) => {
       const cloudConflict = cloudConflicts[0];
-      if (!cloudConflict || isResolvingCloudConflict.current) {
+      if (
+        !cloudConflict ||
+        editorSession.getSnapshot().context.resolvingConflict
+      ) {
         return;
       }
-      isResolvingCloudConflict.current = true;
+      editorSession.setResolvingConflict(true);
       try {
         const { sceneId } = cloudConflict;
         const remote = await fetchCloudScene(sceneId, { forceRefresh: true });
-        if (!keepLocal && currentSceneIdRef.current === sceneId) {
+        if (!keepLocal && editorSession.getSceneId() === sceneId) {
           let applied = false;
           await loadSelectedCloudScene(sceneId, false, remote, (revision) => {
             cloudSaveQueue.resolveConflict(sceneId, revision, false);
@@ -1057,41 +1079,40 @@ const ExcalidrawWrapper = (props: {
         } else {
           cloudSaveQueue.resolveConflict(sceneId, remote.revision, keepLocal);
         }
-        setCloudConflicts((current) =>
-          current.filter((item) => item.sceneId !== cloudConflict.sceneId),
-        );
-        setIsCloudConflictDismissed(false);
+        editorSession.resolveConflict(cloudConflict.sceneId);
       } catch (error: any) {
         if (error?.status === 401) {
           authSceneIdsRef.current.add(cloudConflict.sceneId);
           setIsAuthOpen(true);
         } else if (error?.status === 404) {
           void handleSceneDeleted(cloudConflict.sceneId);
-          setCloudConflicts((current) =>
-            current.filter((item) => item.sceneId !== cloudConflict.sceneId),
-          );
-          setIsCloudConflictDismissed(false);
+          editorSession.resolveConflict(cloudConflict.sceneId);
         } else {
           setErrorMessage(error?.message || "处理云端冲突失败");
         }
       } finally {
-        isResolvingCloudConflict.current = false;
+        editorSession.setResolvingConflict(false);
       }
     },
     [
       cloudConflicts,
       cloudSaveQueue,
+      editorSession,
       handleSceneDeleted,
       loadSelectedCloudScene,
+      setErrorMessage,
     ],
   );
 
   const recoverDeletedScene = useCallback(async () => {
     const deleted = deletedRecoveries[0];
-    if ((!deleted && !otherDraft) || isRecoveringDeletedScene) {
+    if (
+      (!deleted && !otherDraft) ||
+      editorSession.getSnapshot().context.recovering
+    ) {
       return;
     }
-    setIsRecoveringDeletedScene(true);
+    editorSession.startRecovery();
     try {
       const draft = deleted
         ? cloudSaveQueue.getPendingSnapshot(deleted.sceneId)
@@ -1111,7 +1132,7 @@ const ExcalidrawWrapper = (props: {
       });
       if (deleted) {
         cloudSaveQueue.cancel(deleted.sceneId);
-        setDeletedRecoveryVersion((version) => version + 1);
+        editorSession.bumpDeletedRecoveryVersion();
         await loadSelectedCloudScene(scene.id);
       } else {
         setShowOtherDrafts(false);
@@ -1122,34 +1143,30 @@ const ExcalidrawWrapper = (props: {
     } catch (error: any) {
       setErrorMessage(error?.message || "恢复本地草稿失败");
     } finally {
-      setIsRecoveringDeletedScene(false);
+      editorSession.finishRecovery();
     }
   }, [
     cloudSaveQueue,
     deletedRecoveries,
+    editorSession,
     excalidrawAPI,
-    isRecoveringDeletedScene,
     loadSelectedCloudScene,
     otherDraft,
     refreshOtherDrafts,
+    setErrorMessage,
   ]);
 
   const discardDeletedSceneRecovery = useCallback(() => {
     const recovery = deletedRecoveries[0];
-    if (!recovery || isRecoveringDeletedScene) {
+    if (!recovery || editorSession.getSnapshot().context.recovering) {
       return;
     }
     cloudSaveQueue.cancel(recovery.sceneId);
-    setDeletedRecoveryVersion((version) => version + 1);
-    if (currentSceneIdRef.current === recovery.sceneId) {
+    editorSession.bumpDeletedRecoveryVersion();
+    if (editorSession.getSceneId() === recovery.sceneId) {
       void handleSceneDeleted(recovery.sceneId);
     }
-  }, [
-    cloudSaveQueue,
-    deletedRecoveries,
-    handleSceneDeleted,
-    isRecoveringDeletedScene,
-  ]);
+  }, [cloudSaveQueue, deletedRecoveries, editorSession, handleSceneDeleted]);
 
   useEffect(() => {
     const sceneId = currentSceneId;
@@ -1161,7 +1178,7 @@ const ExcalidrawWrapper = (props: {
     let closed = false;
     let refreshing = false;
     let refreshAgain = false;
-    const isCurrent = () => !closed && currentSceneIdRef.current === sceneId;
+    const isCurrent = () => !closed && editorSession.getSceneId() === sceneId;
 
     const refreshIfNeeded = () => {
       if (
@@ -1244,8 +1261,10 @@ const ExcalidrawWrapper = (props: {
   }, [
     cloudSaveQueue,
     currentSceneId,
+    editorSession,
     handleSceneDeleted,
     loadSelectedCloudScene,
+    setErrorMessage,
   ]);
 
   useEffect(() => {
@@ -1354,7 +1373,7 @@ const ExcalidrawWrapper = (props: {
 
   const { onExport } = useEditorLifecycleSync({
     excalidrawAPI,
-    currentSceneIdRef,
+    getCurrentSceneId: editorSession.getSceneId,
     cloudSaveQueue,
     setLangCode,
   });
@@ -1375,7 +1394,7 @@ const ExcalidrawWrapper = (props: {
     appState: AppState,
     files: BinaryFiles,
   ) => {
-    const isCloudScene = Boolean(currentSceneIdRef.current);
+    const isCloudScene = Boolean(editorSession.getSceneId());
     if (!LocalData.isSavePaused()) {
       LocalData.save(
         elements,
@@ -1414,7 +1433,7 @@ const ExcalidrawWrapper = (props: {
       );
     }
 
-    const activeSceneId = currentSceneIdRef.current;
+    const activeSceneId = editorSession.getSceneId();
     if (
       activeSceneId &&
       !isApplyingCloudSceneRef.current &&
@@ -1450,7 +1469,7 @@ const ExcalidrawWrapper = (props: {
   const localStorageQuotaExceeded = useAtomValue(localStorageQuotaExceededAtom);
 
   const navigateHomeAfterSave = useCallback(async () => {
-    const sceneId = currentSceneIdRef.current;
+    const sceneId = editorSession.getSceneId();
     if (sceneId) {
       const saved = await saveCurrentCloudScene();
       if (!saved) {
@@ -1470,7 +1489,7 @@ const ExcalidrawWrapper = (props: {
       return;
     }
     window.location.assign(window.location.pathname);
-  }, [cloudSaveQueue, onNavigateHome, saveCurrentCloudScene]);
+  }, [cloudSaveQueue, editorSession, onNavigateHome, saveCurrentCloudScene]);
 
   // browsers generally prevent infinite self-embedding, there are
   // cases where it still happens, and while we disallow self-embedding
@@ -1662,12 +1681,12 @@ const ExcalidrawWrapper = (props: {
         <AppSidebar />
 
         {cloudBootstrapError && (
-          <ErrorDialog onClose={() => setCloudBootstrapError("")}>
+          <ErrorDialog onClose={() => editorSession.clearBootstrapError()}>
             <div>{cloudBootstrapError}</div>
             <button
               type="button"
               onClick={() => {
-                setCloudBootstrapError("");
+                editorSession.clearBootstrapError();
                 void bootstrapCloud();
               }}
             >
@@ -1676,7 +1695,7 @@ const ExcalidrawWrapper = (props: {
           </ErrorDialog>
         )}
         {errorMessage && (
-          <ErrorDialog onClose={() => setErrorMessage("")}>
+          <ErrorDialog onClose={() => editorSession.clearError()}>
             {errorMessage}
           </ErrorDialog>
         )}
