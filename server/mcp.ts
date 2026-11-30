@@ -65,7 +65,6 @@ import {
   boardMetadataSchema,
   createIntent,
   expectedRevisionSchema,
-  getBearerToken,
   getMcpServerInstructions,
   getPathToken,
   idempotencyKeySchema,
@@ -1163,7 +1162,7 @@ export const createMcpRequestHandler = (
         const headers = new Headers({
           "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers":
-            "Authorization, Accept, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id",
+            "Accept, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id",
           "Access-Control-Max-Age": "600",
         });
         const origin = req.headers.get("origin");
@@ -1191,7 +1190,7 @@ export const createMcpRequestHandler = (
         );
       }
 
-      const providedToken = getBearerToken(req) || getPathToken(req);
+      const providedToken = getPathToken(req);
       const providedHash = new Uint8Array(
         new Bun.CryptoHasher("sha256").update(providedToken).digest(),
       );

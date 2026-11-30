@@ -1112,7 +1112,7 @@ describe("Excalidraw MCP endpoint", () => {
     await handler.close();
   });
 
-  it("requires authentication and supports path or bearer tokens", async () => {
+  it("requires its URL path token and supports drawing through normal scene routes", async () => {
     const directory = path.join(
       os.tmpdir(),
       `excalidraw-mcp-${crypto.randomUUID()}`,
@@ -1148,32 +1148,12 @@ describe("Excalidraw MCP endpoint", () => {
         const rejected = await mcpHandler.fetch(
           new Request(`http://test.local${pathname}`, {
             method,
+            headers: { Authorization: "Bearer mcp-test-secret/+?%" },
           }),
         );
         expect(rejected.status).toBe(401);
       }
     }
-    const bearer = await mcpHandler.fetch(
-      new Request("http://test.local/mcp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json, text/event-stream",
-          Authorization: "Bearer mcp-test-secret/+?%",
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "initialize",
-          params: {
-            protocolVersion: "2025-03-26",
-            capabilities: {},
-            clientInfo: { name: "path-or-bearer", version: "1.0.0" },
-          },
-        }),
-      }),
-    );
-    expect(bearer.status).toBe(200);
 
     const events: Array<{ sceneId: string; revision: number }> = [];
     runtime.realtime = {

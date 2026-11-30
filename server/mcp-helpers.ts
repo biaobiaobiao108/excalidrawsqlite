@@ -171,9 +171,3 @@ export const getPathToken = (req: Request) => {
     return "";
   }
 };
-
-export const getBearerToken = (req: Request) => {
-  const header = req.headers.get("authorization") || "";
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return match?.[1]?.trim() || "";
-};
