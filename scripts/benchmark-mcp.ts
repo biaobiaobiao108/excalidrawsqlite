@@ -62,8 +62,8 @@ const call = async (
   }
   return value;
 };
-const specs = (prefix: string) =>
-  Array.from({ length: 100 }, (_, i) => ({
+const specs = (prefix: string, size = 100) =>
+  Array.from({ length: size }, (_, i) => ({
     id: `${prefix}_${i}`,
     type: "rectangle",
     x: (i % 10) * 160,
@@ -78,10 +78,11 @@ const measurements: Array<Record<string, string | number>> = [];
 const measure = async (
   name: string,
   run: (index: number) => Promise<Outcome>,
+  sampleCount = samples,
 ) => {
   const durations: number[] = [];
   const sizes: number[] = [];
-  for (let i = 0; i < samples; i++) {
+  for (let i = 0; i < sampleCount; i++) {
     const start = performance.now();
     const value = await run(i);
     durations.push(performance.now() - start);
@@ -91,11 +92,39 @@ const measure = async (
   sizes.sort((a, b) => a - b);
   measurements.push({
     operation: name,
-    samples,
+    samples: sampleCount,
     p50Ms: +quantile(durations, 0.5).toFixed(2),
     p95Ms: +quantile(durations, 0.95).toFixed(2),
     medianResponseChars: quantile(sizes, 0.5),
   });
+};
+
+const createLargeBoard = async (size: number, prefix: string) => {
+  const batchSize = 1_000;
+  let boardId = "";
+  let revision = 0;
+  for (let offset = 0; offset < size; offset += batchSize) {
+    const batch = specs(
+      `${prefix}_${offset}`,
+      Math.min(batchSize, size - offset),
+    );
+    const value =
+      offset === 0
+        ? await call("create_board", {
+            name: `大画板 ${size}`,
+            elements: batch,
+            responseMode: "minimal",
+          })
+        : await call("add_elements", {
+            boardId,
+            expectedRevision: revision,
+            elements: batch,
+            responseMode: "minimal",
+          });
+    boardId = value.boardId;
+    revision = value.revision;
+  }
+  return { boardId, revision };
 };
 
 if (!directory.startsWith(tempRoot + path.sep) || directory === tempRoot)
@@ -208,6 +237,50 @@ try {
       "REVISION_CONFLICT",
     ),
   );
+  const largeSamples = 3;
+  for (const size of [1_000, 5_000, 10_000]) {
+    const board = await createLargeBoard(size, `large_${size}`);
+    await measure(
+      `get_board compact ${size}`,
+      () => call("get_board", { boardId: board.boardId, view: "compact" }),
+      largeSamples,
+    );
+    await measure(
+      `get_board input ${size}`,
+      () => call("get_board", { boardId: board.boardId, view: "input" }),
+      largeSamples,
+    );
+    let revision = board.revision;
+    await measure(
+      `update_board 20 @ ${size}`,
+      async (i) => {
+        const value = await call("update_board", {
+          boardId: board.boardId,
+          expectedRevision: revision,
+          updates: Array.from({ length: 20 }, (_, n) => ({
+            id: `large_${size}_0_${n}`,
+            x: n * 160 + i + 1,
+          })),
+        });
+        revision = value.revision;
+        return value;
+      },
+      largeSamples,
+    );
+    await measure(
+      `add_elements 100 @ ${size}`,
+      async (i) => {
+        const value = await call("add_elements", {
+          boardId: board.boardId,
+          expectedRevision: revision,
+          elements: specs(`extra_${size}_${i}`, 100),
+        });
+        revision = value.revision;
+        return value;
+      },
+      largeSamples,
+    );
+  }
   console.log(
     JSON.stringify(
       {
