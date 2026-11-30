@@ -68,7 +68,6 @@ import {
   getOwnerWindow,
   migrateLocalScene,
   runCloudSceneBatch,
-  sortScenes,
   type BoardView,
   type PendingBoardGridFocus,
   type SceneBatchResult,
@@ -78,6 +77,7 @@ import { useDebouncedValue } from "./use-debounced-value";
 import { useWorkspacePendingActions } from "./use-workspace-pending-actions";
 import { useWorkspaceRealtime } from "./use-workspace-realtime";
 import { useWorkspaceSelection } from "./use-workspace-selection";
+import { useWorkspaceFilters } from "./useWorkspaceFilters";
 import {
   DEFAULT_FOLDER_APPEARANCE,
   type ConfirmDialogState,
@@ -416,37 +416,9 @@ export const WorkspaceHome = ({
     };
   }, [updateWorkspaceNavOverflow, workspaceStats]);
 
-  const filteredScenes = useMemo(() => {
-    const options = displayedPageOptions;
-    const normalizedQuery = (options.query || "").toLowerCase();
-    const filtered = scenes.filter((scene) => {
-      if (options.opened && !scene.last_opened_at) {
-        return false;
-      }
-      if (options.favorite && !scene.favorite) {
-        return false;
-      }
-      if (
-        !options.trash &&
-        options.folderId &&
-        scene.folder_id !== options.folderId
-      ) {
-        return false;
-      }
-      if (!normalizedQuery) {
-        return true;
-      }
-      const searchable = [scene.name, scene.folder_name || "", ...scene.tags]
-        .join(" ")
-        .toLowerCase();
-      return searchable.includes(normalizedQuery);
-    });
-    return sortScenes(filtered, options.sort || "updated");
-  }, [scenes, displayedPageOptions]);
-
-  const filteredSceneIds = useMemo(
-    () => filteredScenes.map((scene) => scene.id),
-    [filteredScenes],
+  const { filteredScenes, filteredSceneIds } = useWorkspaceFilters(
+    scenes,
+    displayedPageOptions,
   );
   const {
     selectionRef: sceneSelectionRef,
