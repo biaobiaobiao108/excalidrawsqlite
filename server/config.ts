@@ -65,14 +65,6 @@ const parsePublicOrigin = (value: string | undefined) => {
     : undefined;
 };
 
-const isLoopbackHost = (value: string) => {
-  const host = value
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, "");
-  return host === "localhost" || host === "::1" || host.startsWith("127.");
-};
-
 export const createServerConfig = (
   env: Record<string, string | undefined> = process.env,
 ): ServerConfig => {
@@ -114,19 +106,6 @@ export const createServerConfig = (
         `MCP_TOKEN must be at least ${MIN_MCP_TOKEN_LENGTH_PRODUCTION} characters long in production`,
       );
     }
-  }
-
-  const configuredHost = env.HOST?.trim();
-  if (
-    nodeEnv !== "production" &&
-    configuredHost &&
-    !isLoopbackHost(configuredHost) &&
-    !authPassword &&
-    !allowAnonymous
-  ) {
-    throw new Error(
-      "非回环 HOST 在未设置 AUTH_PASSWORD 时必须显式设置 ALLOW_ANONYMOUS=true，或改用 HOST=127.0.0.1",
-    );
   }
 
   return {

@@ -38,10 +38,16 @@ export type {
   ServerRuntime,
 } from "./types";
 
-export const resolveServerHostname = (
-  isDev: boolean,
-  configuredHost = process.env.HOST,
-) => configuredHost || (isDev ? "127.0.0.1" : "0.0.0.0");
+export const resolveServerHostname = (configuredHost = process.env.HOST) =>
+  configuredHost || "0.0.0.0";
+
+const isLoopbackHostname = (hostname: string) => {
+  const host = hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  return host === "localhost" || host === "::1" || host.startsWith("127.");
+};
 
 type StoppableServer = {
   stop: (closeActiveConnections?: boolean) => Promise<void> | void;
@@ -184,9 +190,15 @@ export const startServer = async () => {
   const port = Number(process.env.PORT) || DEFAULT_PORT;
   const isDev =
     process.argv.includes("--dev") || process.env.NODE_ENV === "development";
-  const hostname = resolveServerHostname(
-    isDev || runtime.config.nodeEnv === "development",
-  );
+  const hostname = resolveServerHostname();
+  if (
+    (!runtime.config.authPassword || runtime.config.allowAnonymous) &&
+    !isLoopbackHostname(hostname)
+  ) {
+    console.warn("[Server] 未启用密码保护，网络内其他设备可免密访问", {
+      hostname,
+    });
+  }
 
   let closeDevWatcher: (() => void) | null = null;
   if (isDev) {

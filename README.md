@@ -197,7 +197,7 @@ bun run start
 AUTH_PASSWORD=your-password bun run dev
 ```
 
-打开浏览器访问 `http://localhost:8080`，修改任意 `excalidraw-app` 或 `packages` 源码即可体验毫秒级增量重新编译并自动刷新。
+打开浏览器访问 `http://localhost:8080`，修改任意 `excalidraw-app` 或 `packages` 源码即可体验毫秒级增量重新编译并自动刷新。开发服务器默认监听 `0.0.0.0`，同一局域网内的设备可通过 `http://<本机局域网 IP>:8080` 访问；未设置 `AUTH_PASSWORD` 时网络内设备可免密访问，仅需本机访问时可设置 `HOST=127.0.0.1`。
 
 ---
 
@@ -212,7 +212,7 @@ AUTH_PASSWORD=your-password bun run dev
 | `ALLOW_ANONYMOUS`          | `false`             | **二选一** | 设为 `true` 时显式允许免密匿名直接访问；生产环境未设置密码时必须显式开启。                                                                                                                                                   |
 | `TRUST_PROXY`              | `false`             |     否     | 仅在应用端口被可信反向代理隔离保护时设为 `true`，用于识别 HTTPS 并下发 Secure Cookie。代理需覆盖 `X-Forwarded-For` 为实际客户端 IP，且应用端口不得允许不可信客户端直连；直连部署应保持 `false`，以防伪造转发头绕过登录限流。 |
 | `PORT`                     | `8080`              |     否     | 服务端监听端口。                                                                                                                                                                                                             |
-| `HOST`                     | 生产 `0.0.0.0`；开发 `127.0.0.1` | 否 | 服务监听地址。生产默认绑定所有网络接口；开发默认只绑定本机。开发模式显式绑定非回环地址时，必须设置密码或 `ALLOW_ANONYMOUS=true`。 |
+| `HOST`                     | `0.0.0.0`           |     否     | 服务监听地址。默认绑定所有网络接口；仅需本机访问时设置 `HOST=127.0.0.1`。 |
 | `DATA_DIR`                 | `./data`            |     否     | SQLite 数据库文件与图片附件存储目录。                                                                                                                                                                                        |
 | `AUTH_SESSION_TTL_MS`      | `604800000` (7 天)  |     否     | 登录会话在服务端与浏览器 Cookie 中的有效期（毫秒）。                                                                                                                                                                         |
 | `TRASH_RETENTION_DAYS`     | `30` (30 天)        |     否     | 回收站画板保留天数。设为 `0` 禁用自动清理；超期后自动物理删除并回收 SQLite 空间与关联孤立附件。                                                                                                                              |
