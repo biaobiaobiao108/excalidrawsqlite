@@ -346,12 +346,7 @@ const ExcalidrawWrapper = (props: {
           }
         },
       }),
-    [
-      editorSession,
-      enqueueSavedThumbnail,
-      setCloudSaveStatus,
-      showSavedStatus,
-    ],
+    [editorSession, enqueueSavedThumbnail, setCloudSaveStatus, showSavedStatus],
   );
   const deletedRecoveries = useMemo(() => {
     void deletedRecoveryVersion;
