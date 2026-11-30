@@ -206,13 +206,13 @@ AUTH_PASSWORD=your-password bun run dev
 | 环境变量                   | 默认值              |   必填项   | 说明                                                                                                                                                                                                                         |
 | :------------------------- | :------------------ | :--------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AUTH_PASSWORD`            | _无_                | **二选一** | 访问密码。设置后启用密码验证并下发 HttpOnly 会话 Cookie。                                                                                                                                                                    |
-| `MCP_TOKEN`                | _无_                |     否     | 设置后启用 `/mcp/<URL 编码后的 MCP_TOKEN>` MCP 服务，无需认证请求头。未设置时 MCP 端点关闭；生产环境必须至少 32 字符。                                                                                                      |
+| `MCP_TOKEN`                | _无_                |     否     | 设置后启用 `/mcp` MCP 服务，通过 `Authorization: Bearer <令牌>` 鉴权；兼容旧的路径令牌。未设置时 MCP 端点关闭；生产环境必须至少 32 字符。                                                                                    |
 | `PUBLIC_URL`                | _无_                |     否     | 网页访问根地址，例如 `https://boards.example.com`。有效的 HTTP(S) 地址用于生成 MCP 的 `webUrl`。 |
 | `MCP_TRACE`                | `false`             |     否     | 临时启用 MCP 业务处理分段计时；记录内部 API 读写、图元转换、回执构建耗时与读写次数，不记录令牌、参数或画板正文。                                                                                                             |
 | `ALLOW_ANONYMOUS`          | `false`             | **二选一** | 设为 `true` 时显式允许免密匿名直接访问；生产环境未设置密码时必须显式开启。                                                                                                                                                   |
 | `TRUST_PROXY`              | `false`             |     否     | 仅在应用端口被可信反向代理隔离保护时设为 `true`，用于识别 HTTPS 并下发 Secure Cookie。代理需覆盖 `X-Forwarded-For` 为实际客户端 IP，且应用端口不得允许不可信客户端直连；直连部署应保持 `false`，以防伪造转发头绕过登录限流。 |
 | `PORT`                     | `8080`              |     否     | 服务端监听端口。                                                                                                                                                                                                             |
-| `HOST`                     | `0.0.0.0`           |     否     | 服务监听地址。默认绑定所有网络接口；需要限制为本机访问时可显式设置 `HOST=127.0.0.1`。                                                                                                                                        |
+| `HOST`                     | 生产 `0.0.0.0`；开发 `127.0.0.1` | 否 | 服务监听地址。生产默认绑定所有网络接口；开发默认只绑定本机。开发模式显式绑定非回环地址时，必须设置密码或 `ALLOW_ANONYMOUS=true`。 |
 | `DATA_DIR`                 | `./data`            |     否     | SQLite 数据库文件与图片附件存储目录。                                                                                                                                                                                        |
 | `AUTH_SESSION_TTL_MS`      | `604800000` (7 天)  |     否     | 登录会话在服务端与浏览器 Cookie 中的有效期（毫秒）。                                                                                                                                                                         |
 | `TRASH_RETENTION_DAYS`     | `30` (30 天)        |     否     | 回收站画板保留天数。设为 `0` 禁用自动清理；超期后自动物理删除并回收 SQLite 空间与关联孤立附件。                                                                                                                              |
@@ -227,7 +227,7 @@ AUTH_PASSWORD=your-password bun run dev
 
 ## 🤖 MCP：让 Agent 读取和绘制画板
 
-MCP 使用标准 Streamable HTTP 传输，端点为 `http://你的服务地址:8080/mcp/<URL 编码后的令牌>`。错误令牌会按客户端地址限流；生产环境中少于 32 字符的令牌会阻止服务启动。设置高强度随机令牌后重启服务：
+MCP 使用标准 Streamable HTTP 传输，端点为 `http://你的服务地址:8080/mcp`，通过 `Authorization: Bearer <令牌>` 鉴权；旧的 `/mcp/<URL 编码后的令牌>` 路径方式继续兼容。错误令牌会按客户端地址限流；生产环境中少于 32 字符的令牌会阻止服务启动。设置高强度随机令牌后重启服务：
 
 ```bash
 MCP_TOKEN=replace-with-a-long-random-secret PUBLIC_URL=http://127.0.0.1:8080 bun run dev
@@ -248,20 +248,23 @@ bun run dev
   "mcpServers": {
     "excalidrawsqlite": {
       "type": "http",
-      "url": "http://127.0.0.1:8080/mcp/replace-with-a-long-random-secret"
+      "url": "http://127.0.0.1:8080/mcp",
+      "headers": {
+        "Authorization": "Bearer replace-with-a-long-random-secret"
+      }
     }
   }
 }
 ```
 
-只接受路径令牌，`Authorization: Bearer` 和 `?token=...` 均不生效。令牌使用 `encodeURIComponent` 编码后放在 `/mcp/` 后面；无需额外配置请求头。远程连接使用 HTTPS，并在反向代理访问日志中对 MCP 令牌路径脱敏。
+推荐使用 `Authorization: Bearer`，避免令牌进入 URL、反向代理访问日志和历史记录。`?token=...` 仍不生效；路径令牌仅为兼容旧客户端保留。远程连接使用 HTTPS；若仍使用路径令牌，请在反向代理访问日志中对该路径脱敏。
 
-容器经 HTTPS 反代部署时，在 Compose 同目录的 `.env` 设置 `MCP_TOKEN`、`PUBLIC_URL=https://boards.example.com` 和 `TRUST_PROXY=true`，然后执行 `docker compose up -d --build`。默认 Compose 已将这三个变量传给容器，并只把应用端口绑定到 `127.0.0.1`。MCP 客户端填写公网地址 `https://boards.example.com/mcp/<URL 编码后的令牌>`；无需登录网页，也无需 `Authorization` 请求头。建议用独立域名的根路径部署，当前应用不支持通过 `X-Forwarded-Prefix` 挂载到任意子路径。
+容器经 HTTPS 反代部署时，在 Compose 同目录的 `.env` 设置 `MCP_TOKEN`、`PUBLIC_URL=https://boards.example.com` 和 `TRUST_PROXY=true`，然后执行 `docker compose up -d --build`。默认 Compose 已将这三个变量传给容器，并只把应用端口绑定到 `127.0.0.1`。MCP 客户端填写公网地址 `https://boards.example.com/mcp`，并设置 `Authorization: Bearer <令牌>`；无需登录网页。建议用独立域名的根路径部署，当前应用不支持通过 `X-Forwarded-Prefix` 挂载到任意子路径。
 
-下面的 Nginx 配置放在已有的 HTTPS `server` 块内，专门代理 MCP；网页仍沿用原有的 `location /` 配置。`proxy_pass` 不添加 URI，保留完整令牌路径；转发实际域名、协议及客户端 IP。MCP 画板链接只取 `PUBLIC_URL`，形如 `https://boards.example.com/?id=<画板ID>`。地址缺失或无效时省略 `webUrl`；请求域名及转发头不作为链接来源。链接指向普通网页，按站点的网页鉴权规则打开。
+下面的 Nginx 配置放在已有的 HTTPS `server` 块内，专门代理 MCP；网页仍沿用原有的 `location /` 配置。`proxy_pass` 不添加 URI，保留请求路径并转发实际域名、协议及客户端 IP。MCP 画板链接只取 `PUBLIC_URL`，形如 `https://boards.example.com/?id=<画板ID>`。地址缺失或无效时省略 `webUrl`；请求域名及转发头不作为链接来源。链接指向普通网页，按站点的网页鉴权规则打开。
 
 ```nginx
-location ^~ /mcp/ {
+location ^~ /mcp {
     proxy_pass http://127.0.0.1:8080;
     proxy_http_version 1.1;
     proxy_set_header Host $http_host;
@@ -277,9 +280,9 @@ location ^~ /mcp/ {
 }
 ```
 
-MCP 使用 HTTP JSON/SSE，不需要 WebSocket Upgrade。代理需放行 `GET/POST/DELETE/OPTIONS`，保留 `Accept`、`Content-Type`、`Mcp-*`、`Last-Event-Id` 请求头；不要套用网页登录跳转或验证码。关闭响应缓冲让 SSE 及时送达，设置适当读超时避免代理提前断开连接（[Nginx 代理模块文档](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)）。示例关闭该路径的访问日志以避免记录令牌；如需日志，使用脱敏格式。若反代也运行在容器中，应在私有容器网络中转发到应用服务名及端口，而非代理容器自身的 `127.0.0.1`。
+MCP 使用 HTTP JSON/SSE，不需要 WebSocket Upgrade。代理需放行 `GET/POST/DELETE/OPTIONS`，保留 `Authorization`、`Accept`、`Content-Type`、`Mcp-*`、`Last-Event-Id` 请求头；不要套用网页登录跳转或验证码。关闭响应缓冲让 SSE 及时送达，设置适当读超时避免代理提前断开连接（[Nginx 代理模块文档](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)）。示例关闭该路径的访问日志；若仍使用路径令牌，必须对日志脱敏。若反代也运行在容器中，应在私有容器网络中转发到应用服务名及端口，而非代理容器自身的 `127.0.0.1`。
 
-网关、WAF 或 OpenResty 的 User-Agent 过滤规则也需放行整个 `/mcp/` 路径，包括 Python SDK 的默认 UA；保留真实 User-Agent，不要靠伪装 curl 解决。若 `initialize` 等带 JSON-RPC `id` 的请求收到 `202` 空响应，应使用同一请求比较不同 UA 的公网响应与直连 Bun 响应，并检查各层拦截日志；不能把它当作初始化成功。协议通知（例如 `notifications/initialized`）没有 `id`，正常接受时可以返回 `202` 空响应。需要拒绝时返回明确的 `4xx`，不要用空 `202` 隐藏拦截。本仓库没有线上网关配置，应用更新不会自动解除网关规则。
+网关、WAF 或 OpenResty 的 User-Agent 过滤规则也需放行 `/mcp` 路径，包括 Python SDK 的默认 UA；保留真实 User-Agent，不要靠伪装 curl 解决。若 `initialize` 等带 JSON-RPC `id` 的请求收到 `202` 空响应，应使用同一请求比较不同 UA 的公网响应与直连 Bun 响应，并检查各层拦截日志；不能把它当作初始化成功。协议通知（例如 `notifications/initialized`）没有 `id`，正常接受时可以返回 `202` 空响应。需要拒绝时返回明确的 `4xx`，不要用空 `202` 隐藏拦截。本仓库没有线上网关配置，应用更新不会自动解除网关规则。
 
 工具按“尽量一次完成”安排：
 

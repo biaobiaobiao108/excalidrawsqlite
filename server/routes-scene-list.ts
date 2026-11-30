@@ -17,6 +17,7 @@ const trashClearQueries = new WeakMap<
   ServerRuntime,
   {
     count: ReturnType<ServerRuntime["db"]["query"]>;
+    list: ReturnType<ServerRuntime["db"]["query"]>;
     clear: ReturnType<ServerRuntime["db"]["query"]>;
   }
 >();
@@ -27,6 +28,9 @@ const getTrashClearQueries = (runtime: ServerRuntime) => {
     queries = {
       count: runtime.db.query(
         "SELECT COUNT(*) AS count FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
+      ),
+      list: runtime.db.query(
+        "SELECT id, revision, deleted_at FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
       ),
       clear: runtime.db.query(
         "DELETE FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
@@ -217,6 +221,11 @@ export const handleSceneListRoute = async ({
   if (pathname === "/api/scenes/trash" && req.method === "DELETE") {
     const { cutoff, expectedCount } = parseTrashClearSnapshot(url);
     const queries = getTrashClearQueries(runtime);
+    let clearedEntries: Array<{
+      id: string;
+      revision: number;
+      deleted_at: number;
+    }> = [];
     const transaction = runtime.db.transaction(() => {
       const currentCount = Number(
         (queries.count.get(cutoff) as { count: number }).count,
@@ -228,11 +237,30 @@ export const handleSceneListRoute = async ({
           "回收站内容已发生变化，请重新确认",
         );
       }
-      return queries.clear.run(cutoff).changes;
+      clearedEntries = queries.list.all(cutoff) as typeof clearedEntries;
+      const deletedCount = queries.clear.run(cutoff).changes;
+      if (deletedCount !== clearedEntries.length) {
+        throw new HttpError(
+          409,
+          "TRASH_CHANGED",
+          "回收站内容已发生变化，请重新确认",
+        );
+      }
+      return deletedCount;
     });
     const deletedCount = transaction.immediate();
     if (deletedCount > 0) {
-      publishWorkspaceChanged(runtime, Date.now());
+      const now = Date.now();
+      for (const entry of clearedEntries) {
+        publishSceneChanged(runtime, {
+          type: "scene_changed",
+          sceneId: entry.id,
+          revision: storedSceneRevision(entry.revision),
+          updatedAt: now,
+          changeKind: "deleted",
+        });
+      }
+      publishWorkspaceChanged(runtime, now);
     }
     return jsonResponse(runtime, req, {
       success: true,

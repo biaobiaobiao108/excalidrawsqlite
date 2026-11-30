@@ -28,7 +28,7 @@ export const getMcpServerInstructions = (runtime: ServerRuntime) =>
   [
     "狐涂画板 MCP 使用简化绘图描述。",
     "查找和读取画板。list_boards 按名称或分类找板，get_board 按 boardId 读单板，get_boards_batch 批读。常规查看用 view=compact，准备修改用 view=input。回写只取 input 视图的 elements。遇到分页、截断或投影警告时，核对读取范围再做增量修改。",
-    "创建时一次提交全部内容。画图工具选型：流程图/时序图/类图/状态图/ER图/甘特图/象限图/时间线/架构图/泳道优先用 create_from_mermaid（专业图论排版与自动避让）；思维导图/层级知识大纲优先用 create_from_markdown；卡片网格用 create_layout；自由坐标绘图用 create_board。创建重试复用 idempotencyKey。",
+    "创建时一次提交全部内容。画图工具选型：流程图/时序图/类图/状态图/ER图/甘特图/象限图/时间线/架构图/泳道优先用 create_from_mermaid（专业图论排版与自动避让）；思维导图/层级知识大纲优先用 create_from_markdown；卡片网格用 create_layout；自由坐标绘图用 create_board。创建或追加重试复用 idempotencyKey。",
     "编辑图元。update_board 一次合并删除（removeElementIds）、新增（elements）、原地修改（updates）与元数据更新，add_elements 纯追加，copy_elements 同板或跨板复制。随节点移动的连线用绑定箭头，整组移动或复制需传齐图元 ID。",
     "检查布局。measure_text 估算文字尺寸和换行，inspect_layout 检查重叠、溢出和连接。修改后复查，complete=false 时确认检查覆盖范围。",
     "整理画板。manage_board 改名、收藏、移动、改标签或软删除/恢复（action=manage/delete/restore），batch_manage_boards 批量管理、移入回收站或恢复。",
@@ -89,7 +89,7 @@ export const idempotencyKeySchema = z
   .refine((key) => !!key.trim(), "幂等 key 不能为空")
   .optional()
   .describe(
-    "可选创建幂等 key，有效 24 小时；相同 key/参数重试返回已有画板当前摘要，addedCount=0，不重新绘制；改参数须换 key",
+    "可选幂等 key，有效 24 小时；相同 key/参数重试返回已有画板当前摘要，addedCount=0，不重新绘制；改参数须换 key",
   );
 export const autoBindSchema = z
   .boolean()
@@ -170,4 +170,10 @@ export const getPathToken = (req: Request) => {
   } catch {
     return "";
   }
+};
+
+export const getBearerToken = (req: Request) => {
+  const header = req.headers.get("authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match?.[1]?.trim() || "";
 };

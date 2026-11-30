@@ -278,7 +278,7 @@ describe("persistent create idempotency", () => {
         tool: "create_board",
         args: { name: "新请求" },
       }),
-    ).toThrow("不同创建参数");
+    ).toThrow("不同请求参数");
     expect(
       entry.runtime.db.query("SELECT * FROM scene_create_requests").all(),
     ).toEqual(snapshot);

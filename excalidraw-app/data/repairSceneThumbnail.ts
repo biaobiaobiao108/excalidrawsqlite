@@ -16,12 +16,13 @@ export async function repairSceneThumbnail(
   id: string,
   revision: number,
   isCancelled: () => boolean,
+  force = false,
 ): Promise<string | null> {
   const scene = await fetchCloudScene(id);
   if (isCancelled() || scene.revision !== revision) {
     return null;
   }
-  if (scene.thumbnail_file_id) {
+  if (scene.thumbnail_file_id && !force) {
     return scene.thumbnail_file_id;
   }
   const elements = restoreElements(scene.elements, null, {
@@ -48,6 +49,12 @@ export async function repairSceneThumbnail(
   if (isCancelled() || !blob) {
     return null;
   }
-  const result = await saveCloudSceneThumbnail(id, blob, undefined, revision);
+  const result = await saveCloudSceneThumbnail(
+    id,
+    blob,
+    undefined,
+    revision,
+    force,
+  );
   return result.thumbnail_file_id;
 }

@@ -824,6 +824,39 @@ describe("route failure and realtime regressions", () => {
     expect(await readdir(runtime.filesDir)).toEqual([thumbnail_file_id]);
   });
 
+  it("forces thumbnail replacement when repairing a stale reference", async () => {
+    const { json, request } = setup();
+    expect((await json("/api/scenes", { id: "force_thumbnail" })).status).toBe(
+      201,
+    );
+    const first = await request(
+      "/api/scenes/force_thumbnail/thumbnail?revision=1",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: new Uint8Array([1, 2]).buffer as ArrayBuffer,
+      },
+    );
+    expect(first.status).toBe(200);
+    const thumbnailId = ((await first.json()) as { thumbnail_file_id: string })
+      .thumbnail_file_id;
+
+    const forced = await request(
+      "/api/scenes/force_thumbnail/thumbnail?revision=1&force=true",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: new Uint8Array([3, 4]).buffer as ArrayBuffer,
+      },
+    );
+    expect(forced.status).toBe(200);
+    expect(
+      new Uint8Array(
+        await (await request(`/api/files/${thumbnailId}`)).arrayBuffer(),
+      ),
+    ).toEqual(new Uint8Array([3, 4]));
+  });
+
   it("notifies every open scene after committed batch deletion, restoration and permanent deletion", async () => {
     const { runtime, json } = setup();
     const scenes = [
@@ -870,6 +903,62 @@ describe("route failure and realtime regressions", () => {
       if (operation.method !== "DELETE") {
         for (const scene of scenes) scene.revision += 1;
       }
+    }
+  });
+
+  it("notifies every permanently deleted scene when clearing the trash", async () => {
+    const { runtime, json, request } = setup();
+    const scenes = [{ id: "clear_a" }, { id: "clear_b" }];
+    for (const scene of scenes) {
+      expect((await json("/api/scenes", scene)).status).toBe(201);
+    }
+    expect(
+      (
+        await json(
+          "/api/scenes/batch",
+          {
+            scenes: scenes.map(({ id }) => ({ id, revision: 1 })),
+            deleted: true,
+          },
+          "PATCH",
+        )
+      ).status,
+    ).toBe(200);
+
+    const events: SceneRealtimeEvent[] = [];
+    let workspaceChanged = false;
+    runtime.realtime = {
+      publishSceneChanged: (event) => {
+        events.push(event);
+      },
+      publishWorkspaceChanged: () => {
+        workspaceChanged = true;
+      },
+    };
+    const cutoff = Date.now();
+    const expectedCount = (
+      runtime.db
+        .query(
+          "SELECT COUNT(*) AS count FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
+        )
+        .get(cutoff) as { count: number }
+    ).count;
+    const cleared = await request(
+      `/api/scenes/trash?before=${cutoff}&expectedCount=${expectedCount}`,
+      { method: "DELETE" },
+    );
+    expect(cleared.status).toBe(200);
+    expect(workspaceChanged).toBe(true);
+    expect(events).toHaveLength(scenes.length);
+    for (const scene of scenes) {
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: "scene_changed",
+          sceneId: scene.id,
+          revision: 2,
+          changeKind: "deleted",
+        }),
+      );
     }
   });
 

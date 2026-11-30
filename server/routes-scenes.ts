@@ -129,7 +129,7 @@ export const handleSceneRoute = async ({
                 throw new HttpError(
                   409,
                   "IDEMPOTENT_BOARD_DELETED",
-                  "该幂等创建请求的画板已删除；如需新建请使用新 key",
+                  "该幂等请求的画板已删除；如需新建请使用新 key",
                 );
               replay.summary = getSceneSummary(row);
             })
@@ -148,7 +148,7 @@ export const handleSceneRoute = async ({
                   throw new HttpError(
                     409,
                     "IDEMPOTENT_BOARD_DELETED",
-                    "该幂等创建请求的画板已删除；如需新建请使用新 key",
+                    "该幂等请求的画板已删除；如需新建请使用新 key",
                   );
                 replay.summary = getSceneSummary(row);
                 return;
@@ -546,6 +546,32 @@ export const handleSceneRoute = async ({
     const tagsJson = JSON.stringify(tags);
     const elementCount = elements.length;
     const contentBytes = Buffer.byteLength(elementsJson, "utf8");
+    if (
+      hasOwn(body, "idempotencyPayload") &&
+      (!hasOwn(body, "idempotencyKey") ||
+        !isMcpCreateSession(runtime, getSessionToken(runtime, req)))
+    ) {
+      throw new HttpError(
+        400,
+        "INVALID_IDEMPOTENCY_PAYLOAD",
+        "idempotencyPayload 仅供内部 MCP 更新请求使用",
+      );
+    }
+    const mutationRequest = parseCreateRequest(
+      body,
+      hasOwn(body, "idempotencyPayload")
+        ? body.idempotencyPayload
+        : {
+            id,
+            name,
+            elements,
+            appState,
+            tags,
+            favorite,
+            folderId,
+            folderName,
+          },
+    );
     const contentChanged =
       existing.elements !== elementsJson || existing.app_state !== appStateJson;
     const metadataUnchanged =
@@ -572,7 +598,22 @@ export const handleSceneRoute = async ({
     const nextUpdatedAt = contentChanged ? now : existing.updated_at;
     const revision = currentRevision + 1;
     let resolvedTargetFolderId: string | null = existing.folder_id || null;
+    let replaySceneId: string | null = null;
     const transaction = runtime.db.transaction(() => {
+      if (mutationRequest) {
+        const replay = findCreateReplay(runtime.db, mutationRequest, now);
+        if (replay) {
+          if (replay !== id) {
+            throw new HttpError(
+              409,
+              "IDEMPOTENCY_KEY_CONFLICT",
+              "此 idempotencyKey 已用于其他画板；请为新操作使用新 key",
+            );
+          }
+          replaySceneId = replay;
+          return false;
+        }
+      }
       const targetFolderId = resolveSceneFolder(
         runtime,
         stmts,
@@ -595,6 +636,8 @@ export const handleSceneRoute = async ({
             "云端画板已被其他设备更新",
           );
         }
+        if (mutationRequest)
+          recordCreateRequest(runtime.db, mutationRequest, id, now);
         return false;
       }
       const result = runtime.db.run(
@@ -628,6 +671,8 @@ export const handleSceneRoute = async ({
         );
       }
       syncSceneFileReferences(runtime, id, fileIds);
+      if (mutationRequest)
+        recordCreateRequest(runtime.db, mutationRequest, id, now);
       return true;
     });
     const changed = await withStorageMutationLock(
@@ -638,6 +683,12 @@ export const handleSceneRoute = async ({
       },
       req.signal,
     );
+    if (replaySceneId) {
+      return jsonResponse(runtime, req, {
+        ...getSceneSummary(stmts.getSceneSummaryById.get(id)),
+        idempotentReplay: true,
+      });
+    }
     if (!changed) return unchangedResponse();
     const metadataChanged =
       !metadataUnchanged ||

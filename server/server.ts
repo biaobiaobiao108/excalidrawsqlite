@@ -39,9 +39,9 @@ export type {
 } from "./types";
 
 export const resolveServerHostname = (
-  _isDev: boolean,
+  isDev: boolean,
   configuredHost = process.env.HOST,
-) => configuredHost || "0.0.0.0";
+) => configuredHost || (isDev ? "127.0.0.1" : "0.0.0.0");
 
 type StoppableServer = {
   stop: (closeActiveConnections?: boolean) => Promise<void> | void;
@@ -184,7 +184,9 @@ export const startServer = async () => {
   const port = Number(process.env.PORT) || DEFAULT_PORT;
   const isDev =
     process.argv.includes("--dev") || process.env.NODE_ENV === "development";
-  const hostname = resolveServerHostname(isDev);
+  const hostname = resolveServerHostname(
+    isDev || runtime.config.nodeEnv === "development",
+  );
 
   let closeDevWatcher: (() => void) | null = null;
   if (isDev) {

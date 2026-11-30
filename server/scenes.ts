@@ -164,13 +164,38 @@ export const cleanupExpiredTrashScenes = (
     return 0;
   }
   const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-  const result = runtime.db.run(
-    "DELETE FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at < ?",
-    [cutoff],
-  );
-  if (result.changes > 0) {
-    console.info(`[Trash] 自动清理了 ${result.changes} 个过期回收站画板`);
-    runtime.realtime?.publishWorkspaceChanged(Date.now());
+  const transaction = runtime.db.transaction(() => {
+    const entries = runtime.db
+      .query(
+        "SELECT id, revision, deleted_at FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at < ?",
+      )
+      .all(cutoff) as Array<{
+      id: string;
+      revision: number;
+      deleted_at: number;
+    }>;
+    if (!entries.length) {
+      return { entries, deletedCount: 0, now: Date.now() };
+    }
+    const deletedCount = runtime.db.run(
+      "DELETE FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at < ?",
+      [cutoff],
+    ).changes;
+    return { entries, deletedCount, now: Date.now() };
+  });
+  const { entries, deletedCount, now } = transaction.immediate();
+  if (deletedCount > 0) {
+    console.info(`[Trash] 自动清理了 ${deletedCount} 个过期回收站画板`);
+    for (const entry of entries) {
+      runtime.realtime?.publishSceneChanged({
+        type: "scene_changed",
+        sceneId: entry.id,
+        revision: storedSceneRevision(entry.revision),
+        updatedAt: now,
+        changeKind: "deleted",
+      });
+    }
+    runtime.realtime?.publishWorkspaceChanged(now);
   }
-  return result.changes;
+  return deletedCount;
 };

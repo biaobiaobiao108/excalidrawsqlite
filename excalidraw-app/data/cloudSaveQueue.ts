@@ -21,12 +21,14 @@ import {
   isHeldDraftLock,
   loadSessionSnapshotRecovery,
   rememberDraftOwner,
+  releaseDraftLock,
   removeSessionSnapshotRecovery,
   writeSessionSnapshotRecovery,
 } from "./cloudDraftPersistence";
 import {
   cloneCloudSaveSnapshot,
   isCloudSaveSnapshot,
+  mergeRecoveredSnapshotFiles,
   remapCloudSnapshotFiles,
   type CloudDraftSummary,
   type CloudSavePersistence,
@@ -89,6 +91,7 @@ export class CloudSaveQueue {
   >();
   private readonly persistenceErrors = new Map<string, Error>();
   private readonly generations = new Map<string, number>();
+  private readonly draftLockKeys = new Set<string>();
   private isSaving = false;
   private isDisposed = false;
   private activeSceneId: string | null = null;
@@ -336,6 +339,7 @@ export class CloudSaveQueue {
     this.revisions.delete(sceneId);
     this.disposed.add(sceneId);
     if (this.activeSceneId === sceneId) this.activeSnapshot = null;
+    this.releaseDraftLocks(sceneId);
     removeSessionSnapshotRecovery(sceneId);
     if (snapshot) {
       void this.removePersistedSnapshot(sceneId, snapshot);
@@ -500,6 +504,7 @@ export class CloudSaveQueue {
       this.pending.set(this.activeSceneId, this.activeSnapshot);
     }
     this.protectPendingSnapshotsForUnload();
+    this.releaseDraftLocks();
     this.isDisposed = true;
     for (const timer of this.timers.values()) {
       clearTimeout(timer);
@@ -508,6 +513,14 @@ export class CloudSaveQueue {
     // Pending snapshots are already persisted in IndexedDB. Do not start a
     // fire-and-forget network flush from React cleanup; the next editor
     // instance restores and retries them after authentication is available.
+  }
+
+  private releaseDraftLocks(sceneId?: string) {
+    for (const key of [...this.draftLockKeys]) {
+      if (sceneId && getDraftSceneId(key) !== sceneId) continue;
+      this.draftLockKeys.delete(key);
+      releaseDraftLock(key);
+    }
   }
 
   /**
@@ -760,6 +773,7 @@ export class CloudSaveQueue {
         if (!saved && !session) continue;
         if (key !== ownKey && locksAvailable) {
           if (!(await holdDraftLock(key))) continue;
+          this.draftLockKeys.add(key);
           saved = await this.dependencies.persistence.load(key);
         }
         const snapshot =
@@ -775,10 +789,11 @@ export class CloudSaveQueue {
           this.disposed.has(sceneId)
         )
           return;
+        const restoredSnapshot = mergeRecoveredSnapshotFiles(snapshot, saved);
         const restored = cloneCloudSaveSnapshot(
           key !== ownKey && sharedStorageWithoutLocks
-            ? { ...snapshot, draftOwner: CLOUD_SYNC_CLIENT_ID }
-            : snapshot,
+            ? { ...restoredSnapshot, draftOwner: CLOUD_SYNC_CLIENT_ID }
+            : restoredSnapshot,
         );
         this.pending.set(sceneId, restored);
         this.recoveredDrafts.set(sceneId, snapshot);
@@ -965,12 +980,11 @@ export class CloudSaveQueue {
       }
       try {
         if (operation.snapshot) {
-          if (
-            getDraftLocks() &&
-            !(await holdDraftLock(getSnapshotKey(operation.snapshot)))
-          ) {
+          const lockKey = getSnapshotKey(operation.snapshot);
+          if (getDraftLocks() && !(await holdDraftLock(lockKey))) {
             throw new Error("无法取得本地草稿的写入权限");
           }
+          this.draftLockKeys.add(lockKey);
           await this.dependencies.persistence.save(operation.snapshot);
           rememberDraftOwner(operation.snapshot);
           const latestSnapshot = this.pending.get(sceneId);

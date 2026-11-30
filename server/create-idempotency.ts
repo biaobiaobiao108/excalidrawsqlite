@@ -39,7 +39,7 @@ export const canonicalJson = (value: unknown, depth = 0): string => {
     throw new HttpError(
       400,
       "INVALID_IDEMPOTENCY_PAYLOAD",
-      "幂等创建参数嵌套超过 64 层",
+      "幂等请求参数嵌套超过 64 层",
     );
   if (Array.isArray(value))
     return `[${value.map((item) => canonicalJson(item, depth + 1)).join(",")}]`;
@@ -124,7 +124,7 @@ export const findCreateReplay = (
       throw new HttpError(
         409,
         "IDEMPOTENCY_KEY_CONFLICT",
-        "此 idempotencyKey 已用于不同创建参数；请为新操作使用新 key",
+        "此 idempotencyKey 已用于不同请求参数；请为新操作使用新 key",
       );
     return entry.scene_id;
   }
@@ -133,7 +133,7 @@ export const findCreateReplay = (
     throw new HttpError(
       503,
       "IDEMPOTENCY_CAPACITY",
-      "幂等创建记录已满，请等待有效记录过期后重试",
+      "幂等请求记录已满，请等待有效记录过期后重试",
     );
   return null;
 };
@@ -195,7 +195,7 @@ export const lookupMcpCreateReplay = (
       throw new HttpError(
         409,
         "IDEMPOTENCY_KEY_CONFLICT",
-        "此 idempotencyKey 已用于不同创建参数；请为新操作使用新 key",
+        "此 idempotencyKey 已用于不同请求参数；请为新操作使用新 key",
       );
     }
     const row = stmts.summary.get(record.scene_id) as any;
@@ -203,7 +203,7 @@ export const lookupMcpCreateReplay = (
       throw new HttpError(
         409,
         "IDEMPOTENT_BOARD_DELETED",
-        "该幂等创建请求的画板已删除；如需新建请使用新 key",
+        "该幂等请求的画板已删除；如需新建请使用新 key",
       );
     }
     return { ...getSceneSummary(row), idempotentReplay: true as const };

@@ -70,6 +70,7 @@ export const handleSceneThumbnailRoute = async ({
     const thumbnailId = `thumbnail_${sha256Hex(id)}`;
     const thumbnailVersion = parseThumbnailVersion(req);
     const revisionParam = url.searchParams.get("revision");
+    const force = url.searchParams.get("force") === "true";
     const expectedRevision =
       revisionParam === null
         ? sceneRevision
@@ -90,7 +91,7 @@ export const handleSceneThumbnailRoute = async ({
     };
     return await withThumbnailWriteLock(thumbnailId, async () => {
       const current = assertThumbnailRevision();
-      if (revisionParam !== null && thumbnailVersion === undefined) {
+      if (revisionParam !== null && thumbnailVersion === undefined && !force) {
         // Another tab may have repaired the same board while this upload waited.
         if (current.thumbnail_file_id) {
           return jsonResponse(runtime, req, {

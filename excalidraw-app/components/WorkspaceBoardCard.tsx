@@ -72,17 +72,27 @@ const BoardThumbnail = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [repaired, setRepaired] = useState<{
     revision: number;
+    sourceThumbnailId: string | null;
     id: string;
   } | null>(null);
   const [failed, setFailed] = useState(false);
-  const thumbnailId =
-    scene.thumbnail_file_id ||
-    (repaired?.revision === scene.revision ? repaired.id : null);
+  const [repairNonce, setRepairNonce] = useState(0);
+  const repairedId =
+    repaired?.revision === scene.revision &&
+    repaired.sourceThumbnailId === scene.thumbnail_file_id
+      ? repaired.id
+      : null;
+  const thumbnailId = repairedId || scene.thumbnail_file_id;
   const needsRepair =
-    !thumbnailId && (scene.element_count || 0) > 0 && !scene.deleted_at;
+    (!thumbnailId || failed) &&
+    (scene.element_count || 0) > 0 &&
+    !scene.deleted_at;
 
   useEffect(() => {
     setFailed(false);
+  }, [scene.id, scene.revision, scene.thumbnail_file_id]);
+
+  useEffect(() => {
     if (!needsRepair || !containerRef.current) {
       return;
     }
@@ -104,10 +114,16 @@ const BoardThumbnail = ({
             scene.id,
             scene.revision,
             () => cancelled,
+            failed,
           );
           if (!cancelled) {
             if (id) {
-              setRepaired({ revision: scene.revision, id });
+              setFailed(false);
+              setRepaired({
+                revision: scene.revision,
+                sourceThumbnailId: scene.thumbnail_file_id,
+                id,
+              });
             } else {
               setFailed(true);
             }
@@ -131,6 +147,8 @@ const BoardThumbnail = ({
     scene.thumbnail_file_id,
     scene.thumbnailVersion,
     needsRepair,
+    failed,
+    repairNonce,
   ]);
 
   if (!thumbnailId || failed) {
@@ -156,7 +174,10 @@ const BoardThumbnail = ({
         height={400}
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "low"}
-        onError={() => setFailed(true)}
+        onError={() => {
+          setFailed(true);
+          setRepairNonce((value) => value + 1);
+        }}
       />
     </div>
   );

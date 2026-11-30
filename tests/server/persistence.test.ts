@@ -655,6 +655,23 @@ describe("cloud persistence server", () => {
       createServerConfig({ NODE_ENV: "production", ALLOW_ANONYMOUS: "true" })
         .allowAnonymous,
     ).toBe(true);
+    expect(() =>
+      createServerConfig({ NODE_ENV: "development", HOST: "0.0.0.0" }),
+    ).toThrow("非回环 HOST");
+    expect(
+      createServerConfig({
+        NODE_ENV: "development",
+        HOST: "0.0.0.0",
+        ALLOW_ANONYMOUS: "true",
+      }).allowAnonymous,
+    ).toBe(true);
+    expect(() =>
+      createServerConfig({
+        NODE_ENV: "development",
+        HOST: "0.0.0.0",
+        AUTH_PASSWORD: "local-password",
+      }),
+    ).not.toThrow();
   });
 
   it("keeps the rate limit bucket bounded without resetting live counters", () => {
@@ -681,8 +698,8 @@ describe("cloud persistence server", () => {
     expect(bucket.has("key-other")).toBe(false);
   });
 
-  it("binds development servers to all interfaces and preserves explicit host overrides", () => {
-    expect(resolveServerHostname(true, "")).toBe("0.0.0.0");
+  it("binds development servers to loopback by default and preserves explicit host overrides", () => {
+    expect(resolveServerHostname(true, "")).toBe("127.0.0.1");
     expect(resolveServerHostname(false, "")).toBe("0.0.0.0");
     expect(resolveServerHostname(true, "192.0.2.10")).toBe("192.0.2.10");
   });
@@ -3593,8 +3610,14 @@ describe("cloud persistence server", () => {
     ]);
 
     let workspaceChanged = false;
+    const sceneEvents: Array<{ sceneId: string; changeKind: string }> = [];
     runtime.realtime = {
-      publishSceneChanged: () => {},
+      publishSceneChanged: (event) => {
+        sceneEvents.push({
+          sceneId: event.sceneId,
+          changeKind: event.changeKind,
+        });
+      },
       publishWorkspaceChanged: () => {
         workspaceChanged = true;
       },
@@ -3603,6 +3626,10 @@ describe("cloud persistence server", () => {
     const cleanedCount = cleanupExpiredTrashScenes(runtime);
     expect(cleanedCount).toBe(1);
     expect(workspaceChanged).toBe(true);
+    expect(sceneEvents).toContainEqual({
+      sceneId: id,
+      changeKind: "deleted",
+    });
     expect(
       runtime.db.query("SELECT id FROM scenes WHERE id = ?").get(id),
     ).toBeNull();

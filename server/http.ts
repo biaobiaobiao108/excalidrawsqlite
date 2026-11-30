@@ -196,65 +196,6 @@ export const isSecureRequest = (runtime: ServerRuntime, req: Request) => {
   );
 };
 
-const readBodyBytes = async (req: Request, maxBytes: number) => {
-  const contentLengthHeader = req.headers.get("content-length");
-  const contentLength =
-    contentLengthHeader === null ? Number.NaN : Number(contentLengthHeader);
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    throw new HttpError(413, "BODY_TOO_LARGE", "请求内容超过大小限制");
-  }
-
-  const expectedLength =
-    Number.isSafeInteger(contentLength) && contentLength >= 0
-      ? contentLength
-      : null;
-  if (!req.body) {
-    return new Uint8Array();
-  }
-
-  const preallocated =
-    expectedLength !== null ? new Uint8Array(expectedLength) : null;
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const result = await reader.read();
-      if (result.done) {
-        break;
-      }
-      total += result.value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new HttpError(413, "BODY_TOO_LARGE", "请求内容超过大小限制");
-      }
-
-      if (preallocated && total <= preallocated.byteLength) {
-        preallocated.set(result.value, total - result.value.byteLength);
-      } else {
-        if (preallocated && !chunks.length) {
-          chunks.push(preallocated.slice(0, total - result.value.byteLength));
-        }
-        chunks.push(result.value);
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  if (preallocated && !chunks.length) {
-    return preallocated.subarray(0, total);
-  }
-
-  const body = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
-};
-
 const readBodyText = async (req: Request, maxBytes: number) => {
   const contentLengthHeader = req.headers.get("content-length");
   const contentLength =
@@ -290,21 +231,6 @@ const readBodyText = async (req: Request, maxBytes: number) => {
     reader.releaseLock();
   }
   return parts.join("");
-};
-
-export const readBody = async (
-  req: Request,
-  maxBytes: number,
-  bodyMemoryBudget?: BodyMemoryBudgetLike,
-) => {
-  const reservedBytes = bodyMemoryBudget
-    ? await bodyMemoryBudget.acquire(maxBytes, req.signal)
-    : 0;
-  try {
-    return await readBodyBytes(req, maxBytes);
-  } finally {
-    bodyMemoryBudget?.release(reservedBytes);
-  }
 };
 
 export const readJson = async (

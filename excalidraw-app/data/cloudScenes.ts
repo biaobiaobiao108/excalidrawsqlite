@@ -281,6 +281,7 @@ export async function saveCloudSceneThumbnail(
   blob: Blob | null,
   thumbnailVersion?: number,
   expectedRevision?: number,
+  force = false,
 ): Promise<{
   success: boolean;
   id: string;
@@ -291,7 +292,15 @@ export async function saveCloudSceneThumbnail(
   if (Number.isFinite(thumbnailVersion)) {
     headers["X-Thumbnail-Version"] = String(thumbnailVersion);
   }
-  const url = `/api/scenes/${encodeURIComponent(id)}/thumbnail${expectedRevision === undefined ? "" : `?revision=${expectedRevision}`}`;
+  const params = new URLSearchParams();
+  if (expectedRevision !== undefined) {
+    params.set("revision", String(expectedRevision));
+  }
+  if (force) {
+    params.set("force", "true");
+  }
+  const query = params.toString();
+  const url = `/api/scenes/${encodeURIComponent(id)}/thumbnail${query ? `?${query}` : ""}`;
 
   if (blob === null) {
     const res = await fetchWithTimeout(

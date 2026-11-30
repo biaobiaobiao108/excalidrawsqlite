@@ -31,8 +31,14 @@ export const getDraftLockName = (key: string) => `excalidraw-draft:${key}`;
 
 export const getDraftLocks = () => globalThis.navigator?.locks;
 export const canDiscardOtherCloudDrafts = () => Boolean(getDraftLocks());
-const heldDraftLocks = new Map<string, Promise<boolean>>();
-export const getHeldDraftLock = (name: string) => heldDraftLocks.get(name);
+type HeldDraftLock = {
+  promise: Promise<boolean>;
+  release: () => void;
+};
+
+const heldDraftLocks = new Map<string, HeldDraftLock>();
+export const getHeldDraftLock = (name: string) =>
+  heldDraftLocks.get(name)?.promise;
 export const isHeldDraftLock = (name: string) => heldDraftLocks.has(name);
 
 export const holdDraftLock = (key: string) => {
@@ -40,23 +46,35 @@ export const holdDraftLock = (key: string) => {
   if (!locks) return Promise.resolve(false);
   const name = getDraftLockName(key);
   const held = heldDraftLocks.get(name);
-  if (held) return held;
+  if (held) return held.promise;
+  let release!: () => void;
+  const releasePromise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   const acquired = new Promise<boolean>((resolve, reject) => {
     void locks
       .request(name, { ifAvailable: true }, (lock) => {
         resolve(Boolean(lock));
-        // Keep ownership across editor mounts. The browser releases it when
-        // this document closes or crashes, including suspended background tabs.
-        if (lock) return new Promise<void>(() => {});
+        // Keep ownership across editor mounts until the queue releases the
+        // board or the document closes.
+        if (lock) return releasePromise;
       })
       .catch(reject);
   });
-  heldDraftLocks.set(name, acquired);
+  heldDraftLocks.set(name, { promise: acquired, release });
   const forget = () => heldDraftLocks.delete(name);
   void acquired.then((locked) => {
     if (!locked) forget();
   }, forget);
   return acquired;
+};
+
+export const releaseDraftLock = (key: string) => {
+  const name = getDraftLockName(key);
+  const held = heldDraftLocks.get(name);
+  if (!held) return;
+  heldDraftLocks.delete(name);
+  held.release();
 };
 
 const memoryPendingSnapshots = new Map<string, CloudSaveSnapshot>();
@@ -197,7 +215,11 @@ export const writeSessionSnapshotRecovery = (snapshot: CloudSaveSnapshot) => {
     if (serialized.length > MAX_SESSION_RECOVERY_SNAPSHOT_CHARS) {
       // Images are persisted separately in IndexedDB/cloud storage; strip
       // embedded file payloads first so structure and text edits survive reload.
-      const compactSnapshot: CloudSaveSnapshot = { ...snapshot, files: {} };
+      const compactSnapshot: CloudSaveSnapshot = {
+        ...snapshot,
+        files: {},
+        filesStripped: true,
+      };
       serialized = JSON.stringify(compactSnapshot);
       if (serialized.length > MAX_SESSION_RECOVERY_SNAPSHOT_CHARS) {
         storage.removeItem(key);

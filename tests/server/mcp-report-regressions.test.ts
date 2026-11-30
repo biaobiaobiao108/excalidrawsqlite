@@ -126,6 +126,58 @@ test("MCP initialization works for Python, curl and ordinary client user agents;
   }
 });
 
+test("MCP accepts a bearer token without a path token", async () => {
+  const context = fixture();
+  try {
+    const initialize = await context.mcp.fetch(
+      new Request("http://test.local/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: "Bearer report-test",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "bearer-auth", version: "1.0.0" },
+          },
+        }),
+      }),
+    );
+    expect(initialize.status).toBe(200);
+    expect(await initialize.text()).toContain("protocolVersion");
+
+    const unauthorized = await context.mcp.fetch(
+      new Request("http://test.local/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: "Bearer wrong-token",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "bearer-auth", version: "1.0.0" },
+          },
+        }),
+      }),
+    );
+    expect(unauthorized.status).toBe(401);
+  } finally {
+    await context.close();
+  }
+});
+
 test("MCP input reports unsupported images, refuses copying them and preserves them during supported updates", async () => {
   const context = fixture();
   const client = new Client(

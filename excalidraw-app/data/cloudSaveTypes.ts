@@ -19,6 +19,8 @@ export interface CloudSaveSnapshot {
   persistenceId?: string;
   draftOwner?: string;
   draftUpdatedAt?: number;
+  /** SessionStorage recovery dropped embedded file payloads to stay bounded. */
+  filesStripped?: boolean;
 }
 
 export type CloudSaveStatus =
@@ -237,3 +239,42 @@ export const cloneCloudSaveSnapshot = (
     ]),
   ),
 });
+
+export const mergeRecoveredSnapshotFiles = (
+  snapshot: CloudSaveSnapshot,
+  fallback?: CloudSaveSnapshot,
+) => {
+  if (
+    !fallback ||
+    (!snapshot.filesStripped && Object.keys(snapshot.files).length > 0)
+  ) {
+    return snapshot;
+  }
+  const referencedFileIds = new Set(
+    snapshot.elements
+      .map(
+        (element) =>
+          element as {
+            type?: string;
+            fileId?: string;
+            isDeleted?: boolean;
+          },
+      )
+      .filter(
+        (element) =>
+          element.type === "image" &&
+          element.isDeleted !== true &&
+          typeof element.fileId === "string",
+      )
+      .map((element) => element.fileId as FileId),
+  );
+  return {
+    ...snapshot,
+    files: Object.fromEntries(
+      Object.entries(fallback.files).filter(([fileId]) =>
+        referencedFileIds.has(fileId as FileId),
+      ),
+    ),
+    filesStripped: undefined,
+  };
+};

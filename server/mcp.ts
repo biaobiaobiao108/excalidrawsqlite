@@ -65,6 +65,7 @@ import {
   boardMetadataSchema,
   createIntent,
   expectedRevisionSchema,
+  getBearerToken,
   getMcpServerInstructions,
   getPathToken,
   idempotencyKeySchema,
@@ -769,19 +770,41 @@ export const createMcpRequestHandler = (
                 );
                 assertRevision(board, args.expectedRevision);
                 const merged = [...board.elements, ...positioned];
+                const folder = getSceneFolderFields(args, runtime);
+                const intent = createIntent(toolName, args);
                 const saved = await api<{
                   id: string;
                   revision: number;
                   updated_at: number;
+                  idempotentReplay?: boolean;
                 }>(`/api/scenes/${encodeURIComponent(args.boardId)}`, "PUT", {
-                  name: board.name,
+                  ...(args.name === undefined ? {} : { name: args.name }),
                   elements: merged,
                   appState: board.appState,
                   baseRevision: board.revision,
+                  ...folder,
+                  ...(args.tags === undefined ? {} : { tags: args.tags }),
+                  ...(args.favorite === undefined
+                    ? {}
+                    : { favorite: args.favorite }),
+                  ...(args.idempotencyKey
+                    ? {
+                        idempotencyKey: args.idempotencyKey,
+                        idempotencyPayload: intent,
+                      }
+                    : {}),
                 });
+                if (saved.idempotentReplay) {
+                  return replayReceipt({
+                    boardId: saved.id,
+                    name: args.name ?? board.name,
+                    revision: saved.revision,
+                    elementCount: board.elements.length,
+                  });
+                }
                 return result({
                   boardId: saved.id,
-                  name: board.name,
+                  name: args.name ?? board.name,
                   revision: saved.revision,
                   elementCount: merged.length,
                   ...extraResult,
@@ -880,11 +903,9 @@ export const createMcpRequestHandler = (
                 },
               },
               safeTool(async (args) => {
-                if (!args.boardId) {
-                  const intent = createIntent("create_from_mermaid", args);
-                  const replay = creationReplay(args.idempotencyKey, intent);
-                  if (replay) return replayReceipt(replay);
-                }
+                const intent = createIntent("create_from_mermaid", args);
+                const replay = creationReplay(args.idempotencyKey, intent);
+                if (replay) return replayReceipt(replay);
                 const { elements, convertedAsImage, fileCount } =
                   await measureMcpPhase("transformMs", () =>
                     buildMermaidScene(args.mermaid, uploadInternalFile),
@@ -954,11 +975,9 @@ export const createMcpRequestHandler = (
                 },
               },
               safeTool(async (args) => {
-                if (!args.boardId) {
-                  const intent = createIntent("create_from_markdown", args);
-                  const replay = creationReplay(args.idempotencyKey, intent);
-                  if (replay) return replayReceipt(replay);
-                }
+                const intent = createIntent("create_from_markdown", args);
+                const replay = creationReplay(args.idempotencyKey, intent);
+                if (replay) return replayReceipt(replay);
                 const { elements, nodeCount } = measureMcpPhase(
                   "transformMs",
                   () =>
@@ -1144,7 +1163,7 @@ export const createMcpRequestHandler = (
         const headers = new Headers({
           "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers":
-            "Accept, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id",
+            "Authorization, Accept, Content-Type, Last-Event-Id, Mcp-Method, Mcp-Name, Mcp-Protocol-Version, Mcp-Session-Id",
           "Access-Control-Max-Age": "600",
         });
         const origin = req.headers.get("origin");
@@ -1172,7 +1191,7 @@ export const createMcpRequestHandler = (
         );
       }
 
-      const providedToken = getPathToken(req);
+      const providedToken = getBearerToken(req) || getPathToken(req);
       const providedHash = new Uint8Array(
         new Bun.CryptoHasher("sha256").update(providedToken).digest(),
       );

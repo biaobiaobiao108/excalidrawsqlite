@@ -309,4 +309,63 @@ describe("MCP create_from_mermaid and create_from_markdown", () => {
       );
     });
   });
+
+  it("replays appended diagrams and applies append metadata", async () => {
+    await withClient(async (invoke, apiHandler) => {
+      const created = await invoke<{ boardId: string }>(
+        "create_from_markdown",
+        {
+          name: "追加元数据测试",
+          markdown: "# 根节点\n- 初始内容",
+        },
+      );
+      const args = {
+        boardId: created.data.boardId,
+        markdown: "# 追加节点\n- 新内容",
+        x: 600,
+        idempotencyKey: "append-metadata-1",
+        tags: ["追加", "幂等"],
+        favorite: true,
+      };
+      const first = await invoke<{
+        boardId: string;
+        revision: number;
+        addedCount: number;
+        elementCount: number;
+      }>("create_from_markdown", args);
+      expect(first.data.addedCount).toBeGreaterThan(0);
+
+      const afterFirst = await invoke<Board>("get_board", {
+        boardId: created.data.boardId,
+        view: "elements",
+      });
+      expect(afterFirst.data.revision).toBe(first.data.revision);
+      expect(afterFirst.data.elements).toHaveLength(first.data.elementCount);
+      const sceneResponse = await apiHandler(
+        new Request(`http://test.local/api/scenes/${created.data.boardId}`),
+      );
+      expect(sceneResponse.status).toBe(200);
+      const scene = (await sceneResponse.json()) as {
+        tags: string[];
+        favorite: boolean;
+      };
+      expect(scene.tags).toEqual(["追加", "幂等"]);
+      expect(scene.favorite).toBe(true);
+
+      const replay = await invoke<{
+        boardId: string;
+        addedCount: number;
+        idempotentReplay: boolean;
+      }>("create_from_markdown", args);
+      expect(replay.data.boardId).toBe(created.data.boardId);
+      expect(replay.data.idempotentReplay).toBe(true);
+      expect(replay.data.addedCount).toBe(0);
+
+      const afterReplay = await invoke<Board>("get_board", {
+        boardId: created.data.boardId,
+        view: "elements",
+      });
+      expect(afterReplay.data.elements).toHaveLength(first.data.elementCount);
+    });
+  });
 });
