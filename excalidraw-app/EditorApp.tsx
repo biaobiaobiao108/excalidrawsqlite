@@ -6,7 +6,7 @@ import {
 } from "@excalidraw/excalidraw";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorDialog } from "@excalidraw/excalidraw/components/ErrorDialog";
-import { debounce, resolvablePromise, isDevEnv } from "@excalidraw/common";
+import { resolvablePromise, isDevEnv } from "@excalidraw/common";
 import {
   lazy,
   Suspense,
@@ -55,7 +55,6 @@ import {
   fetchCloudFiles,
   createCloudScene,
   markCloudSceneOpened,
-  saveCloudSceneThumbnail,
 } from "./data/cloudStorage";
 
 import type { CloudSceneData } from "./data/cloudStorage";
@@ -77,12 +76,6 @@ import DebugCanvas, {
   isVisualDebuggerEnabled,
   loadSavedDebugState,
 } from "./components/DebugCanvas";
-import { createSceneThumbnail } from "./data/sceneThumbnail";
-import {
-  LatestThumbnailSaveQueue,
-  type ThumbnailSnapshot,
-} from "./data/thumbnailSaveQueue";
-
 import { EditorTopRightUI } from "./components/EditorTopRightUI";
 import { EditorCommandPalette } from "./components/EditorCommandPalette";
 import { AppSidebar } from "./components/AppSidebar";
@@ -110,6 +103,7 @@ import type { CloudSaveSnapshot } from "./data/cloudSync";
 import { createCloudSceneRefreshGuard } from "./data/cloudSceneRefresh";
 import { loadEditorFontStyles } from "./data/editorFontStyles";
 import { useEditorSession } from "./editor/use-editor-session";
+import { useEditorThumbnailSave } from "./editor/useEditorThumbnailSave";
 
 const EMPTY_DRAFTS: CloudDraftSummary[] = [];
 
@@ -254,11 +248,8 @@ const ExcalidrawWrapper = (props: {
   const cloudSceneViewportTimerRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-  const thumbnailVersionRef = useRef(0);
-  const thumbnailSaveQueue = useMemo(
-    () => new LatestThumbnailSaveQueue<ThumbnailSnapshot>(),
-    [],
-  );
+  const { saveThumbnailDebounced, thumbnailSaveQueue, enqueueSavedThumbnail } =
+    useEditorThumbnailSave();
   const authWaitersRef = useRef<Array<(authenticated: boolean) => void>>([]);
   const initialSceneDataRef = useRef<ResolutionType<
     typeof initializeScene
@@ -327,39 +318,11 @@ const ExcalidrawWrapper = (props: {
     [editorSession, setCloudSaveStatus],
   );
 
-  const saveThumbnailDebounced = useMemo(
-    () =>
-      debounce(
-        (snapshot: ThumbnailSnapshot) =>
-          thumbnailSaveQueue.schedule(
-            snapshot,
-            createSceneThumbnail,
-            (sceneId, blob) =>
-              saveCloudSceneThumbnail(
-                sceneId,
-                blob,
-                snapshot.thumbnailVersion,
-                snapshot.revision,
-              ),
-            (error) => console.warn("画板缩略图保存失败", error),
-          ),
-        1500,
-      ),
-    [thumbnailSaveQueue],
-  );
-
   const cloudSaveQueue = useMemo(
     () =>
       new CloudSaveQueue({
         onDrained: (sceneId) => onCloudSaveDrainedRef.current?.(sceneId),
-        onSnapshotSaved: (snapshot, revision) => {
-          const thumbnailVersion = Math.max(
-            Date.now(),
-            thumbnailVersionRef.current + 1,
-          );
-          thumbnailVersionRef.current = thumbnailVersion;
-          saveThumbnailDebounced({ ...snapshot, revision, thumbnailVersion });
-        },
+        onSnapshotSaved: enqueueSavedThumbnail,
         onAuthRequired: (sceneId) => {
           authSceneIdsRef.current.add(sceneId);
           setIsAuthOpen(true);
@@ -385,7 +348,7 @@ const ExcalidrawWrapper = (props: {
       }),
     [
       editorSession,
-      saveThumbnailDebounced,
+      enqueueSavedThumbnail,
       setCloudSaveStatus,
       showSavedStatus,
     ],
@@ -453,10 +416,8 @@ const ExcalidrawWrapper = (props: {
         clearTimeout(cloudSceneViewportTimerRef.current);
         cloudSceneViewportTimerRef.current = null;
       }
-      saveThumbnailDebounced.cancel();
-      thumbnailSaveQueue.cancel();
     },
-    [saveThumbnailDebounced, thumbnailSaveQueue],
+    [],
   );
 
   useEffect(() => {
@@ -1469,6 +1430,7 @@ const ExcalidrawWrapper = (props: {
   const localStorageQuotaExceeded = useAtomValue(localStorageQuotaExceededAtom);
 
   const navigateHomeAfterSave = useCallback(async () => {
+    editorSession.beginClose();
     const sceneId = editorSession.getSceneId();
     if (sceneId) {
       const saved = await saveCurrentCloudScene();
@@ -1480,10 +1442,12 @@ const ExcalidrawWrapper = (props: {
             : "云端保存未完成。最新更改已暂存在本机，联网后会继续重试；仍要返回主页吗？",
         );
         if (!shouldLeave) {
+          editorSession.cancelClose();
           return;
         }
       }
     }
+    editorSession.finishClose();
     if (onNavigateHome) {
       onNavigateHome();
       return;

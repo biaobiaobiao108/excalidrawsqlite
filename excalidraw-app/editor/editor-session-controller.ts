@@ -58,6 +58,18 @@ export class EditorSessionController {
     this.send({ type: "LOAD_CANCELLED", generation });
   }
 
+  beginClose() {
+    this.send({ type: "CLOSE_STARTED" });
+  }
+
+  cancelClose() {
+    this.send({ type: "CLOSE_CANCELLED" });
+  }
+
+  finishClose() {
+    this.send({ type: "CLOSE_FINISHED" });
+  }
+
   finishLoad(sceneId: string, generation: number) {
     if (!this.isCurrentLoad(sceneId, generation)) {
       return null;

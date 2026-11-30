@@ -112,6 +112,64 @@ describe("editor session machine", () => {
     actor.send({ type: "CLEAR_BOOTSTRAP_ERROR" });
     expect(actor.getSnapshot().context.bootstrapError).toBeNull();
   });
+
+  it("exposes loading, closing and recovering as explicit lifecycle states", () => {
+    const actor = createActor(editorSessionMachine).start();
+
+    actor.send({ type: "LOAD_START", sceneId: "a", generation: 1 });
+    expect(actor.getSnapshot().value).toBe("loading");
+    actor.send({ type: "LOAD_READY", sceneId: "a", generation: 1 });
+    expect(actor.getSnapshot().value).toBe("active");
+
+    actor.send({ type: "CLOSE_STARTED" });
+    expect(actor.getSnapshot().value).toBe("closing");
+    actor.send({ type: "CLOSE_CANCELLED" });
+    expect(actor.getSnapshot().value).toBe("active");
+
+    actor.send({ type: "RECOVERY_STARTED" });
+    expect(actor.getSnapshot().value).toBe("recovering");
+    actor.send({ type: "RECOVERY_FINISHED" });
+    expect(actor.getSnapshot().value).toBe("active");
+
+    actor.send({ type: "CLOSE_STARTED" });
+    actor.send({ type: "CLOSE_FINISHED" });
+    expect(actor.getSnapshot().value).toBe("idle");
+  });
+
+  it("returns to idle when a pending load is deleted without an active scene", () => {
+    const actor = createActor(editorSessionMachine).start();
+    actor.send({ type: "LOAD_START", sceneId: "a", generation: 1 });
+    actor.send({ type: "SCENE_DELETED", sceneId: "a" });
+
+    expect(actor.getSnapshot().value).toBe("idle");
+    expect(actor.getSnapshot().context.pendingSceneId).toBeNull();
+  });
+
+  it("ignores a stale load cancellation and keeps the newer request loading", () => {
+    const actor = createActor(editorSessionMachine).start();
+    actor.send({ type: "LOAD_START", sceneId: "a", generation: 1 });
+    actor.send({ type: "LOAD_START", sceneId: "b", generation: 2 });
+    actor.send({ type: "LOAD_CANCELLED", generation: 1 });
+
+    expect(actor.getSnapshot().value).toBe("loading");
+    expect(actor.getSnapshot().context.pendingSceneId).toBe("b");
+  });
+
+  it("clears recovery state even when recovery opens another scene", () => {
+    const actor = createActor(editorSessionMachine).start();
+    actor.send({ type: "LOAD_START", sceneId: "a", generation: 1 });
+    actor.send({ type: "LOAD_READY", sceneId: "a", generation: 1 });
+    actor.send({ type: "RECOVERY_STARTED" });
+    actor.send({ type: "LOAD_START", sceneId: "b", generation: 2 });
+    actor.send({ type: "RECOVERY_FINISHED" });
+
+    expect(actor.getSnapshot().value).toBe("loading");
+    expect(actor.getSnapshot().context.recovering).toBe(false);
+
+    actor.send({ type: "LOAD_READY", sceneId: "b", generation: 2 });
+    expect(actor.getSnapshot().value).toBe("active");
+    expect(actor.getSnapshot().context.sceneId).toBe("b");
+  });
 });
 
 describe("editor session controller", () => {

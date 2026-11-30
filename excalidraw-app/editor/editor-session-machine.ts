@@ -35,6 +35,9 @@ export type EditorSessionEvent =
       generation: number;
     }
   | { type: "LOAD_CANCELLED"; generation: number }
+  | { type: "CLOSE_STARTED" }
+  | { type: "CLOSE_CANCELLED" }
+  | { type: "CLOSE_FINISHED" }
   | { type: "SCENE_DELETED"; sceneId: string }
   | { type: "SAVE_STATUS"; status: CloudSaveStatus }
   | { type: "CONFLICT"; sceneId: string; snapshot: CloudSaveSnapshot }
@@ -116,6 +119,33 @@ const isPendingSceneDeleted = ({
 }) =>
   event.type === "SCENE_DELETED" && context.pendingSceneId === event.sceneId;
 
+const hasActiveScene = ({ context }: { context: EditorSessionContext }) =>
+  context.sceneId !== null;
+
+const isPendingSceneDeletedWithActiveScene = ({
+  context,
+  event,
+}: {
+  context: EditorSessionContext;
+  event: EditorSessionEvent;
+}) => isPendingSceneDeleted({ context, event }) && context.sceneId !== null;
+
+const isCurrentLoadGenerationWithActiveScene = ({
+  context,
+  event,
+}: {
+  context: EditorSessionContext;
+  event: EditorSessionEvent;
+}) => isCurrentLoadGeneration({ context, event }) && context.sceneId !== null;
+
+const isCurrentLoadGenerationWithoutActiveScene = ({
+  context,
+  event,
+}: {
+  context: EditorSessionContext;
+  event: EditorSessionEvent;
+}) => isCurrentLoadGeneration({ context, event }) && context.sceneId === null;
+
 export const editorSessionMachine = setup({
   types: {
     context: {} as EditorSessionContext,
@@ -126,6 +156,10 @@ export const editorSessionMachine = setup({
     isCurrentLoadGeneration,
     isActiveSceneDeleted,
     isPendingSceneDeleted,
+    isPendingSceneDeletedWithActiveScene,
+    isCurrentLoadGenerationWithActiveScene,
+    isCurrentLoadGenerationWithoutActiveScene,
+    hasActiveScene,
   },
   actions: {
     startBootstrap: assign({
@@ -227,6 +261,10 @@ export const editorSessionMachine = setup({
       resolvingConflict: false,
       pendingSceneId: null,
     }),
+    startClosing: assign({
+      pendingSceneId: null,
+      loadGeneration: ({ context }) => context.loadGeneration + 1,
+    }),
   },
 }).createMachine({
   id: "editorSession",
@@ -234,11 +272,6 @@ export const editorSessionMachine = setup({
   context: initialEditorSessionContext,
   on: {
     BOOTSTRAP_STARTED: { actions: "startBootstrap" },
-    LOAD_START: { actions: "startLoad" },
-    LOAD_CANCELLED: {
-      guard: "isCurrentLoadGeneration",
-      actions: "clearPendingLoad",
-    },
     SCENE_DELETED: [
       {
         guard: "isActiveSceneDeleted",
@@ -246,7 +279,13 @@ export const editorSessionMachine = setup({
         actions: "markDeleted",
       },
       {
+        guard: "isPendingSceneDeletedWithActiveScene",
+        target: ".active",
+        actions: "invalidatePendingScene",
+      },
+      {
         guard: "isPendingSceneDeleted",
+        target: ".idle",
         actions: "invalidatePendingScene",
       },
     ],
@@ -267,20 +306,61 @@ export const editorSessionMachine = setup({
   states: {
     idle: {
       on: {
-        LOAD_READY: {
-          guard: "isCurrentLoad",
-          target: "active",
-          actions: "applyLoad",
-        },
+        LOAD_START: { target: "loading", actions: "startLoad" },
+        CLOSE_STARTED: { target: "closing", actions: "startClosing" },
+        RECOVERY_STARTED: { target: "recovering", actions: "startRecovery" },
       },
     },
     active: {
       on: {
+        LOAD_START: { target: "loading", actions: "startLoad" },
+        CLOSE_STARTED: { target: "closing", actions: "startClosing" },
+        RECOVERY_STARTED: { target: "recovering", actions: "startRecovery" },
+      },
+    },
+    loading: {
+      on: {
+        LOAD_START: { target: "loading", actions: "startLoad" },
         LOAD_READY: {
           guard: "isCurrentLoad",
           target: "active",
           actions: "applyLoad",
         },
+        LOAD_CANCELLED: [
+          {
+            guard: "isCurrentLoadGenerationWithActiveScene",
+            target: "active",
+            actions: "clearPendingLoad",
+          },
+          {
+            guard: "isCurrentLoadGenerationWithoutActiveScene",
+            target: "idle",
+            actions: "clearPendingLoad",
+          },
+        ],
+        CLOSE_STARTED: { target: "closing", actions: "startClosing" },
+      },
+    },
+    closing: {
+      on: {
+        CLOSE_CANCELLED: [
+          { guard: "hasActiveScene", target: "active" },
+          { target: "idle" },
+        ],
+        CLOSE_FINISHED: { target: "idle" },
+      },
+    },
+    recovering: {
+      on: {
+        LOAD_START: { target: "loading", actions: "startLoad" },
+        RECOVERY_FINISHED: [
+          {
+            guard: "hasActiveScene",
+            target: "active",
+            actions: "finishRecovery",
+          },
+          { target: "idle", actions: "finishRecovery" },
+        ],
       },
     },
     disposed: { type: "final" },
