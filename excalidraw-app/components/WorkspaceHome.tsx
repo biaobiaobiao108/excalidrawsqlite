@@ -273,7 +273,7 @@ export const WorkspaceHome = ({
       const result = await scenePage.query.fetchNextPage();
       if (result.isError) {
         handleLoadMoreError(result.error);
-      } else {
+      } else if (result.isSuccess) {
         setRealtimeAuthorized(true);
       }
     } catch (requestError) {

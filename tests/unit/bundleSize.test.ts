@@ -83,4 +83,34 @@ describe("initial asset dependency closure", () => {
     expect(closure?.unresolved).toEqual(["missing.js"]);
     expect(checkBundleSize(directory)).toBe(false);
   });
+
+  it("follows minified imports without whitespace around from", () => {
+    const directory = createBuild(
+      {
+        "entry.js":
+          'import{a}from"./minified.js";export*from"./star.js";import"./side.js";import("./lazy.js");',
+        "entry.css": '@import"./minified-base.css";',
+        "minified.js": "export const a=1;",
+        "star.js": "export const star=1;",
+        "side.js": "export const side=1;",
+        "minified-base.css": "body{margin:0}",
+        "lazy.js": "export const lazy=1;",
+      },
+      '<link rel="stylesheet" href="/entry.css"><script type="module" src="/entry.js"></script>',
+    );
+
+    const closure = getInitialAssetClosure(directory);
+    expect(closure?.unresolved).toEqual([]);
+    expect([...closure!.paths].sort()).toEqual(
+      [
+        "entry.css",
+        "entry.js",
+        "minified-base.css",
+        "minified.js",
+        "side.js",
+        "star.js",
+      ].sort(),
+    );
+    expect(closure?.paths.has("lazy.js")).toBe(false);
+  });
 });

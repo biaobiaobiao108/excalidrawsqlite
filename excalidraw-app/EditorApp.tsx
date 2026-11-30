@@ -248,7 +248,7 @@ const ExcalidrawWrapper = (props: {
   const cloudSceneViewportTimerRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-  const { saveThumbnailDebounced, thumbnailSaveQueue, enqueueSavedThumbnail } =
+  const { enqueueSavedThumbnail, flushThumbnailInBackground } =
     useEditorThumbnailSave();
   const authWaitersRef = useRef<Array<(authenticated: boolean) => void>>([]);
   const initialSceneDataRef = useRef<ResolutionType<
@@ -892,10 +892,9 @@ const ExcalidrawWrapper = (props: {
           cloudPersistenceSignatureRef.current = signature;
           cloudPersistenceDirtyRef.current = false;
         }
-        // Saving the body schedules its preview with the committed revision.
-        // Flush that debounce afterwards so navigation retains the latest preview.
-        await saveThumbnailDebounced.flush();
-        await thumbnailSaveQueue.flush();
+        // The scene body is committed, so preview rendering and upload can
+        // finish after navigation without holding the editor open.
+        flushThumbnailInBackground();
         return true;
       }
       return false;
@@ -909,11 +908,10 @@ const ExcalidrawWrapper = (props: {
     createCurrentCloudSnapshot,
     editorSession,
     excalidrawAPI,
-    saveThumbnailDebounced,
+    flushThumbnailInBackground,
     setCloudSaveStatus,
     setErrorMessage,
     showSavedStatus,
-    thumbnailSaveQueue,
   ]);
 
   const bootstrapCloud = useCallback(() => {

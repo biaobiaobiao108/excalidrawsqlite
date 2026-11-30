@@ -84,10 +84,11 @@ const collectModuleSpecifiers = (contents: string, kind: AssetKind) => {
   const patterns =
     kind === "js"
       ? [
-          /\b(?:import|export)\s*(?:[^"'()]*?\sfrom\s*)["']([^"']+)["']/g,
+          // Minified output omits whitespace around `from`, so do not require it.
+          /\b(?:import|export)\s*(?:[^"'()]*?\bfrom\s*)["']([^"']+)["']/g,
           /\bimport\s*["']([^"']+)["']/g,
         ]
-      : [/@import\s+(?:url\(\s*)?["']([^"']+)["']/g];
+      : [/@import\s*(?:url\(\s*)?["']([^"']+)["']/g];
   const specifiers: string[] = [];
   for (const pattern of patterns) {
     for (const match of contents.matchAll(pattern)) {

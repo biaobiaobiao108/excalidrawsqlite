@@ -11,6 +11,7 @@ import type { CloudSaveSnapshot } from "../data/cloudSaveTypes";
 
 export const useEditorThumbnailSave = () => {
   const thumbnailVersionRef = useRef(0);
+  const keepAliveOnUnmountRef = useRef(false);
   const thumbnailSaveQueue = useMemo(
     () => new LatestThumbnailSaveQueue<ThumbnailSnapshot>(),
     [],
@@ -48,8 +49,20 @@ export const useEditorThumbnailSave = () => {
     [saveThumbnailDebounced],
   );
 
+  const flushThumbnailInBackground = useCallback(() => {
+    // Navigation must not wait for preview rendering or upload. Keep the queue
+    // alive past the editor unmount so the committed scene still gets a preview.
+    keepAliveOnUnmountRef.current = true;
+    void Promise.resolve(saveThumbnailDebounced.flush())
+      .then(() => thumbnailSaveQueue.flush())
+      .catch((error) => console.warn("画板缩略图后台保存失败", error));
+  }, [saveThumbnailDebounced, thumbnailSaveQueue]);
+
   useEffect(
     () => () => {
+      if (keepAliveOnUnmountRef.current) {
+        return;
+      }
       saveThumbnailDebounced.cancel();
       thumbnailSaveQueue.cancel();
     },
@@ -57,8 +70,7 @@ export const useEditorThumbnailSave = () => {
   );
 
   return {
-    saveThumbnailDebounced,
-    thumbnailSaveQueue,
     enqueueSavedThumbnail,
+    flushThumbnailInBackground,
   };
 };
