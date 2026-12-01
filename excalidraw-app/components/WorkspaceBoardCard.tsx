@@ -183,6 +183,9 @@ const BoardThumbnail = ({
   );
 };
 
+export type BoardContextMenuEvent =
+  React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>;
+
 export const BoardCard = React.memo(
   ({
     scene,
@@ -204,7 +207,7 @@ export const BoardCard = React.memo(
     onToggleFavorite: (scene: CloudSceneSummary) => void;
     onOpenContextMenu: (
       scene: CloudSceneSummary,
-      event: React.MouseEvent<HTMLElement>,
+      event: BoardContextMenuEvent,
     ) => void;
     onToggleSelection: (
       sceneId: string,
@@ -243,10 +246,14 @@ export const BoardCard = React.memo(
         tabIndex={0}
         aria-label={
           isTrash
-            ? `${sceneName}，${isSelected ? "已选择" : "未选择"}；空格键切换选择，使用画板操作菜单还原或彻底删除`
-            : `${sceneName}，${isSelected ? "已选择" : "未选择"}；空格键切换选择，回车打开画板`
+            ? `${sceneName}，${isSelected ? "已选择" : "未选择"}；空格键切换选择，Shift+F10 打开画板操作菜单`
+            : `${sceneName}，${isSelected ? "已选择" : "未选择"}；空格键切换选择，回车打开画板，Shift+F10 打开画板操作菜单`
         }
-        aria-keyshortcuts={isTrash ? "Space" : "Space Enter"}
+        aria-keyshortcuts={
+          isTrash
+            ? "Space Shift+F10 ContextMenu"
+            : "Space Enter Shift+F10 ContextMenu"
+        }
         onMouseEnter={onPreload}
         onFocusCapture={onPreload}
         onContextMenu={(event) => onOpenContextMenu(scene, event)}
@@ -273,6 +280,13 @@ export const BoardCard = React.memo(
           });
         }}
         onKeyDown={(event) => {
+          if (
+            event.key === "ContextMenu" ||
+            (event.shiftKey && event.key === "F10")
+          ) {
+            onOpenContextMenu(scene, event);
+            return;
+          }
           if (event.target !== event.currentTarget || actionPending) {
             return;
           }

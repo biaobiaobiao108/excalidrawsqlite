@@ -70,6 +70,29 @@ describe("SQLite database migrations", () => {
     ).toEqual({ name: "scenes" });
   });
 
+  it("keeps thumbnail references when upgrading schema 2", () => {
+    const db = createDatabase();
+    initializeDatabase(db, { currentSchemaVersion: 2 });
+    db.run(
+      "INSERT INTO scenes (id, name, elements, app_state, created_at, updated_at, thumbnail_file_id) VALUES ('s', 'scene', '[]', '{}', 1, 2, 'thumbnail_legacy')",
+    );
+
+    initializeDatabase(db);
+
+    expect(userVersion(db)).toBe(CURRENT_SCHEMA_VERSION);
+    expect(
+      db
+        .query(
+          "SELECT thumbnail_file_id, thumbnail_revision, thumbnail_version FROM scenes WHERE id = 's'",
+        )
+        .get(),
+    ).toEqual({
+      thumbnail_file_id: "thumbnail_legacy",
+      thumbnail_revision: null,
+      thumbnail_version: null,
+    });
+  });
+
   it("adopts a complete unversioned baseline without losing stored data", () => {
     const db = createDatabase();
     initializeDatabase(db, { currentSchemaVersion: 1 });

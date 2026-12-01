@@ -70,3 +70,28 @@ describe("workspace board card thumbnails", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
+
+it("opens the active and trashed board action menus with keyboard shortcuts", () => {
+  const onOpen = mock();
+  const onOpenContextMenu = mock();
+  for (const deleted_at of [null, 1]) {
+    const { unmount } = render(
+      <BoardCard
+        scene={scene({ deleted_at })}
+        isTrash={deleted_at !== null}
+        onOpen={onOpen}
+        onToggleFavorite={() => {}}
+        onOpenContextMenu={onOpenContextMenu}
+        onToggleSelection={() => {}}
+        hasSelectionActive={false}
+      />,
+    );
+    const card = screen.getByRole("article");
+    fireEvent.keyDown(card, { key: "F10" });
+    fireEvent.keyDown(card, { key: "F10", shiftKey: true });
+    fireEvent.keyDown(card, { key: "ContextMenu" });
+    unmount();
+  }
+  expect(onOpenContextMenu).toHaveBeenCalledTimes(4);
+  expect(onOpen).not.toHaveBeenCalled();
+});

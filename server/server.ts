@@ -10,6 +10,7 @@ import {
 } from "./files";
 import { DEV_RELOAD_PATH, closeDevReloadSubscribers } from "./dev-reload";
 import { createRequestHandler } from "./routes";
+import { isBackupDownload } from "./routes-auth-backup";
 import { createMcpRequestHandler, MCP_PATH } from "./mcp";
 import {
   createRealtimeHub,
@@ -283,6 +284,10 @@ export const startServer = async () => {
           }
           return result;
         });
+      }
+      if (isBackupDownload(pathname, req.method)) {
+        // Preparation and streaming enforce their own deadlines.
+        httpServer.timeout(req, 0);
       }
       return handler(req);
     },

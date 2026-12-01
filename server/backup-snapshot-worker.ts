@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { parentPort } from "node:worker_threads";
 
 type SnapshotRequest = {
   dbPath: string;
@@ -51,6 +52,9 @@ const createSnapshot = ({
       };
     }
     db.run(`VACUUM INTO '${destination.replace(/'/g, "''")}'`);
+    using snapshot = new Database(destination, { create: false });
+    snapshot.run("PRAGMA secure_delete = ON");
+    snapshot.run("DELETE FROM sessions");
     return { ok: true };
   } catch (error) {
     return {
@@ -63,6 +67,6 @@ const createSnapshot = ({
   }
 };
 
-self.onmessage = (event: MessageEvent<SnapshotRequest>) => {
-  self.postMessage(createSnapshot(event.data));
-};
+parentPort!.once("message", (request: SnapshotRequest) => {
+  parentPort!.postMessage(createSnapshot(request));
+});

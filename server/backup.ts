@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Worker } from "node:worker_threads";
 import { Database } from "bun:sqlite";
 
 import { fileExists, getFilePath, withStorageMutationLock } from "./files";
@@ -12,7 +13,7 @@ import type { ServerRuntime } from "./types";
 const activeBackups = new WeakSet<ServerRuntime>();
 const TAR_BLOCK_SIZE = 512;
 const textEncoder = new TextEncoder();
-const SNAPSHOT_TIMEOUT_MS = 5 * 60_000;
+export const BACKUP_PREPARATION_TIMEOUT_MS = 5 * 60_000;
 const backupSnapshotWorkerUrl = new URL(
   import.meta.url.endsWith(".ts")
     ? "./backup-snapshot-worker.ts"
@@ -114,10 +115,12 @@ const writeTarManifest = async (
   query: ReturnType<Database["query"]>,
   prefix: string,
   expectedSize: number,
+  signal?: AbortSignal,
 ) => {
   await writer.write(createTarHeader("manifest.json", expectedSize, "file"));
   let written = 0;
   const writeText = async (value: string) => {
+    signal?.throwIfAborted();
     const bytes = textEncoder.encode(value);
     written += bytes.byteLength;
     if (written > expectedSize) {
@@ -159,7 +162,10 @@ const writeTarFile = async (
   name: string,
   filePath: string,
   size: number,
+  signal?: AbortSignal,
+  expectedHash?: string,
 ) => {
+  signal?.throwIfAborted();
   if (name.length > 100) {
     const paxPath = createPaxPath(name);
     await writer.write(createTarHeader("PaxHeader", paxPath.byteLength, "pax"));
@@ -171,25 +177,38 @@ const writeTarFile = async (
     createTarHeader(name.length > 100 ? name.slice(-100) : name, size, "file"),
   );
   const reader = Bun.file(filePath).stream().getReader();
+  const hasher =
+    expectedHash === undefined ? null : new Bun.CryptoHasher("sha256");
   let written = 0;
   try {
     while (true) {
+      signal?.throwIfAborted();
       const result = await reader.read();
       if (result.done) {
         break;
       }
       written += result.value.byteLength;
       if (written > size) {
-        await reader.cancel();
         throw new Error(`备份文件大小在读取期间发生变化：${name}`);
       }
+      hasher?.update(result.value);
       await writer.write(result.value);
     }
+  } catch (error) {
+    await reader.cancel(error).catch(() => {});
+    throw error;
   } finally {
     reader.releaseLock();
   }
   if (written !== size) {
     throw new Error(`备份文件大小在读取期间发生变化：${name}`);
+  }
+  if (hasher && hasher.digest("hex") !== expectedHash) {
+    throw new HttpError(
+      500,
+      "BACKUP_ATTACHMENT_MISMATCH",
+      `备份附件校验失败：${name}`,
+    );
   }
   await writePadding(writer, size);
 };
@@ -241,9 +260,9 @@ const stageAttachments = async (
   runtime: ServerRuntime,
   stageDir: string,
   filesQuery: ReturnType<Database["query"]>,
+  signal?: AbortSignal,
 ) => {
   await fs.promises.mkdir(stageDir, { recursive: true });
-  const staged = new Map<string, number>();
   let batch: Promise<void>[] = [];
   const finishBatch = async () => {
     const results = await Promise.allSettled(batch);
@@ -253,6 +272,7 @@ const stageAttachments = async (
   };
   try {
     for (const row of filesQuery.iterate() as Iterable<BackupFileRow>) {
+      signal?.throwIfAborted();
       if (!row.storage_path) {
         continue;
       }
@@ -278,7 +298,6 @@ const stageAttachments = async (
           if (size !== row.byte_size) {
             throw new Error(`附件大小与数据库记录不一致：${row.id}`);
           }
-          staged.set(row.id, size);
         })(),
       );
       if (batch.length >= 8) await finishBatch();
@@ -288,7 +307,6 @@ const stageAttachments = async (
     // if iteration or staging failed.
     await finishBatch();
   }
-  return staged;
 };
 
 const removeBackupArtifact = async (
@@ -307,55 +325,48 @@ const writeDatabaseSnapshot = async (
   dbPath: string,
   destination: string,
   maxBytes: number,
+  signal: AbortSignal,
 ) => {
-  await new Promise<void>((resolve, reject) => {
-    const worker = new Worker(backupSnapshotWorkerUrl, { type: "module" });
-    let settled = false;
-    const finish = (error?: Error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      void worker.terminate();
-      if (error) reject(error);
-      else resolve();
-    };
-    const timeout = setTimeout(
-      () =>
-        finish(
-          new Error(`数据库快照超时（${SNAPSHOT_TIMEOUT_MS / 60_000} 分钟）`),
-        ),
-      SNAPSHOT_TIMEOUT_MS,
-    );
-    timeout.unref?.();
-    worker.onmessage = (
-      event: MessageEvent<
-        | { ok: true }
-        | {
-            ok: false;
-            code: "BACKUP_TOO_LARGE" | "BACKUP_SNAPSHOT_FAILED";
-            message: string;
+  signal.throwIfAborted();
+  const worker = new Worker(backupSnapshotWorkerUrl);
+  let onAbort: (() => void) | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      onAbort = () => reject(signal.reason);
+      signal.addEventListener("abort", onAbort, { once: true });
+      worker.once(
+        "message",
+        (message: {
+          ok: boolean;
+          code?: "BACKUP_TOO_LARGE" | "BACKUP_SNAPSHOT_FAILED";
+          message?: string;
+        }) => {
+          if (message.ok) resolve();
+          else if (message.code === "BACKUP_TOO_LARGE") {
+            reject(
+              new HttpError(413, "BACKUP_TOO_LARGE", "备份内容超过大小限制"),
+            );
+          } else {
+            reject(new Error(message.message || "数据库快照 Worker 执行失败"));
           }
-      >,
-    ) => {
-      const message = event.data;
-      if (message.ok) {
-        finish();
-      } else if (message.code === "BACKUP_TOO_LARGE") {
-        finish(new HttpError(413, "BACKUP_TOO_LARGE", message.message));
-      } else {
-        finish(new Error(message.message));
-      }
-    };
-    worker.onerror = (event) => {
-      finish(new Error(event.message || "数据库快照 Worker 执行失败"));
-    };
-    worker.postMessage({ dbPath, destination, maxBytes });
-  });
+        },
+      );
+      worker.once("error", reject);
+      worker.once("exit", (code) =>
+        reject(new Error(`数据库快照 Worker 提前退出（${code}）`)),
+      );
+      worker.postMessage({ dbPath, destination, maxBytes });
+    });
+  } finally {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
+    await worker.terminate();
+  }
 };
 
 export const createDatabaseSnapshot = async (
   runtime: ServerRuntime,
   timestamp: string,
+  signal = AbortSignal.timeout(BACKUP_PREPARATION_TIMEOUT_MS),
 ) => {
   const tempBackupFile = path.join(
     path.dirname(runtime.dbPath),
@@ -369,7 +380,9 @@ export const createDatabaseSnapshot = async (
       runtime.dbPath,
       tempBackupPath,
       runtime.config.maxBackupBytes,
+      signal,
     );
+    signal.throwIfAborted();
     if (Bun.file(tempBackupPath).size > runtime.config.maxBackupBytes) {
       throw new HttpError(413, "BACKUP_TOO_LARGE", "备份内容超过大小限制");
     }
@@ -391,6 +404,7 @@ export const createDatabaseSnapshot = async (
 export const createFullBackup = async (
   runtime: ServerRuntime,
   timestamp: string,
+  signal = AbortSignal.timeout(BACKUP_PREPARATION_TIMEOUT_MS),
 ) => {
   const stagingDir = path.join(
     path.dirname(runtime.dbPath),
@@ -403,9 +417,10 @@ export const createFullBackup = async (
     const prefix = manifestPrefix(new Date().toISOString());
     // Freeze attachment mutations until the snapshot and its attachments agree.
     // The database copy runs in a worker, so unrelated requests remain responsive.
-    const { stagedFiles, manifestSize, databaseSize } =
-      await withStorageMutationLock(runtime, async () => {
-        snapshot = await createDatabaseSnapshot(runtime, timestamp);
+    const { manifestSize, databaseSize } = await withStorageMutationLock(
+      runtime,
+      async () => {
+        snapshot = await createDatabaseSnapshot(runtime, timestamp, signal);
         snapshotDb = new Database(snapshot.tempBackupFile, {
           readonly: true,
         });
@@ -418,6 +433,7 @@ export const createFullBackup = async (
         ).byteLength;
         let separatorBytes = 0;
         for (const row of filesQuery.iterate() as Iterable<BackupFileRow>) {
+          signal.throwIfAborted();
           manifestSize +=
             separatorBytes +
             textEncoder.encode(serializeManifestFile(row)).byteLength;
@@ -434,13 +450,11 @@ export const createFullBackup = async (
           archiveBytes + tarEntrySize("manifest.json", manifestSize),
           runtime.config.maxBackupBytes,
         );
-        const stagedFiles = await stageAttachments(
-          runtime,
-          stagingDir,
-          filesQuery,
-        );
-        return { stagedFiles, manifestSize, databaseSize };
-      });
+        await stageAttachments(runtime, stagingDir, filesQuery, signal);
+        return { manifestSize, databaseSize };
+      },
+      signal,
+    );
     if (!snapshot || !snapshotDb) {
       throw new Error("备份快照未准备完成");
     }
@@ -466,19 +480,24 @@ export const createFullBackup = async (
         "excalidraw.db",
         snapshot.tempBackupFile,
         databaseSize,
+        signal,
       );
-      await writeTarManifest(writer, filesQuery, prefix, manifestSize);
+      await writeTarManifest(writer, filesQuery, prefix, manifestSize, signal);
 
-      for (const [id, stagedSize] of stagedFiles) {
+      for (const row of filesQuery.iterate() as Iterable<BackupFileRow>) {
+        if (!row.storage_path) continue;
         await writeTarFile(
           writer,
-          `files/${id}`,
-          path.join(stagingDir, id),
-          stagedSize,
+          `files/${row.id}`,
+          path.join(stagingDir, row.id),
+          row.byte_size,
+          signal,
+          row.sha256,
         );
       }
       await writer.write(new Uint8Array(TAR_BLOCK_SIZE * 2));
       await writer.end();
+      signal.throwIfAborted();
       await fs.promises.rename(tempArchivePath, archivePath);
       unregisterTemp();
     } catch (error) {

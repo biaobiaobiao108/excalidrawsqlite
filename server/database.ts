@@ -133,7 +133,7 @@ const createBaselineSchema = (db: Database) => {
 };
 
 export const BASELINE_SCHEMA_VERSION = 1;
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export type SchemaMigration = {
   sourceVersion: number;
@@ -156,6 +156,14 @@ const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
       db.run("DROP INDEX idx_scenes_trash_deleted_at");
       db.run("DROP INDEX idx_scenes_active_folder_id");
       db.run("ALTER TABLE scenes DROP COLUMN content_sha256");
+    },
+  },
+  {
+    sourceVersion: 2,
+    targetVersion: 3,
+    migrate(db) {
+      db.run("ALTER TABLE scenes ADD COLUMN thumbnail_revision INTEGER");
+      db.run("ALTER TABLE scenes ADD COLUMN thumbnail_version INTEGER");
     },
   },
 ];

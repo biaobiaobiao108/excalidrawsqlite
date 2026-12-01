@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { createFullBackup } from "../../server/backup";
+import { createDatabaseSnapshot, createFullBackup } from "../../server/backup";
+import { withStorageMutationLock } from "../../server/files";
 import { createServerConfig } from "../../server/config";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
@@ -13,14 +14,14 @@ import type { ServerRuntime } from "../../server/types";
 const directories: string[] = [];
 const runtimes: ServerRuntime[] = [];
 
-const createTestRuntime = (root: string, name: string) => {
+const createTestRuntime = (root: string, name: string, password?: string) => {
   const directory = path.join(root, name);
   const runtime = createRuntime({
     dbPath: path.join(directory, "excalidraw.db"),
     filesDir: path.join(directory, "files"),
     config: createServerConfig({
       NODE_ENV: "test",
-      ALLOW_ANONYMOUS: "true",
+      ...(password ? { AUTH_PASSWORD: password } : { ALLOW_ANONYMOUS: "true" }),
     }),
   });
   runtimes.push(runtime);
@@ -44,11 +45,22 @@ describe("full backup restore", () => {
       `excalidraw-restore-${crypto.randomUUID()}`,
     );
     directories.push(root);
-    const original = createTestRuntime(root, "source");
+    const password = "backup-test-password";
+    const original = createTestRuntime(root, "source", password);
+    const login = await original.handler(
+      new Request("http://localhost/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      }),
+    );
+    expect(login.status).toBe(200);
+    const cookie = login.headers.get("set-cookie")!.split(";")[0];
+    const authorization = { Cookie: cookie };
     const created = await original.handler(
       new Request("http://localhost/api/scenes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authorization, "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "恢复验收",
           elements: [
@@ -71,13 +83,26 @@ describe("full backup restore", () => {
     const uploaded = await original.handler(
       new Request("http://localhost/api/files/restore-file", {
         method: "PUT",
-        headers: { "Content-Type": "image/png" },
+        headers: { ...authorization, "Content-Type": "image/png" },
         body: attachment.buffer as ArrayBuffer,
       }),
     );
     expect(uploaded.status).toBe(201);
 
+    const attachmentPath = path.join(original.runtime.filesDir, "restore-file");
+    await writeFile(attachmentPath, new Uint8Array(attachment.length));
+    await expect(
+      createFullBackup(original.runtime, "corruption-test"),
+    ).rejects.toMatchObject({
+      code: "BACKUP_ATTACHMENT_MISMATCH",
+    });
+    expect(original.runtime.activeBackupArtifacts.size).toBe(0);
+    await writeFile(attachmentPath, attachment);
+
     const archive = await createFullBackup(original.runtime, "restore-test");
+    expect(
+      original.runtime.db.query("SELECT COUNT(*) AS count FROM sessions").get(),
+    ).toEqual({ count: 1 });
     const restoreDirectory = path.join(root, "restored");
     await mkdir(restoreDirectory, { recursive: true });
     const extracted = Bun.spawnSync(
@@ -92,15 +117,31 @@ describe("full backup restore", () => {
       filesDir: path.join(restoreDirectory, "files"),
       config: createServerConfig({
         NODE_ENV: "test",
-        ALLOW_ANONYMOUS: "true",
+        AUTH_PASSWORD: password,
       }),
     });
     runtimes.push(restoredRuntime);
     directories.push(restoreDirectory);
     const restoredHandler = createRequestHandler(restoredRuntime);
 
+    const sceneUrl = `http://localhost/api/scenes/${scene.id}`;
+    expect(
+      (await restoredHandler(new Request(sceneUrl, { headers: authorization })))
+        .status,
+    ).toBe(401);
+    const restoredLogin = await restoredHandler(
+      new Request("http://localhost/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      }),
+    );
+    expect(restoredLogin.status).toBe(200);
+    const restoredHeaders = {
+      Cookie: restoredLogin.headers.get("set-cookie")!.split(";")[0],
+    };
     const restoredScene = await restoredHandler(
-      new Request(`http://localhost/api/scenes/${scene.id}`),
+      new Request(sceneUrl, { headers: restoredHeaders }),
     );
     expect(restoredScene.status).toBe(200);
     const restoredData = (await restoredScene.json()) as {
@@ -115,11 +156,56 @@ describe("full backup restore", () => {
     );
 
     const restoredFile = await restoredHandler(
-      new Request("http://localhost/api/files/restore-file"),
+      new Request("http://localhost/api/files/restore-file", {
+        headers: restoredHeaders,
+      }),
     );
     expect(restoredFile.status).toBe(200);
     expect(new Uint8Array(await restoredFile.arrayBuffer())).toEqual(
       attachment,
     );
+  });
+
+  it("releases canceled backup requests while waiting for storage", async () => {
+    const root = path.join(
+      os.tmpdir(),
+      `excalidraw-backup-abort-${crypto.randomUUID()}`,
+    );
+    directories.push(root);
+    const { runtime, handler } = createTestRuntime(root, "source");
+    const storageEntered = Promise.withResolvers<void>();
+    const releaseStorage = Promise.withResolvers<void>();
+    const storage = withStorageMutationLock(runtime, async () => {
+      storageEntered.resolve();
+      await releaseStorage.promise;
+    });
+    await storageEntered.promise;
+    const abort = new AbortController();
+    const fullUrl = "http://localhost/api/backup/full";
+    const pending = handler(new Request(fullUrl, { signal: abort.signal }));
+    try {
+      abort.abort();
+      const response = await pending;
+      expect(response.status).toBe(499);
+      expect(runtime.activeBackupArtifacts.size).toBe(0);
+    } finally {
+      releaseStorage.resolve();
+      await storage;
+    }
+
+    const snapshotAbort = new AbortController();
+    const snapshot = createDatabaseSnapshot(
+      runtime,
+      "canceled",
+      snapshotAbort.signal,
+    );
+    snapshotAbort.abort();
+    await expect(snapshot).rejects.toMatchObject({ name: "AbortError" });
+    expect(runtime.activeBackupArtifacts.size).toBe(0);
+
+    const retry = await handler(new Request(fullUrl));
+    expect(retry.status).toBe(200);
+    expect((await retry.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    expect(runtime.activeBackupArtifacts.size).toBe(0);
   });
 });

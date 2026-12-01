@@ -3,54 +3,34 @@ import { HttpError } from "./errors";
 import { jsonResponse, readJson } from "./http";
 import { storedSceneRevision } from "./scenes";
 import { requireJsonObject, requireRevision, validateId } from "./validation";
-import { getWorkspaceStats } from "./workspace";
+import {
+  getWorkspaceStats,
+  listTrashSnapshot,
+  summarizeTrashSnapshot,
+  type TrashEntry,
+} from "./workspace";
 import {
   publishSceneChanged,
   publishWorkspaceChanged,
   type RouteContext,
 } from "./routes-shared";
-import type { ServerRuntime } from "./types";
 
 const MAX_SCENE_BATCH_SIZE = 500;
 
-const trashClearQueries = new WeakMap<
-  ServerRuntime,
-  {
-    count: ReturnType<ServerRuntime["db"]["query"]>;
-    list: ReturnType<ServerRuntime["db"]["query"]>;
-    clear: ReturnType<ServerRuntime["db"]["query"]>;
-  }
->();
-
-const getTrashClearQueries = (runtime: ServerRuntime) => {
-  let queries = trashClearQueries.get(runtime);
-  if (!queries) {
-    queries = {
-      count: runtime.db.query(
-        "SELECT COUNT(*) AS count FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
-      ),
-      list: runtime.db.query(
-        "SELECT id, revision, deleted_at FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
-      ),
-      clear: runtime.db.query(
-        "DELETE FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
-      ),
-    };
-    trashClearQueries.set(runtime, queries);
-  }
-  return queries;
-};
-
 const parseTrashClearSnapshot = (url: URL) => {
-  const cutoff = Number(url.searchParams.get("before"));
-  const expectedCount = Number(url.searchParams.get("expectedCount"));
+  const cutoff = Number(url.searchParams.get("before") ?? NaN);
+  const expectedCount = Number(url.searchParams.get("expectedCount") ?? NaN);
+  const digest = url.searchParams.get("digest");
+  if (!digest || !/^[a-f0-9]{64}$/.test(digest)) {
+    throw new HttpError(400, "INVALID_TRASH_DIGEST", "回收站快照校验值无效");
+  }
   if (!Number.isSafeInteger(cutoff) || cutoff < 0) {
     throw new HttpError(400, "INVALID_TRASH_CUTOFF", "回收站快照时间无效");
   }
   if (!Number.isSafeInteger(expectedCount) || expectedCount < 0) {
     throw new HttpError(400, "INVALID_TRASH_COUNT", "回收站快照数量无效");
   }
-  return { cutoff, expectedCount };
+  return { cutoff, expectedCount, digest };
 };
 
 const parseSceneBatchEntries = (body: Record<string, unknown>) => {
@@ -225,26 +205,22 @@ export const handleSceneListRoute = async ({
   }
 
   if (pathname === "/api/scenes/trash" && req.method === "DELETE") {
-    const { cutoff, expectedCount } = parseTrashClearSnapshot(url);
-    const queries = getTrashClearQueries(runtime);
-    let clearedEntries: Array<{
-      id: string;
-      revision: number;
-      deleted_at: number;
-    }> = [];
+    const { cutoff, expectedCount, digest } = parseTrashClearSnapshot(url);
+    let clearedEntries: TrashEntry[] = [];
     const transaction = runtime.db.transaction(() => {
-      const currentCount = Number(
-        (queries.count.get(cutoff) as { count: number }).count,
-      );
-      if (currentCount !== expectedCount) {
+      clearedEntries = Array.from(listTrashSnapshot(runtime, cutoff));
+      const { trashCount, trashDigest } =
+        summarizeTrashSnapshot(clearedEntries);
+      if (trashCount !== expectedCount || trashDigest !== digest) {
         throw new HttpError(
           409,
           "TRASH_CHANGED",
           "回收站内容已发生变化，请重新确认",
         );
       }
-      clearedEntries = queries.list.all(cutoff) as typeof clearedEntries;
-      const deletedCount = queries.clear.run(cutoff).changes;
+      const deletedCount = runtime.db
+        .query("DELETE FROM scenes WHERE deleted_at <= ?")
+        .run(cutoff).changes;
       if (deletedCount !== clearedEntries.length) {
         throw new HttpError(
           409,

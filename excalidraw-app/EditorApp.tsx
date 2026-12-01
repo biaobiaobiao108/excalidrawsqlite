@@ -945,7 +945,8 @@ const ExcalidrawWrapper = (props: {
             if (error?.status !== 400 && error?.status !== 404) {
               throw error;
             }
-            window.history.replaceState({}, "", window.location.pathname);
+            editorSession.setBootstrapError("画板不存在或已删除");
+            return;
           }
         }
 
@@ -1662,8 +1663,11 @@ const ExcalidrawWrapper = (props: {
         <AppSidebar />
 
         {cloudBootstrapError && (
-          <ErrorDialog onClose={() => editorSession.clearBootstrapError()}>
+          <ErrorDialog onClose={() => void navigateHomeAfterSave()}>
             <div>{cloudBootstrapError}</div>
+            <button type="button" onClick={() => void navigateHomeAfterSave()}>
+              返回工作台
+            </button>
             <button
               type="button"
               onClick={() => {

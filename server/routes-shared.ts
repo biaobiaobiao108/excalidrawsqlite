@@ -32,7 +32,6 @@ const preparedStatementsMap = new WeakMap<
     touchSceneLastOpened: ReturnType<ServerRuntime["db"]["query"]>;
     getFolderById: ReturnType<ServerRuntime["db"]["query"]>;
     getFolderNameConflict: ReturnType<ServerRuntime["db"]["query"]>;
-    getFileUpdatedAt: ReturnType<ServerRuntime["db"]["query"]>;
     listFolders: ReturnType<ServerRuntime["db"]["query"]>;
   }
 >();
@@ -65,7 +64,8 @@ export const getPreparedStatements = (
         "SELECT * FROM scenes WHERE id = ? AND deleted_at IS NULL",
       ),
       getSceneVersionById: runtime.db.query(
-        `SELECT id, revision, updated_at, thumbnail_file_id, last_opened_at
+        `SELECT id, revision, updated_at, thumbnail_file_id, last_opened_at,
+                thumbnail_revision, thumbnail_version
          FROM scenes
          WHERE id = ? AND deleted_at IS NULL`,
       ),
@@ -116,9 +116,6 @@ export const getPreparedStatements = (
       ),
       getFolderNameConflict: runtime.db.query(
         "SELECT id FROM folders WHERE name = ? AND id != ? LIMIT 1",
-      ),
-      getFileUpdatedAt: runtime.db.query(
-        "SELECT updated_at FROM files WHERE id = ?",
       ),
       listFolders: runtime.db.query(
         `SELECT folders.id, folders.name, folders.icon, folders.color,

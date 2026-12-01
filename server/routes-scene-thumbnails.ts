@@ -28,6 +28,13 @@ const parseThumbnailVersion = (req: Request) => {
   return version;
 };
 
+type ThumbnailScene = {
+  revision: number;
+  thumbnail_file_id: string | null;
+  thumbnail_revision: number | null;
+  thumbnail_version: number | null;
+};
+
 export const handleSceneThumbnailRoute = async ({
   runtime,
   req,
@@ -35,87 +42,111 @@ export const handleSceneThumbnailRoute = async ({
   pathname,
   stmts,
 }: RouteContext): Promise<Response | null> => {
+  const isUpload = req.method === "PUT";
   if (
-    pathname.startsWith("/api/scenes/") &&
-    pathname.endsWith("/thumbnail") &&
-    req.method === "PUT"
+    !pathname.startsWith("/api/scenes/") ||
+    !pathname.endsWith("/thumbnail") ||
+    (!isUpload && req.method !== "DELETE")
   ) {
-    const id = getPathId(
-      pathname.slice(0, -"/thumbnail".length),
-      "/api/scenes/",
-      "scene",
+    return null;
+  }
+
+  const id = getPathId(
+    pathname.slice(0, -"/thumbnail".length),
+    "/api/scenes/",
+    "scene",
+  );
+  const readScene = () =>
+    stmts.getSceneVersionById.get(id) as ThumbnailScene | null;
+  const existing = readScene();
+  if (!existing) {
+    throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在或已删除");
+  }
+  const contentType = (req.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (
+    isUpload &&
+    !["image/png", "image/jpeg", "image/webp"].includes(contentType)
+  ) {
+    throw new HttpError(
+      415,
+      "UNSUPPORTED_THUMBNAIL_TYPE",
+      "画板缩略图必须是 PNG、JPEG 或 WebP",
     );
-    const existing = stmts.getSceneVersionById.get(id) as {
-      id: string;
-      revision: number;
-      thumbnail_file_id: string | null;
-    } | null;
-    if (!existing) {
-      throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在或已删除");
+  }
+
+  const thumbnailId = `thumbnail_${sha256Hex(id)}`;
+  const thumbnailVersion = parseThumbnailVersion(req);
+  const revisionParam = url.searchParams.get("revision");
+  const expectedRevision =
+    revisionParam === null
+      ? storedSceneRevision(existing.revision)
+      : requireRevision(Number(revisionParam))!;
+  const revisionConflict = () =>
+    new HttpError(409, "REVISION_CONFLICT", "画板内容已更新，请重新生成预览");
+  const assertThumbnailRevision = () => {
+    const current = readScene();
+    if (!current || current.revision !== expectedRevision) {
+      throw revisionConflict();
     }
-    const sceneRevision = storedSceneRevision(existing.revision);
-    const rawContentType = req.headers.get("content-type") || "";
-    const contentType = rawContentType.split(";")[0].trim().toLowerCase();
+    return current;
+  };
+  const thumbnailResponse = (fileId: string | null, stale = false) =>
+    jsonResponse(runtime, req, {
+      success: true,
+      id,
+      thumbnail_file_id: fileId,
+      ...(stale ? { stale } : {}),
+    });
+
+  return await withThumbnailWriteLock(thumbnailId, async () => {
+    const current = assertThumbnailRevision();
+    const currentVersion =
+      current.thumbnail_revision === expectedRevision
+        ? current.thumbnail_version
+        : null;
     if (
-      contentType !== "image/png" &&
-      contentType !== "image/jpeg" &&
-      contentType !== "image/webp"
+      currentVersion !== null &&
+      (thumbnailVersion !== undefined
+        ? currentVersion >= thumbnailVersion
+        : isUpload && current.thumbnail_file_id === null)
     ) {
-      throw new HttpError(
-        415,
-        "UNSUPPORTED_THUMBNAIL_TYPE",
-        "画板缩略图必须是 PNG、JPEG 或 WebP",
-      );
+      return thumbnailResponse(current.thumbnail_file_id, true);
     }
-    const thumbnailId = `thumbnail_${sha256Hex(id)}`;
-    const thumbnailVersion = parseThumbnailVersion(req);
-    const revisionParam = url.searchParams.get("revision");
-    const force = url.searchParams.get("force") === "true";
-    const expectedRevision =
-      revisionParam === null
-        ? sceneRevision
-        : requireRevision(Number(revisionParam))!;
-    const assertThumbnailRevision = () => {
-      const current = stmts.getSceneVersionById.get(id) as {
-        revision: number;
-        thumbnail_file_id: string | null;
-      } | null;
-      if (!current || current.revision !== expectedRevision) {
-        throw new HttpError(
-          409,
-          "REVISION_CONFLICT",
-          "画板内容已更新，请重新生成预览",
-        );
-      }
-      return current;
-    };
-    return await withThumbnailWriteLock(thumbnailId, async () => {
-      const current = assertThumbnailRevision();
-      if (revisionParam !== null && thumbnailVersion === undefined && !force) {
-        // Another tab may have repaired the same board while this upload waited.
-        if (current.thumbnail_file_id) {
-          return jsonResponse(runtime, req, {
-            success: true,
-            id,
-            thumbnail_file_id: current.thumbnail_file_id,
-          });
-        }
-      }
-      const currentThumbnail = stmts.getFileUpdatedAt.get(thumbnailId) as {
-        updated_at: number;
-      } | null;
-      if (
-        thumbnailVersion !== undefined &&
-        currentThumbnail &&
-        Number(currentThumbnail.updated_at) >= thumbnailVersion
-      ) {
-        return jsonResponse(runtime, req, {
-          success: true,
+    if (
+      isUpload &&
+      revisionParam !== null &&
+      thumbnailVersion === undefined &&
+      url.searchParams.get("force") !== "true" &&
+      current.thumbnail_file_id
+    ) {
+      // Another tab may have repaired the same board while this upload waited.
+      return thumbnailResponse(current.thumbnail_file_id);
+    }
+
+    const fileId = isUpload ? thumbnailId : null;
+    const setThumbnail = () => {
+      const result = runtime.db.run(
+        `UPDATE scenes
+         SET thumbnail_file_id = ?,
+             thumbnail_revision = COALESCE(?, thumbnail_revision),
+             thumbnail_version = COALESCE(?, thumbnail_version)
+         WHERE id = ? AND deleted_at IS NULL AND revision = ?`,
+        [
+          fileId,
+          thumbnailVersion === undefined ? null : expectedRevision,
+          thumbnailVersion ?? null,
           id,
-          thumbnail_file_id: thumbnailId,
-          stale: true,
-        });
+          expectedRevision,
+        ],
+      );
+      if (result.changes !== 1) {
+        throw revisionConflict();
       }
+    };
+    if (isUpload) {
       const prepared = await stageRequestBodyToFile(runtime, thumbnailId, req);
       await upsertStagedFile(
         runtime,
@@ -123,127 +154,22 @@ export const handleSceneThumbnailRoute = async ({
         contentType,
         prepared,
         undefined,
-        thumbnailVersion,
+        undefined,
         assertThumbnailRevision,
         undefined,
         false,
-        () => {
-          const linked = runtime.db.run(
-            `UPDATE scenes SET thumbnail_file_id = ? WHERE id = ? AND deleted_at IS NULL
-               AND revision = ?`,
-            [thumbnailId, id, expectedRevision],
-          );
-          if (linked.changes !== 1) {
-            throw new HttpError(
-              409,
-              "REVISION_CONFLICT",
-              "画板内容已更新，请重新生成预览",
-            );
-          }
-        },
+        setThumbnail,
       );
-      publishSceneChanged(runtime, {
-        type: "scene_changed",
-        sceneId: id,
-        revision: expectedRevision,
-        updatedAt: Date.now(),
-        changeKind: "thumbnail",
-      });
-      return jsonResponse(runtime, req, {
-        success: true,
-        id,
-        thumbnail_file_id: thumbnailId,
-      });
-    });
-  }
-
-  if (
-    pathname.startsWith("/api/scenes/") &&
-    pathname.endsWith("/thumbnail") &&
-    req.method === "DELETE"
-  ) {
-    const id = getPathId(
-      pathname.slice(0, -"/thumbnail".length),
-      "/api/scenes/",
-      "scene",
-    );
-    const existing = stmts.getSceneVersionById.get(id) as {
-      id: string;
-      revision: number;
-      thumbnail_file_id: string | null;
-    } | null;
-    if (!existing) {
-      throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在或已删除");
+    } else {
+      setThumbnail();
     }
-    const sceneRevision = storedSceneRevision(existing.revision);
-    const thumbnailId = `thumbnail_${sha256Hex(id)}`;
-    const thumbnailVersion = parseThumbnailVersion(req);
-    const revisionParam = url.searchParams.get("revision");
-    const expectedRevision =
-      revisionParam === null
-        ? sceneRevision
-        : requireRevision(Number(revisionParam))!;
-    return await withThumbnailWriteLock(thumbnailId, async () => {
-      const current = stmts.getSceneVersionById.get(id) as {
-        revision: number;
-      } | null;
-      if (!current || current.revision !== expectedRevision) {
-        throw new HttpError(
-          409,
-          "REVISION_CONFLICT",
-          "画板内容已更新，请重新生成预览",
-        );
-      }
-      const currentThumbnail = stmts.getFileUpdatedAt.get(thumbnailId) as {
-        updated_at: number;
-      } | null;
-      if (
-        thumbnailVersion !== undefined &&
-        currentThumbnail &&
-        Number(currentThumbnail.updated_at) >= thumbnailVersion
-      ) {
-        return jsonResponse(runtime, req, {
-          success: true,
-          id,
-          thumbnail_file_id: existing.thumbnail_file_id,
-          stale: true,
-        });
-      }
-      runtime.db
-        .transaction(() => {
-          const unlinked = runtime.db.run(
-            "UPDATE scenes SET thumbnail_file_id = NULL WHERE id = ? AND deleted_at IS NULL AND revision = ?",
-            [id, expectedRevision],
-          );
-          if (unlinked.changes !== 1) {
-            throw new HttpError(
-              409,
-              "REVISION_CONFLICT",
-              "画板内容已更新，请重新生成预览",
-            );
-          }
-          if (currentThumbnail && thumbnailVersion !== undefined) {
-            runtime.db.run("UPDATE files SET updated_at = ? WHERE id = ?", [
-              thumbnailVersion,
-              thumbnailId,
-            ]);
-          }
-        })
-        .immediate();
-      publishSceneChanged(runtime, {
-        type: "scene_changed",
-        sceneId: id,
-        revision: expectedRevision,
-        updatedAt: Date.now(),
-        changeKind: "thumbnail",
-      });
-      return jsonResponse(runtime, req, {
-        success: true,
-        id,
-        thumbnail_file_id: null,
-      });
+    publishSceneChanged(runtime, {
+      type: "scene_changed",
+      sceneId: id,
+      revision: expectedRevision,
+      updatedAt: Date.now(),
+      changeKind: "thumbnail",
     });
-  }
-
-  return null;
+    return thumbnailResponse(fileId);
+  });
 };

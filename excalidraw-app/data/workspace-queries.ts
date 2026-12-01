@@ -250,26 +250,6 @@ export const removeScenesFromWorkspaceCache = (
   );
 };
 
-export const clearWorkspaceTrashCache = (queryClient: QueryClient) => {
-  queryClient.setQueriesData<WorkspaceScenePagesData>(
-    { queryKey: workspaceKeys.scenes },
-    (data) => {
-      if (!data?.pages[0]?.options.trash) {
-        return data;
-      }
-      return {
-        ...data,
-        pages: data.pages.map((page) => ({
-          ...page,
-          items: [],
-          nextCursor: null,
-          totalCount: 0,
-        })),
-      };
-    },
-  );
-};
-
 export const updateWorkspaceStatsCache = (
   queryClient: QueryClient,
   update: (stats: CloudWorkspaceStats) => CloudWorkspaceStats,

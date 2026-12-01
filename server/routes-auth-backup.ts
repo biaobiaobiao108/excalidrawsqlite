@@ -12,6 +12,7 @@ import {
 } from "./auth";
 import {
   acquireBackupLock,
+  BACKUP_PREPARATION_TIMEOUT_MS,
   createDatabaseSnapshot,
   createFullBackup,
 } from "./backup";
@@ -19,6 +20,29 @@ import { jsonResponse, readJson, response } from "./http";
 import { streamBackupArchive } from "./stream-response";
 import { requireJsonObject } from "./validation";
 import { writeRateLimitResponse, type RouteContext } from "./routes-shared";
+
+export const isBackupDownload = (pathname: string, method: string) =>
+  method === "GET" &&
+  (pathname === "/api/backup/full" || pathname === "/api/backup/snapshot");
+
+const backupPreparationSignal = (req: Request) =>
+  AbortSignal.any([
+    req.signal,
+    AbortSignal.timeout(BACKUP_PREPARATION_TIMEOUT_MS),
+  ]);
+
+const assertBackupError = (error: unknown, signal: AbortSignal) => {
+  if (signal.aborted) {
+    if (
+      signal.reason instanceof DOMException &&
+      signal.reason.name === "TimeoutError"
+    ) {
+      throw new HttpError(504, "BACKUP_TIMEOUT", "生成备份超时，请稍后重试");
+    }
+    throw new HttpError(499, "REQUEST_ABORTED", "请求已取消");
+  }
+  if (error instanceof HttpError) throw error;
+};
 
 const isCrossSiteRequest = (req: Request) =>
   req.headers.get("sec-fetch-site")?.toLowerCase() === "cross-site";
@@ -55,12 +79,14 @@ export const handleBackupAndAuthRoute = async ({
       return rateLimited;
     }
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const signal = backupPreparationSignal(req);
     const releaseBackupLock = acquireBackupLock(runtime);
     let archive:
       | { archivePath: string; cleanup: () => Promise<void>; size: number }
       | undefined;
     try {
-      archive = await createFullBackup(runtime, timestamp);
+      archive = await createFullBackup(runtime, timestamp, signal);
+      signal.throwIfAborted();
       return response(
         runtime,
         req,
@@ -74,12 +100,10 @@ export const handleBackupAndAuthRoute = async ({
           },
         },
       );
-    } catch (error: any) {
+    } catch (error) {
       await archive?.cleanup().catch(() => {});
       releaseBackupLock();
-      if (error instanceof HttpError) {
-        throw error;
-      }
+      assertBackupError(error, signal);
       console.error("[Backup] 创建完整备份失败", error);
       throw new HttpError(500, "BACKUP_FAILED", "创建完整备份失败，请稍后重试");
     }
@@ -111,6 +135,7 @@ export const handleBackupAndAuthRoute = async ({
       return rateLimited;
     }
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const signal = backupPreparationSignal(req);
     const releaseBackupLock = acquireBackupLock(runtime);
     let snapshot:
       | {
@@ -120,13 +145,18 @@ export const handleBackupAndAuthRoute = async ({
         }
       | undefined;
     try {
-      const databaseSnapshot = await createDatabaseSnapshot(runtime, timestamp);
+      const databaseSnapshot = await createDatabaseSnapshot(
+        runtime,
+        timestamp,
+        signal,
+      );
       const backupFile = Bun.file(databaseSnapshot.tempBackupFile);
       snapshot = {
         archivePath: databaseSnapshot.tempBackupFile,
         cleanup: databaseSnapshot.cleanup,
         size: backupFile.size,
       };
+      signal.throwIfAborted();
       if (backupFile.size > runtime.config.maxBackupBytes) {
         throw new HttpError(413, "BACKUP_TOO_LARGE", "备份内容超过大小限制");
       }
@@ -143,12 +173,10 @@ export const handleBackupAndAuthRoute = async ({
           },
         },
       );
-    } catch (error: any) {
+    } catch (error) {
       await snapshot?.cleanup().catch(() => {});
       releaseBackupLock();
-      if (error instanceof HttpError) {
-        throw error;
-      }
+      assertBackupError(error, signal);
       console.error("[Backup] 创建数据库热备失败", error);
       throw new HttpError(
         500,

@@ -28,7 +28,6 @@ import {
 import { broadcastWorkspaceChanged } from "../data/cloudSync";
 import { onAuthRequired } from "../data/cloud-auth-events";
 import {
-  clearWorkspaceTrashCache,
   invalidateAllWorkspace,
   invalidateWorkspaceMetadata,
   invalidateWorkspaceScenes,
@@ -46,7 +45,7 @@ import {
   type NormalizedWorkspaceSceneOptions,
 } from "../data/workspace-queries";
 
-import { BoardCard } from "./WorkspaceBoardCard";
+import { BoardCard, type BoardContextMenuEvent } from "./WorkspaceBoardCard";
 import { WorkspaceBoardToolbar } from "./WorkspaceBoardToolbar";
 import { WorkspaceEmptyState } from "./WorkspaceEmptyState";
 import { WorkspaceHomeOverlays } from "./WorkspaceHomeOverlays";
@@ -219,15 +218,13 @@ export const WorkspaceHome = ({
 
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
   const showContextMenu = useCallback(
-    (
-      event: React.MouseEvent<HTMLElement>,
-      items: WorkspaceContextMenuItem[],
-    ) => {
+    (event: BoardContextMenuEvent, items: WorkspaceContextMenuItem[]) => {
       event.preventDefault();
       event.stopPropagation();
       const target =
         event.target instanceof Element ? event.target : event.currentTarget;
-      const keyboardTriggered = event.type === "click" && event.detail === 0;
+      const keyboardTriggered =
+        "key" in event || (event.type === "click" && event.detail === 0);
       const triggerBounds = event.currentTarget.getBoundingClientRect();
       setContextMenu({
         x: keyboardTriggered ? triggerBounds.left : event.clientX,
@@ -846,6 +843,7 @@ export const WorkspaceHome = ({
     if (
       !workspaceStats?.trashCount ||
       !Number.isSafeInteger(workspaceStats.trashCutoff) ||
+      !workspaceStats.trashDigest ||
       hasBatchActionPending ||
       isActionPending(action)
     ) {
@@ -864,13 +862,9 @@ export const WorkspaceHome = ({
           await clearCloudTrash(
             workspaceStats.trashCutoff,
             workspaceStats.trashCount,
+            workspaceStats.trashDigest,
           );
-          clearWorkspaceTrashCache(queryClient);
-          updateWorkspaceStatsCache(queryClient, (current) => ({
-            ...current,
-            trashCount: 0,
-          }));
-          notifyWorkspaceChanged();
+          notifyWorkspaceChanged(true);
         } catch (requestError: any) {
           if (requestError?.code === "TRASH_CHANGED") {
             setError("回收站内容已发生变化，请重新确认");
@@ -1166,7 +1160,7 @@ export const WorkspaceHome = ({
 
   const openBoardContextMenu = (
     scene: CloudSceneSummary,
-    event: React.MouseEvent<HTMLElement>,
+    event: BoardContextMenuEvent,
   ) => {
     const isSelected = selectedSceneIds.has(scene.id);
     const selectedCount = selectedScenes.length;
@@ -1265,10 +1259,8 @@ export const WorkspaceHome = ({
     () => ({
       toggleFavorite: (scene: CloudSceneSummary) =>
         boardActionsRef.current.handleToggleFavorite(scene),
-      contextMenu: (
-        scene: CloudSceneSummary,
-        event: React.MouseEvent<HTMLElement>,
-      ) => boardActionsRef.current.openBoardContextMenu(scene, event),
+      contextMenu: (scene: CloudSceneSummary, event: BoardContextMenuEvent) =>
+        boardActionsRef.current.openBoardContextMenu(scene, event),
     }),
     [],
   );

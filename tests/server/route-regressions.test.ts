@@ -709,6 +709,62 @@ describe("route failure and realtime regressions", () => {
     }
   });
 
+  it("orders thumbnail writes within a revision and remembers deletion without a file", async () => {
+    const { json, request } = setup();
+    const scenePath = "/api/scenes/preview_order";
+    await json("/api/scenes", { id: "preview_order" });
+    const updatePreview = (revision: number, version: number, method = "PUT") =>
+      request(`${scenePath}/thumbnail?revision=${revision}`, {
+        method,
+        headers: {
+          "Content-Type": "image/png",
+          "X-Thumbnail-Version": String(version),
+        },
+        body: method === "PUT" ? new Uint8Array([version]) : undefined,
+      });
+    const initial = await updatePreview(1, 200);
+    expect(initial.status).toBe(200);
+    const { thumbnail_file_id } = (await initial.json()) as {
+      thumbnail_file_id: string;
+    };
+
+    const changed = await json(
+      scenePath,
+      { elements: [{ id: "new", type: "rectangle" }], baseRevision: 1 },
+      "PUT",
+    );
+    expect(changed.status).toBe(200);
+    const slowerClock = await updatePreview(2, 100);
+    expect(slowerClock.status).toBe(200);
+    expect(await slowerClock.json()).toEqual({
+      success: true,
+      id: "preview_order",
+      thumbnail_file_id,
+    });
+    expect(
+      new Uint8Array(
+        await (await request(`/api/files/${thumbnail_file_id}`)).arrayBuffer(),
+      ),
+    ).toEqual(new Uint8Array([100]));
+
+    await json("/api/scenes", { id: "preview_no_file" });
+    const emptyPreviewPath = "/api/scenes/preview_no_file/thumbnail?revision=1";
+    const removed = await request(emptyPreviewPath, {
+      method: "DELETE",
+      headers: { "X-Thumbnail-Version": "102" },
+    });
+    expect(removed.status).toBe(200);
+    const lateUpload = await request(emptyPreviewPath, {
+      method: "PUT",
+      headers: { "Content-Type": "image/png", "X-Thumbnail-Version": "101" },
+      body: new Uint8Array([1]),
+    });
+    expect(await lateUpload.json()).toMatchObject({
+      thumbnail_file_id: null,
+      stale: true,
+    });
+  });
+
   it("rechecks thumbnail revisions after waiting for storage", async () => {
     const { runtime, json, request } = setup();
     await json("/api/scenes", { id: "queued_preview" });
@@ -935,16 +991,15 @@ describe("route failure and realtime regressions", () => {
         workspaceChanged = true;
       },
     };
-    const cutoff = Date.now();
-    const expectedCount = (
-      runtime.db
-        .query(
-          "SELECT COUNT(*) AS count FROM scenes WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
-        )
-        .get(cutoff) as { count: number }
-    ).count;
+    const { trashCutoff, trashCount, trashDigest } = (await (
+      await request("/api/workspace/stats")
+    ).json()) as {
+      trashCutoff: number;
+      trashCount: number;
+      trashDigest: string;
+    };
     const cleared = await request(
-      `/api/scenes/trash?before=${cutoff}&expectedCount=${expectedCount}`,
+      `/api/scenes/trash?before=${trashCutoff}&expectedCount=${trashCount}&digest=${trashDigest}`,
       { method: "DELETE" },
     );
     expect(cleared.status).toBe(200);

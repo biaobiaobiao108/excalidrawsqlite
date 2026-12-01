@@ -358,6 +358,7 @@ describe("cloud persistence server", () => {
       favoriteCount: 0,
       trashCount: 0,
       trashCutoff: expect.any(Number),
+      trashDigest: expect.stringMatching(/^[a-f0-9]{64}$/),
       tags: [],
     });
   });
@@ -421,11 +422,17 @@ describe("cloud persistence server", () => {
         favoriteCount: number;
         trashCount: number;
         trashCutoff: number;
+        trashDigest: string;
         tags: string[];
       }>(await request(handler, "/api/workspace/stats", { headers }));
     const initialStats = await readStats();
-    const { trashCutoff: initialTrashCutoff, ...initialCounts } = initialStats;
+    const {
+      trashCutoff: initialTrashCutoff,
+      trashDigest: initialDigest,
+      ...initialCounts
+    } = initialStats;
     expect(Number.isSafeInteger(initialTrashCutoff)).toBe(true);
+    expect(initialDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(initialCounts).toEqual({
       sceneCount: 105,
       favoriteCount: 53,
@@ -482,8 +489,9 @@ describe("cloud persistence server", () => {
         );
         expect(next.totalCount).toBe(count);
       }
-      const { trashCutoff, ...counts } = await readStats();
+      const { trashCutoff, trashDigest, ...counts } = await readStats();
       expect(Number.isSafeInteger(trashCutoff)).toBe(true);
+      expect(trashDigest).toMatch(/^[a-f0-9]{64}$/);
       expect(counts).toEqual(initialCounts);
     }
     const tagged = await readPage("/api/scenes?tag=精确");
@@ -502,8 +510,13 @@ describe("cloud persistence server", () => {
       { method: "PATCH", headers },
     );
     expect(updated.status).toBe(200);
-    const { trashCutoff: updatedCutoff, ...updatedCounts } = await readStats();
+    const {
+      trashCutoff: updatedCutoff,
+      trashDigest: updatedDigest,
+      ...updatedCounts
+    } = await readStats();
     expect(Number.isSafeInteger(updatedCutoff)).toBe(true);
+    expect(updatedDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(updatedCounts).toEqual({
       sceneCount: 105,
       favoriteCount: 54,
@@ -515,8 +528,13 @@ describe("cloud persistence server", () => {
       headers,
     });
     expect(deleted.status).toBe(200);
-    const { trashCutoff: deletedCutoff, ...deletedCounts } = await readStats();
+    const {
+      trashCutoff: deletedCutoff,
+      trashDigest: deletedDigest,
+      ...deletedCounts
+    } = await readStats();
     expect(Number.isSafeInteger(deletedCutoff)).toBe(true);
+    expect(deletedDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(deletedCounts).toEqual({
       sceneCount: 104,
       favoriteCount: 53,
@@ -528,9 +546,13 @@ describe("cloud persistence server", () => {
       headers,
     });
     expect(restored.status).toBe(200);
-    const { trashCutoff: restoredCutoff, ...restoredCounts } =
-      await readStats();
+    const {
+      trashCutoff: restoredCutoff,
+      trashDigest: restoredDigest,
+      ...restoredCounts
+    } = await readStats();
     expect(Number.isSafeInteger(restoredCutoff)).toBe(true);
+    expect(restoredDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(restoredCounts).toEqual({
       sceneCount: 105,
       favoriteCount: 54,
@@ -696,7 +718,7 @@ describe("cloud persistence server", () => {
   it("initializes the current versioned SQLite schema", () => {
     const { runtime } = createTestRuntime();
     expect(runtime.db.query("PRAGMA user_version").get()).toEqual({
-      user_version: 2,
+      user_version: 3,
     });
     expect(
       (
@@ -2156,6 +2178,7 @@ describe("cloud persistence server", () => {
     const trashStats = await responseJson<{
       trashCount: number;
       trashCutoff: number;
+      trashDigest: string;
     }>(
       await request(handler, "/api/workspace/stats", {
         headers: { Cookie: cookie },
@@ -2163,7 +2186,7 @@ describe("cloud persistence server", () => {
     );
     const clearTrashRes = await request(
       handler,
-      `/api/scenes/trash?before=${trashStats.trashCutoff}&expectedCount=${trashStats.trashCount}`,
+      `/api/scenes/trash?before=${trashStats.trashCutoff}&expectedCount=${trashStats.trashCount}&digest=${trashStats.trashDigest}`,
       {
         method: "DELETE",
         headers: { Cookie: cookie },
@@ -2202,17 +2225,33 @@ describe("cloud persistence server", () => {
       });
     }
 
+    const replacementId = "trash_snapshot_replacement";
+    await jsonRequest(
+      handler,
+      "/api/scenes",
+      { id: replacementId },
+      { headers },
+    );
     const firstSnapshot = await responseJson<{
       trashCount: number;
       trashCutoff: number;
+      trashDigest: string;
     }>(await request(handler, "/api/workspace/stats", { headers }));
     await request(handler, "/api/scenes/trash_snapshot_a/restore", {
       method: "POST",
       headers,
     });
+    await request(handler, `/api/scenes/${replacementId}`, {
+      method: "DELETE",
+      headers,
+    });
+    runtime.db.run("UPDATE scenes SET deleted_at = ? WHERE id = ?", [
+      firstSnapshot.trashCutoff,
+      replacementId,
+    ]);
     const stale = await request(
       handler,
-      `/api/scenes/trash?before=${firstSnapshot.trashCutoff}&expectedCount=${firstSnapshot.trashCount}`,
+      `/api/scenes/trash?before=${firstSnapshot.trashCutoff}&expectedCount=${firstSnapshot.trashCount}&digest=${firstSnapshot.trashDigest}`,
       { method: "DELETE", headers },
     );
     expect(stale.status).toBe(409);
@@ -2220,9 +2259,20 @@ describe("cloud persistence server", () => {
       code: "TRASH_CHANGED",
     });
 
+    expect(
+      await responseJson(
+        await request(handler, "/api/workspace/stats", { headers }),
+      ),
+    ).toMatchObject({ trashCount: firstSnapshot.trashCount });
+    await request(handler, `/api/scenes/${replacementId}/restore`, {
+      method: "POST",
+      headers,
+    });
+
     const secondSnapshot = await responseJson<{
       trashCount: number;
       trashCutoff: number;
+      trashDigest: string;
     }>(await request(handler, "/api/workspace/stats", { headers }));
     await jsonRequest(
       handler,
@@ -2241,7 +2291,7 @@ describe("cloud persistence server", () => {
 
     const cleared = await request(
       handler,
-      `/api/scenes/trash?before=${secondSnapshot.trashCutoff}&expectedCount=${secondSnapshot.trashCount}`,
+      `/api/scenes/trash?before=${secondSnapshot.trashCutoff}&expectedCount=${secondSnapshot.trashCount}&digest=${secondSnapshot.trashDigest}`,
       { method: "DELETE", headers },
     );
     expect(cleared.status).toBe(200);
@@ -2553,7 +2603,24 @@ describe("cloud persistence server", () => {
         .get(thumbnailResult.thumbnail_file_id),
     ).toEqual({ storage_path: thumbnailResult.thumbnail_file_id });
 
-    // Test DELETE thumbnail with version check
+    const currentThumbnail = await request(
+      handler,
+      "/api/scenes/scene_metadata/thumbnail?revision=2",
+      {
+        method: "PUT",
+        headers: {
+          Cookie: cookie,
+          "Content-Type": "image/jpeg",
+          "X-Thumbnail-Version": "104",
+        },
+        body: new Uint8Array([255, 216, 255, 217]),
+      },
+    );
+    expect(currentThumbnail.status).toBe(200);
+    expect(await responseJson(currentThumbnail)).toMatchObject({
+      thumbnail_file_id: thumbnailResult.thumbnail_file_id,
+    });
+
     const staleDelete = await request(
       handler,
       "/api/scenes/scene_metadata/thumbnail",

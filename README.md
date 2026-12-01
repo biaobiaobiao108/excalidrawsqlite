@@ -33,7 +33,7 @@
 
 SQLite 以 schema 基线和 `PRAGMA user_version` 标记版本；启动时从当前版本按连续步骤逐个执行事务化迁移。无版本的旧数据库仅在完整 schema 与基线或已登记的历史结构匹配时接纳并升级。未知版本、缺失迁移、迁移失败或 schema 漂移都会停止启动，不会猜测修复；若旧库有重名文件夹，也需要先人工处理。正式发布后不修改基线或历史迁移，只追加新的迁移。升级前请导出并确认一份完整备份。
 
-从 schema 1 升级到 schema 2 时会删除未使用的画板哈希列并重写画板表；数据库较大时启动可能需要额外时间和磁盘空间。旧版本不能直接打开升级后的数据库，回退时须恢复升级前的完整备份。
+从 schema 1 升级到 schema 2 时会删除未使用的画板哈希列并重写画板表；数据库较大时启动可能需要额外时间和磁盘空间。schema 3 增加缩略图修订号与上传顺序字段，保留现有缩略图。旧版本不能直接打开升级后的数据库，回退时须恢复升级前的完整备份。
 
 ## ✨ 核心特性详解
 
@@ -576,7 +576,7 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 | `DELETE` | `/api/scenes/:id`           | 软删除画板至回收站；回收站内画板可传 `permanent=true&revision=N` 彻底删除                                    |
 | `GET`    | `/api/scenes/trash`         | 获取回收站画板 keyset 分页；支持同样的分页参数                                                            |
 | `POST`   | `/api/scenes/:id/restore`   | 从回收站还原指定画板                                                                                      |
-| `DELETE` | `/api/scenes/trash`         | 按 `before` 时间与 `expectedCount` 快照清空回收站；快照过期返回 `409 TRASH_CHANGED`                       |
+| `DELETE` | `/api/scenes/trash`         | 使用工作台统计中的 `trashCutoff`、`trashCount` 和 `trashDigest`，分别传入 `before`、`expectedCount` 和 `digest` 清空回收站；快照过期返回 `409 TRASH_CHANGED`                       |
 | `GET`    | `/api/folders`              | 获取文件夹列表及各文件夹画板计数                                                                          |
 | `POST`   | `/api/folders`              | 新建文件夹                                                                                                |
 | `PATCH`  | `/api/folders/:id`          | 重命名文件夹                                                                                              |
@@ -593,7 +593,7 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 1. **数据目录组成**：
    - 挂载点 `./data` 包含 `excalidraw.db`、SQLite WAL 文件与 `files/` 实体图片目录。
 2. **完整备份**：
-   - 请求 `/api/backup/full`，获取包含最新数据库快照和全部附件的 `.tar` 归档。
+   - 请求 `/api/backup/full`，获取包含最新数据库快照和全部附件的 `.tar` 归档。数据库快照不含登录会话，恢复后需重新登录。
    - 本项目面向单人自托管，备份是低频操作，预期在暂停编辑时手动执行。SQLite 快照由 Worker 使用 `VACUUM INTO` 生成；完整备份在短暂持有存储变更锁时冻结数据库与附件版本，随后按流式方式写入 tar，不在主线程同步复制文件。
 3. **数据恢复**：
    - 恢复前先停止容器服务：

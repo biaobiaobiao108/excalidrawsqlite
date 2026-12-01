@@ -85,6 +85,7 @@ export type CloudWorkspaceStats = {
   favoriteCount: number;
   trashCount: number;
   trashCutoff: number;
+  trashDigest: string;
   tags: string[];
 };
 
@@ -524,6 +525,7 @@ export async function permanentlyDeleteCloudScenes(
 export async function clearCloudTrash(
   trashCutoff: number,
   expectedCount: number,
+  digest: string,
 ): Promise<{
   success: boolean;
   deletedCount: number;
@@ -531,6 +533,7 @@ export async function clearCloudTrash(
   const params = new URLSearchParams({
     before: String(trashCutoff),
     expectedCount: String(expectedCount),
+    digest,
   });
   return fetchJson<{ success: boolean; deletedCount: number }>(
     `/api/scenes/trash?${params}`,
