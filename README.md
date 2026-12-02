@@ -596,12 +596,19 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
    - 请求 `/api/backup/full`，获取包含最新数据库快照和全部附件的 `.tar` 归档。数据库快照不含登录会话，恢复后需重新登录。
    - 本项目面向单人自托管，备份是低频操作，预期在暂停编辑时手动执行。SQLite 快照由 Worker 使用 `VACUUM INTO` 生成；完整备份在短暂持有存储变更锁时冻结数据库与附件版本，随后按流式方式写入 tar，不在主线程同步复制文件。
 3. **数据恢复**：
-   - 恢复前先停止容器服务：
+   - 将完整 `.tar` 备份放在 `./data` 之外。从 Compose 文件所在目录执行以下命令，并将第一行改为备份的实际路径。服务停止后，旧数据目录会整体移到单独的位置，旧的 SQLite WAL 和附件随目录一并保留。
      ```bash
-     docker compose down
+     archive=/path/to/excalidraw-full-backup.tar
+     test -r "$archive" &&
+       docker compose down &&
+       previous_data=$(mktemp -d ./data-before-restore.XXXXXX) &&
+       mv ./data "$previous_data/" &&
+       mkdir ./data &&
+       tar -xf "$archive" -C ./data &&
+       test -s ./data/excalidraw.db &&
+       mkdir -p ./data/files
      ```
-   - 将备份解压并整体覆盖宿主机的 `./data` 目录（确保包含 `excalidraw.db` 和 `files/`）。
-   - 重新启动容器即可完整恢复所有画板与图片资源。
+   - 上述命令全部成功后，运行 `docker compose up -d`，打开画板检查内容和图片。旧目录保存在 `"$previous_data/data"`，可以用于回退。
 
 ---
 

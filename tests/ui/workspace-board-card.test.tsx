@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 import { BoardCard } from "../../excalidraw-app/components/WorkspaceBoardCard";
 import type { CloudSceneSummary } from "../../excalidraw-app/data/cloudStorage";
+
+const repairSceneThumbnail = mock(async () => "thumb-1");
+mock.module("../../excalidraw-app/data/repairSceneThumbnail", () => ({
+  repairSceneThumbnail,
+}));
 
 const scene = (overrides: Partial<CloudSceneSummary> = {}) =>
   ({
@@ -68,6 +79,63 @@ describe("workspace board card thumbnails", () => {
       screen.getAllByRole("button", { name: "打开画板“画板”" })[0],
     );
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("limits repair to once per revision, including after a thumbnail update", async () => {
+    const OriginalObserver = globalThis.IntersectionObserver;
+    const observed = mock();
+    globalThis.IntersectionObserver = class extends OriginalObserver {
+      constructor(private readonly callback: IntersectionObserverCallback) {
+        super(callback);
+      }
+
+      override observe(target: Element) {
+        observed(target);
+        queueMicrotask(() =>
+          this.callback(
+            [{ target, isIntersecting: true } as IntersectionObserverEntry],
+            this,
+          ),
+        );
+      }
+    };
+    try {
+      const card = (overrides: Partial<CloudSceneSummary> = {}) => (
+        <BoardCard
+          scene={scene(overrides)}
+          onOpen={() => {}}
+          onToggleFavorite={() => {}}
+          onOpenContextMenu={() => {}}
+          onToggleSelection={() => {}}
+          hasSelectionActive={false}
+        />
+      );
+      const { rerender } = render(card());
+      const preview = () => screen.getByRole("img", { name: "画板 预览" });
+      fireEvent.error(preview());
+
+      await waitFor(() =>
+        expect(preview().getAttribute("src")).toContain("repair=1"),
+      );
+      expect(repairSceneThumbnail).toHaveBeenCalledTimes(1);
+      fireEvent.error(preview());
+      expect(screen.getByText("预览暂不可用")).toBeTruthy();
+
+      rerender(card({ thumbnailVersion: 2 }));
+      expect(preview().getAttribute("src")).toContain("&t=2");
+      fireEvent.error(preview());
+      expect(screen.getByText("预览暂不可用")).toBeTruthy();
+      expect(observed).toHaveBeenCalledTimes(1);
+
+      rerender(card({ revision: 2, thumbnailVersion: 2 }));
+      fireEvent.error(preview());
+      await waitFor(() =>
+        expect(preview().getAttribute("src")).toContain("repair=2"),
+      );
+      expect(repairSceneThumbnail).toHaveBeenCalledTimes(2);
+    } finally {
+      globalThis.IntersectionObserver = OriginalObserver;
+    }
   });
 });
 

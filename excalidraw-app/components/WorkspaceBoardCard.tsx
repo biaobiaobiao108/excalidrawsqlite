@@ -70,30 +70,29 @@ const BoardThumbnail = ({
   eager?: boolean;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const repairAttempted = useRef(false);
   const [repaired, setRepaired] = useState<{
-    revision: number;
     sourceThumbnailId: string | null;
     id: string;
   } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [repairNonce, setRepairNonce] = useState(0);
+  const [failedSrc, setFailedSrc] = useState<string | null>();
   const repairedId =
-    repaired?.revision === scene.revision &&
-    repaired.sourceThumbnailId === scene.thumbnail_file_id
+    repaired?.sourceThumbnailId === scene.thumbnail_file_id
       ? repaired.id
       : null;
   const thumbnailId = repairedId || scene.thumbnail_file_id;
+  const src = thumbnailId
+    ? `/api/files/${encodeURIComponent(thumbnailId)}?v=${scene.updated_at}${scene.thumbnailVersion ? `&t=${scene.thumbnailVersion}` : ""}${repairedId ? `&repair=${scene.revision}` : ""}`
+    : null;
+  const failed = failedSrc === src;
+  const forceRepair = src !== null && failed;
   const needsRepair =
     (!thumbnailId || failed) &&
     (scene.element_count || 0) > 0 &&
     !scene.deleted_at;
 
   useEffect(() => {
-    setFailed(false);
-  }, [scene.id, scene.revision, scene.thumbnail_file_id]);
-
-  useEffect(() => {
-    if (!needsRepair || !containerRef.current) {
+    if (!needsRepair || repairAttempted.current || !containerRef.current) {
       return;
     }
     let cancelled = false;
@@ -104,9 +103,12 @@ const BoardThumbnail = ({
       }
       observer.disconnect();
       cancelQueued = thumbnailRepairQueue.schedule(async () => {
-        if (cancelled) {
+        if (cancelled || repairAttempted.current) {
           return;
         }
+        // Repair also publishes a thumbnail event. Keep the retry limit for
+        // this board revision even when that event changes the image URL.
+        repairAttempted.current = true;
         try {
           const { repairSceneThumbnail } =
             await import("../data/repairSceneThumbnail");
@@ -114,23 +116,21 @@ const BoardThumbnail = ({
             scene.id,
             scene.revision,
             () => cancelled,
-            failed,
+            forceRepair,
           );
           if (!cancelled) {
             if (id) {
-              setFailed(false);
               setRepaired({
-                revision: scene.revision,
                 sourceThumbnailId: scene.thumbnail_file_id,
                 id,
               });
             } else {
-              setFailed(true);
+              setFailedSrc(src);
             }
           }
         } catch {
           if (!cancelled) {
-            setFailed(true);
+            setFailedSrc(src);
           }
         }
       });
@@ -145,13 +145,12 @@ const BoardThumbnail = ({
     scene.id,
     scene.revision,
     scene.thumbnail_file_id,
-    scene.thumbnailVersion,
     needsRepair,
-    failed,
-    repairNonce,
+    forceRepair,
+    src,
   ]);
 
-  if (!thumbnailId || failed) {
+  if (!src || failed) {
     return (
       <EmptyThumbnail
         containerRef={containerRef}
@@ -168,16 +167,13 @@ const BoardThumbnail = ({
   return (
     <div ref={containerRef} className="board-thumbnail">
       <img
-        src={`/api/files/${encodeURIComponent(thumbnailId)}?v=${scene.updated_at}${scene.thumbnailVersion ? `&t=${scene.thumbnailVersion}` : ""}`}
+        src={src}
         alt={`${scene.name} 预览`}
         width={640}
         height={400}
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "low"}
-        onError={() => {
-          setFailed(true);
-          setRepairNonce((value) => value + 1);
-        }}
+        onError={() => setFailedSrc(src)}
       />
     </div>
   );
@@ -319,7 +315,11 @@ export const BoardCard = React.memo(
             className="board-card-open is-disabled"
             title="已在回收站中，还原后可打开"
           >
-            <BoardThumbnail scene={scene} eager={eager} />
+            <BoardThumbnail
+              key={`${scene.id}:${scene.revision}`}
+              scene={scene}
+              eager={eager}
+            />
             <span className="board-card-title" title={sceneName}>
               {sceneName}
             </span>
@@ -333,7 +333,11 @@ export const BoardCard = React.memo(
               type="button"
               aria-label={`打开画板“${sceneName}”`}
             >
-              <BoardThumbnail scene={scene} eager={eager} />
+              <BoardThumbnail
+                key={`${scene.id}:${scene.revision}`}
+                scene={scene}
+                eager={eager}
+              />
             </button>
             <button
               className="board-card-title"
