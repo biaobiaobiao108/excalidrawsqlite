@@ -349,7 +349,6 @@ const _debugRenderer = (
     viewBackgroundColor: "transparent",
   });
 
-  // Apply zoom
   context.save();
   context.translate(
     appState.scrollX * appState.zoom.value,

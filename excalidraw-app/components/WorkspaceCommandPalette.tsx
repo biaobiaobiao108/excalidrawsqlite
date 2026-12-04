@@ -287,7 +287,6 @@ export const WorkspaceCommandPalette: React.FC<
   const commandListRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Load recents on initial render / open
   useEffect(() => {
     if (isOpen) {
       setQuery("");

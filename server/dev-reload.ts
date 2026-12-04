@@ -29,7 +29,6 @@ export const handleDevReloadRequest = (req: Request): Response => {
     { once: true },
   );
 
-  // Initial handshake message
   writer
     .write(new TextEncoder().encode("retry: 1500\ndata: connected\n\n"))
     .catch(() => {});

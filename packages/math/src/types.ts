@@ -1,6 +1,4 @@
-//
 // Measurements
-//
 
 /**
  * By definition one radian is the angle subtended at the centre
@@ -14,18 +12,14 @@ export type Radians = number & { _brand: "excalimath__radian" };
  */
 export type Degrees = number & { _brand: "excalimath_degree" };
 
-//
 // Range
-//
 
 /**
  * A number range which includes the start and end numbers in the range.
  */
 export type InclusiveRange = [number, number] & { _brand: "excalimath_degree" };
 
-//
 // Point
-//
 
 /**
  * Represents a 2D position in world/canvas/scene space. A
@@ -81,9 +75,7 @@ export type LineSegment<P extends GlobalPoint | LocalPoint> = [a: P, b: P] & {
   _brand: "excalimath_linesegment";
 };
 
-//
 // Vector
-//
 
 /**
  * Represents a 2D vector
@@ -112,9 +104,7 @@ export type Rectangle<P extends GlobalPoint | LocalPoint> = [a: P, b: P] & {
   _brand: "excalimath__rectangle";
 };
 
-//
 // Polygon
-//
 
 /**
  * A polygon is a closed shape by connecting the given points
@@ -124,9 +114,7 @@ export type Polygon<Point extends GlobalPoint | LocalPoint> = Point[] & {
   _brand: "excalimath_polygon";
 };
 
-//
 // Curve
-//
 
 /**
  * Cubic bezier curve with four control points

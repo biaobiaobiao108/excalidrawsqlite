@@ -206,8 +206,6 @@ export class LinearElementEditor {
     this.isEditing = isEditing;
   }
 
-  // static methods
-
   static POINT_HANDLE_SIZE = 10;
 
   /**
@@ -311,7 +309,6 @@ export class LinearElementEditor {
       linearElementEditor.customLineAngle ??
       determineCustomLinearAngle(pivotPoint, element.points[idx]);
 
-    // Determine if point movement should happen and how much
     let deltaX = 0;
     let deltaY = 0;
     if (shouldRotateWithDiscreteAngle(event)) {
@@ -342,7 +339,6 @@ export class LinearElementEditor {
       deltaY = newDraggingPointPosition[1] - point[1];
     }
 
-    // Apply the point movement if needed
     let suggestedBinding: AppState["suggestedBinding"] = null;
     const { positions, updates } = pointDraggingUpdates(
       [idx],
@@ -383,7 +379,6 @@ export class LinearElementEditor {
       }
     }
 
-    // Move the arrow over the bindable object in terms of z-index
     if (isBindingElement(element)) {
       moveArrowAboveBindable(
         LinearElementEditor.getPointGlobalCoordinates(
@@ -498,9 +493,7 @@ export class LinearElementEditor {
       lastClickedPoint = element.points.length - 1;
     }
 
-    // point that's being dragged (out of all selected points)
     const draggingPoint = element.points[lastClickedPoint];
-    // The adjacent point to the one dragged point
     const pivotPoint =
       element.points[lastClickedPoint === 0 ? 1 : lastClickedPoint - 1];
     const singlePointDragged = selectedPointsIndices.length === 1;
@@ -512,7 +505,6 @@ export class LinearElementEditor {
       element.points.length - 1,
     );
 
-    // Determine if point movement should happen and how much
     let deltaX = 0;
     let deltaY = 0;
     if (shouldRotateWithDiscreteAngle(event) && singlePointDragged) {
@@ -542,7 +534,6 @@ export class LinearElementEditor {
       deltaY = newDraggingPointPosition[1] - draggingPoint[1];
     }
 
-    // Apply the point movement if needed
     let suggestedBinding: AppState["suggestedBinding"] = null;
     const { positions, updates } = pointDraggingUpdates(
       selectedPointsIndices,
@@ -585,7 +576,6 @@ export class LinearElementEditor {
       }
     }
 
-    // Move the arrow over the bindable object in terms of z-index
     if (isBindingElement(element) && startIsSelected !== endIsSelected) {
       moveArrowAboveBindable(
         LinearElementEditor.getPointGlobalCoordinates(
@@ -1416,7 +1406,6 @@ export class LinearElementEditor {
     };
   }
 
-  // element-mutating methods
   static duplicateSelectedPoints(appState: AppState, scene: Scene): AppState {
     invariant(
       appState.selectedLinearElement?.isEditing,
@@ -2298,7 +2287,6 @@ const pointDraggingUpdates = (
     };
   }
 
-  // Generate the next bindings for the arrow
   const updates: PointMoveOtherUpdates = {
     suggestedBinding: null,
   };

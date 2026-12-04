@@ -100,7 +100,6 @@ export const isFocusPointVisible = (
   );
 };
 
-// Updates the arrow endpoints in "orbit" configuration
 const focusPointUpdate = (
   arrow: NonDeleted<ExcalidrawArrowElement>,
   bindableElement: ExcalidrawBindableElement | null,
@@ -124,7 +123,6 @@ const focusPointUpdate = (
       ? originalAdjacentBinding
       : arrow[adjacentBindingField];
 
-  // Update the dragged focus point related end
   if (currentBinding && bindableElement) {
     const boundToSameElement =
       bindableElement &&
@@ -157,7 +155,6 @@ const focusPointUpdate = (
     }
   }
 
-  // Also update the adjacent end if it has a binding
   if (adjacentBinding && adjacentBinding.mode === "orbit") {
     const adjacentBindableElement = elementsMap.get(
       adjacentBinding.elementId,
@@ -168,7 +165,6 @@ const focusPointUpdate = (
       isBindableElement(adjacentBindableElement) &&
       isBindingEnabled(appState)
     ) {
-      // Same shape bound on both ends
       const boundToSameElementAfterUpdate =
         bindableElement && adjacentBinding.elementId === bindableElement.id;
       if (boundToSameElementAfterUpdate) {
@@ -222,7 +218,6 @@ export const handleFocusPointDrag = (
     elementsMap,
   );
 
-  // Sanity checks
   if (
     !arrow ||
     !isBindingElement(arrow) ||
@@ -250,9 +245,7 @@ export const handleFocusPointDrag = (
     maxBindingDistance_simple(appState.zoom),
   );
 
-  // Hovering a bindable element
   if (hit && isBindingEnabled(appState)) {
-    // Break existing binding if bound to another shape or if binding is disabled
     if (arrow[bindingField] && hit.id !== binding?.elementId) {
       unbindBindingElement(
         arrow,
@@ -261,7 +254,6 @@ export const handleFocusPointDrag = (
       );
     }
 
-    // Handle binding mode switch
     const newMode =
       switchToInsideBinding && arrow[bindingField]?.mode === "orbit"
         ? "inside"
@@ -269,7 +261,6 @@ export const handleFocusPointDrag = (
           ? "orbit"
           : null;
 
-    // If no existing binding, create it
     if (!arrow[bindingField] || newMode) {
       bindBindingElement(
         arrow,
@@ -296,7 +287,6 @@ export const handleFocusPointDrag = (
       },
     });
   } else {
-    // Not hovering any bindable element, move the arrow endpoint
     const pointUpdates: PointsPositionUpdates = new Map();
     const pointIndex = isStartBinding ? 0 : arrow.points.length - 1;
     pointUpdates.set(pointIndex, {
@@ -352,7 +342,6 @@ export const handleFocusPointPointerDown = (
   );
   const hitThreshold = (FOCUS_POINT_SIZE * 1.5) / appState.zoom.value;
 
-  // Check start binding focus point
   if (arrow.startBinding?.elementId) {
     const bindableElement = elementsMap.get(arrow.startBinding.elementId);
     if (
@@ -388,7 +377,6 @@ export const handleFocusPointPointerDown = (
     }
   }
 
-  // Check end binding focus point (only if start not already hit)
   if (arrow.endBinding?.elementId) {
     const bindableElement = elementsMap.get(arrow.endBinding.elementId);
     if (
@@ -446,7 +434,6 @@ export const handleFocusPointPointerUp = (
   );
   invariant(arrow, "Arrow must be in the scene");
 
-  // Clean up
   const bindingKey =
     linearElementEditor.draggedFocusPointBinding === "start"
       ? "startBinding"
@@ -476,7 +463,6 @@ export const handleFocusPointPointerUp = (
     });
   }
 
-  // Record the new bound element
   const boundElement =
     boundElementId && scene.getNonDeletedElementsMap().get(boundElementId);
   if (boundElement) {
@@ -509,7 +495,6 @@ export const handleFocusPointHover = (
   const pointerPos = pointFrom(scenePointerX, scenePointerY);
   const hitThreshold = (FOCUS_POINT_SIZE * 1.5) / appState.zoom.value;
 
-  // Check start binding focus point
   if (arrow.startBinding?.elementId) {
     const bindableElement = elementsMap.get(arrow.startBinding.elementId);
     if (
@@ -538,7 +523,6 @@ export const handleFocusPointHover = (
     }
   }
 
-  // Check end binding focus point (only if start not already hovered)
   if (arrow.endBinding?.elementId) {
     const bindableElement = elementsMap.get(arrow.endBinding.elementId);
     if (

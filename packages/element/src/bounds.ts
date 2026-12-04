@@ -638,7 +638,6 @@ export const getMinMaxXYFromCurvePathOps = (
       // There are only four operation types:
       // move, bcurveTo, lineTo, and curveTo
       if (op === "move") {
-        // change starting point
         const p: GlobalPoint | undefined = pointFromArray(data);
         invariant(p != null, "Op data is not a point");
         currentP = p;
@@ -853,7 +852,6 @@ export const getArrowheadPoints = (
     arrowhead === "cardinality_many" ||
     arrowhead === "cardinality_one_or_many"
   ) {
-    // swap (xs, ys) with (x2, y2)
     const [x3, y3] = pointRotateRads(
       pointFrom(tx, ty),
       pointFrom(xs, ys),
@@ -1068,10 +1066,8 @@ export const getResizedElementAbsoluteCoords = (
   let bounds: Bounds;
 
   if (isFreeDrawElement(element)) {
-    // Free Draw
     bounds = getBoundsFromPoints(points);
   } else {
-    // Line
     const gen = rough.generator();
     const curve = !element.roundness
       ? gen.linearPath(

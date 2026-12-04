@@ -39,12 +39,6 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// function HB_TAG(str) {
-//   return str.split("").reduce((a, ch) => {
-//     return (a << 8) + ch.charCodeAt(0);
-//   }, 0);
-// }
-
 function subset(
   hbSubsetWasm: any,
   heapu8: Uint8Array,

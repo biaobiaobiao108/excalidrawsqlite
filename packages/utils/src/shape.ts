@@ -112,7 +112,6 @@ type RectangularElement =
   | ExcalidrawTextElement
   | ExcalidrawSelectionElement;
 
-// polygon
 export const getPolygonShape = <Point extends GlobalPoint | LocalPoint>(
   element: RectangularElement,
 ): GeometricShape<Point> => {
@@ -147,7 +146,6 @@ export const getPolygonShape = <Point extends GlobalPoint | LocalPoint>(
   };
 };
 
-// return the selection box for an element, possibly rotated as well
 export const getSelectionBoxShape = <Point extends GlobalPoint | LocalPoint>(
   element: ExcalidrawElement,
   elementsMap: ElementsMap,
@@ -162,7 +160,6 @@ export const getSelectionBoxShape = <Point extends GlobalPoint | LocalPoint>(
   y1 -= padding;
   y2 += padding;
 
-  //const angleInDegrees = angleToDegrees(element.angle);
   const center = pointFrom(cx, cy);
   const topLeft = pointRotateRads(pointFrom(x1, y1), center, element.angle);
   const topRight = pointRotateRads(pointFrom(x2, y1), center, element.angle);
@@ -175,7 +172,6 @@ export const getSelectionBoxShape = <Point extends GlobalPoint | LocalPoint>(
   } as GeometricShape<Point>;
 };
 
-// ellipse
 export const getEllipseShape = <Point extends GlobalPoint | LocalPoint>(
   element: ExcalidrawEllipseElement,
 ): GeometricShape<Point> => {
@@ -206,7 +202,6 @@ export const getCurvePathOps = (shape: Drawable): Op[] => {
   return shape.sets[0].ops;
 };
 
-// linear
 export const getCurveShape = <Point extends GlobalPoint | LocalPoint>(
   roughShape: Drawable,
   startingPoint: Point = pointFrom(0, 0),

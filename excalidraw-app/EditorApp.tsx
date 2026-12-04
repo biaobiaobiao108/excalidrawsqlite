@@ -153,8 +153,6 @@ const ExcalidrawWrapper = (props: {
 
   const [langCode, setLangCode] = useAppLangCode();
 
-  // initial state
-
   const initialStatePromiseRef = useRef<{
     promise: ResolvablePromise<ExcalidrawInitialDataState | null>;
   }>({ promise: null! });
@@ -195,7 +193,6 @@ const ExcalidrawWrapper = (props: {
     }
   }, [excalidrawAPI]);
 
-  // Cloud Whiteboard (SQLite) State & Handlers
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const authSceneIdsRef = useRef(new Set<string>());
   const [showOtherDrafts, setShowOtherDrafts] = useState(false);
@@ -1269,7 +1266,6 @@ const ExcalidrawWrapper = (props: {
     }
   }, []);
 
-  // Hoisted loadImages
   const loadImages = useCallback(
     (data: ResolutionType<typeof initializeScene>, isInitialLoad = false) => {
       if (!data.scene || !excalidrawAPI || data.cloudScene) {

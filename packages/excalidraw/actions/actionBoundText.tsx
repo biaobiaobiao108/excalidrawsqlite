@@ -281,7 +281,6 @@ export const actionWrapTextInContainer = register({
           frameId: textElement.frameId,
         });
 
-        // update bindings
         if (textElement.boundElements?.length) {
           const linearElementIds = textElement.boundElements
             .filter((ele) => ele.type === "arrow")

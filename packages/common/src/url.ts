@@ -21,7 +21,6 @@ export const isLocalLink = (link: string | null) => {
 export const toValidURL = (link: string) => {
   link = normalizeLink(link);
 
-  // make relative links into fully-qualified urls
   if (link.startsWith("/")) {
     return `${location.origin}${link}`;
   }

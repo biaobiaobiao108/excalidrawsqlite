@@ -159,7 +159,6 @@ export const orderByFractionalIndex = (
         return 1;
       }
 
-      // break ties based on the element id
       return a.id < b.id ? -1 : 1;
     }
 
@@ -180,7 +179,6 @@ export const syncMovedIndices = (
     const elementsMap = arrayToMap(elements);
     const indicesGroups = getMovedIndicesGroups(elements, movedElements);
 
-    // try generatating indices, throws on invalid movedElements
     const elementsUpdates = generateIndices(elements, indicesGroups);
     const elementsCandidates = elements.map((x) => {
       const elementUpdates = elementsUpdates.get(x);
@@ -192,7 +190,6 @@ export const syncMovedIndices = (
       return x;
     });
 
-    // ensure next indices are valid before mutation, throws on invalid ones
     validateFractionalIndices(
       elementsCandidates,
       // we don't autofix invalid bound text indices, hence don't include it in the validation
@@ -208,7 +205,6 @@ export const syncMovedIndices = (
       mutateElement(element, elementsMap, { index });
     }
   } catch (e) {
-    // fallback to default sync
     syncInvalidIndices(elements);
   }
 
@@ -338,7 +334,6 @@ const getInvalidIndicesGroups = (elements: readonly ExcalidrawElement[]) => {
       return [upperBound, upperBoundIndex];
     }
 
-    // set the current upperBoundIndex as the starting point
     let i = upperBoundIndex;
     while (++i < elements.length) {
       const candidate = elements[i]?.index;
@@ -363,7 +358,6 @@ const getInvalidIndicesGroups = (elements: readonly ExcalidrawElement[]) => {
     [upperBound, upperBoundIndex] = getUpperBound(i);
 
     if (!isValidFractionalIndex(current, lowerBound, upperBound)) {
-      // push the lower bound index as the first item
       const indicesGroup = [lowerBoundIndex, i];
 
       while (++i < elements.length) {
@@ -375,14 +369,12 @@ const getInvalidIndicesGroups = (elements: readonly ExcalidrawElement[]) => {
           break;
         }
 
-        // assign bounds only for the moved elements
         [lowerBound, lowerBoundIndex] = [nextLowerBound, nextLowerBoundIndex];
         [upperBound, upperBoundIndex] = [nextUpperBound, nextUpperBoundIndex];
 
         indicesGroup.push(i);
       }
 
-      // push the upper bound index as the last item
       indicesGroup.push(upperBoundIndex);
       indicesGroups.push(indicesGroup);
     } else {
@@ -403,7 +395,6 @@ const isValidFractionalIndex = (
   }
 
   try {
-    // Format validation
     validateOrderKey(index);
   } catch {
     return false;
@@ -414,16 +405,13 @@ const isValidFractionalIndex = (
   }
 
   if (!predecessor && successor) {
-    // first element
     return index < successor;
   }
 
   if (predecessor && !successor) {
-    // last element
     return predecessor < index;
   }
 
-  // only element in the array
   return !!index;
 };
 

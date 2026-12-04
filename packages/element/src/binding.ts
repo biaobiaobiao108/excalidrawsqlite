@@ -94,13 +94,11 @@ export type BindingStrategy =
       element: NonDeleted<ExcalidrawBindableElement>;
       focusPoint: GlobalPoint;
     }
-  // Break the binding
   | {
       mode: null;
       element?: undefined;
       focusPoint?: undefined;
     }
-  // Keep the existing binding
   | {
       mode: undefined;
       element?: undefined;
@@ -342,7 +340,6 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
   );
   const hit = getHoveredElementForBinding(point, elements, elementsMap);
 
-  // With new arrows this handles the binding at arrow creation
   if (startDragged) {
     if (hit) {
       start = {
@@ -357,11 +354,9 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
     return { start, end };
   }
 
-  // With new arrows it represents the continuous dragging of the end point
   if (endDragged) {
     const origin = appState?.selectedLinearElement?.initialState.origin;
 
-    // Inside -> inside binding
     if (hit && arrow.startBinding?.elementId === hit.id) {
       const center = pointFrom<GlobalPoint>(
         hit.x + hit.width / 2,
@@ -382,7 +377,6 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
       };
     }
 
-    // Check and handle nested shapes
     if (hit && arrow.startBinding) {
       const startBinding = arrow.startBinding;
       const allHits = getAllHoveredElementAtPoint(point, elements, elementsMap);
@@ -411,7 +405,6 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
       }
     }
 
-    // Inside -> outside binding
     if (arrow.startBinding && arrow.startBinding.elementId !== hit?.id) {
       const otherElement = elementsMap.get(
         arrow.startBinding.elementId,
@@ -428,7 +421,6 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
           : (origin ?? pointFrom<GlobalPoint>(arrow.x, arrow.y)),
       };
 
-      // We are hovering another element with the end point
       const isNested =
         hit &&
         isBindableElementInsideOtherBindable(otherElement, hit, elementsMap);
@@ -451,7 +443,6 @@ const bindingStrategyForNewSimpleArrowEndpointDragging = (
       };
     }
 
-    // No start binding
     if (!arrow.startBinding) {
       if (hit) {
         const isInsideBinding =
@@ -534,7 +525,6 @@ const bindingStrategyForSimpleArrowEndpointDragging_complex = (
     return { current: { mode: null }, other };
   }
 
-  // Already inside binding over the same hit element should remain inside bound
   if (
     hit.id === currentBinding?.elementId &&
     currentBinding.mode === "inside"
@@ -545,27 +535,19 @@ const bindingStrategyForSimpleArrowEndpointDragging_complex = (
     };
   }
 
-  // The dragged point is inside the hovered bindable element
   if (oppositeBinding) {
-    // The opposite binding is on the same element
     if (oppositeBinding.elementId === hit.id) {
-      // The opposite binding is on the binding gap of the same element
       if (oppositeBinding.mode === "orbit") {
         current = { element: hit, mode: "orbit", focusPoint: point };
         other = { mode: finalize ? null : undefined };
 
         return { current, other: isMultiPoint ? { mode: undefined } : other };
-      }
-      // The opposite binding is inside the same element
-      else {
+      } else {
         current = { element: hit, mode: "inside", focusPoint: point };
 
         return { current, other: isMultiPoint ? { mode: undefined } : other };
       }
-    }
-    // The opposite binding is on a different element (or nested)
-    else {
-      // Handle the nested element case
+    } else {
       if (isOverlapping && oppositeElement && !otherIsTransparent) {
         current = {
           element: oppositeElement,
@@ -582,9 +564,7 @@ const bindingStrategyForSimpleArrowEndpointDragging_complex = (
 
       return { current, other: isMultiPoint ? { mode: undefined } : other };
     }
-  }
-  // The opposite binding is on a different element or no binding
-  else {
+  } else {
     current = {
       element: hit,
       mode: "orbit",
@@ -672,7 +652,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_simple = (
     return { start: { mode: undefined }, end: { mode: undefined } };
   }
 
-  // If none of the ends are dragged, we don't change anything
   if (!startDragged && !endDragged) {
     return { start, end };
   }
@@ -692,7 +671,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_simple = (
     return { start, end };
   }
 
-  // Handle simpler elbow arrow binding
   if (isElbowArrow(arrow)) {
     return bindingStrategyForElbowArrowEndpointDragging(
       arrow,
@@ -762,7 +740,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_simple = (
     appState.selectedLinearElement?.initialState
       .arrowOtherEndpointInitialBinding;
 
-  // Handle outside-outside binding to the same element
   if (
     otherBinding &&
     otherBinding.elementId === hit?.id &&
@@ -815,7 +792,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_simple = (
     };
   }
 
-  // Handle special alt key case to inside bind no matter what
   if (opts?.altKey) {
     return {
       start: startDragged
@@ -978,7 +954,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_complex = (
     return { start: { mode: undefined }, end: { mode: undefined } };
   }
 
-  // If none of the ends are dragged, we don't change anything
   if (!startDragged && !endDragged) {
     return { start, end };
   }
@@ -998,7 +973,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_complex = (
     return { start, end };
   }
 
-  // Handle simpler elbow arrow binding
   if (isElbowArrow(arrow)) {
     return bindingStrategyForElbowArrowEndpointDragging(
       arrow,
@@ -1008,7 +982,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_complex = (
     );
   }
 
-  // Handle new arrow creation separately, as it is special
   if (opts?.newArrow) {
     const { start, end } = bindingStrategyForNewSimpleArrowEndpointDragging(
       arrow,
@@ -1027,7 +1000,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_complex = (
     return { start, end };
   }
 
-  // Only the start point is dragged
   if (startDragged) {
     const localPoint = draggingPoints.get(startIdx)?.point;
     invariant(localPoint, "Local point must be defined for start dragging");
@@ -1052,7 +1024,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_complex = (
     return { start: current, end: other };
   }
 
-  // Only the end point is dragged
   if (endDragged) {
     const localPoint = draggingPoints.get(endIdx)?.point;
     invariant(localPoint, "Local point must be defined for end dragging");
@@ -1751,7 +1722,6 @@ export const avoidRectangularCorner = (
   const bindingGap = getBindingGap(bindTarget, arrowElement);
 
   if (nonRotatedPoint[0] < bindTarget.x && nonRotatedPoint[1] < bindTarget.y) {
-    // Top left
     if (nonRotatedPoint[1] - bindTarget.y > -bindingGap) {
       return pointRotateRads<GlobalPoint>(
         pointFrom(bindTarget.x - bindingGap, bindTarget.y),
@@ -1768,7 +1738,6 @@ export const avoidRectangularCorner = (
     nonRotatedPoint[0] < bindTarget.x &&
     nonRotatedPoint[1] > bindTarget.y + bindTarget.height
   ) {
-    // Bottom left
     if (nonRotatedPoint[0] - bindTarget.x > -bindingGap) {
       return pointRotateRads(
         pointFrom(bindTarget.x, bindTarget.y + bindTarget.height + bindingGap),
@@ -1785,7 +1754,6 @@ export const avoidRectangularCorner = (
     nonRotatedPoint[0] > bindTarget.x + bindTarget.width &&
     nonRotatedPoint[1] > bindTarget.y + bindTarget.height
   ) {
-    // Bottom right
     if (nonRotatedPoint[0] - bindTarget.x < bindTarget.width + bindingGap) {
       return pointRotateRads(
         pointFrom(
@@ -1808,7 +1776,6 @@ export const avoidRectangularCorner = (
     nonRotatedPoint[0] > bindTarget.x + bindTarget.width &&
     nonRotatedPoint[1] < bindTarget.y
   ) {
-    // Top right
     if (nonRotatedPoint[0] - bindTarget.x < bindTarget.width + bindingGap) {
       return pointRotateRads(
         pointFrom(bindTarget.x + bindTarget.width, bindTarget.y - bindingGap),
@@ -2296,7 +2263,6 @@ export const calculateFixedPointForNonElbowArrowBinding = (
 
   const elementCenter = elementCenterPoint(hoveredElement, elementsMap);
 
-  // Rotate the point to account for element rotation
   const nonRotatedPoint = pointRotateRads(
     edgePoint,
     elementCenter,
@@ -2581,7 +2547,6 @@ export class BoundElement {
       updates: ElementUpdate<ExcalidrawElement>,
     ) => void,
   ) => {
-    // don't try to rebind element that is deleted
     if (!boundElement || boundElement.isDeleted) {
       return;
     }
@@ -2608,7 +2573,6 @@ export class BoundElement {
         }
 
         if (isArrowElement(boundElement)) {
-          // rebind if not found!
           updateElementWith(bindableElement, {
             boundElements: newBoundElements(
               bindableElement.boundElements,
@@ -2629,7 +2593,6 @@ export class BoundElement {
               ),
             });
           } else {
-            // unbind otherwise
             updateElementWith(boundElement, { [bindingProp]: null });
           }
         }
@@ -2669,7 +2632,6 @@ export class BindableElement {
         elements,
         boundElement,
         (_, bindingProp, bindableElementId) => {
-          // making sure there is an element to be unbound
           if (bindableElementId === bindableElement.id) {
             updateElementWith(boundElement, { [bindingProp]: null });
           }
@@ -2693,7 +2655,6 @@ export class BindableElement {
       updates: ElementUpdate<ExcalidrawElement>,
     ) => void,
   ) => {
-    // don't try to rebind element that is deleted (i.e. updated as deleted)
     if (!bindableElement || bindableElement.isDeleted) {
       return;
     }
@@ -2721,14 +2682,12 @@ export class BindableElement {
             boundElement.id
           ) {
             if (boundElement.containerId !== bindableElement.id) {
-              // rebind if not bound already!
               updateElementWith(boundElement, {
                 containerId: bindableElement.id,
               } as ElementUpdate<ExcalidrawTextElement>);
             }
           } else {
             if (boundElement.containerId !== null) {
-              // unbind if not unbound already
               updateElementWith(boundElement, {
                 containerId: null,
               } as ElementUpdate<ExcalidrawTextElement>);
@@ -2873,14 +2832,12 @@ const getShapeType = (element: ExcalidrawBindableElement): ShapeType => {
 };
 
 interface SectorConfig {
-  // center angle of the sector in degrees
+  // Angles are in degrees.
   centerAngle: number;
-  // width of the sector in degrees
   sectorWidth: number;
   side: Side;
 }
 
-// Define sector configurations for different shape types
 const SHAPE_CONFIGS: Record<ShapeType, SectorConfig[]> = {
   // rectangle: 15° corners, 75° edges
   rectangle: [
@@ -2927,7 +2884,6 @@ const getSectorBoundaries = (
     let start = sector.centerAngle - halfWidth;
     let end = sector.centerAngle + halfWidth;
 
-    // normalize angles to [0, 360) range
     start = ((start % 360) + 360) % 360;
     end = ((end % 360) + 360) % 360;
 
@@ -2935,29 +2891,24 @@ const getSectorBoundaries = (
   });
 };
 
-// determine which side a point falls into using adaptive sectors
 const getShapeSideAdaptive = (
   fixedPoint: FixedPoint,
   shapeType: ShapeType,
 ): Side => {
   const [x, y] = fixedPoint;
 
-  // convert to centered coordinates
   const centerX = x - 0.5;
   const centerY = y - 0.5;
 
-  // calculate angle
   let angle = Math.atan2(centerY, centerX);
   if (angle < 0) {
     angle += 2 * Math.PI;
   }
   const degrees = (angle * 180) / Math.PI;
 
-  // get sector configuration for this shape type
   const config = SHAPE_CONFIGS[shapeType];
   const boundaries = getSectorBoundaries(config);
 
-  // find which sector the angle falls into
   for (const boundary of boundaries) {
     if (boundary.start <= boundary.end) {
       // Normal case: sector doesn't cross 0°

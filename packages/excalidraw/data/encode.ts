@@ -2,8 +2,6 @@ import { encryptData, decryptData } from "./encryption";
 
 const UTF8Decoder = TextDecoder;
 
-// byte (binary) strings
-
 // Buffer-compatible implem.
 //
 // Note that in V8, spreading the uint8array (by chunks) into
@@ -98,15 +96,12 @@ export const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
 
 export const base64urlToString = (str: string) => {
   return window.atob(
-    // normalize base64URL to base64
     str
       .replace(/-/g, "+")
       .replace(/_/g, "/")
       .padEnd(str.length + ((4 - (str.length % 4)) % 4), "="),
   );
 };
-
-// text encoding
 
 type EncodedData = {
   encoded: string;
@@ -169,8 +164,6 @@ export const decode = async (data: EncodedData): Promise<string> => {
   return decoded;
 };
 
-// binary encoding
-
 type FileEncodingInfo = {
   /* version 2 is the version we're shipping the initial image support with.
     version 1 was a PR version that a lot of people were using anyway.
@@ -192,9 +185,7 @@ const NEXT_CHUNK_SIZE_DATAVIEW_BYTES = 4;
 
 const DATA_VIEW_BITS_MAP = { 1: 8, 2: 16, 4: 32 } as const;
 
-// getter
 function dataView(buffer: Uint8Array, bytes: 1 | 2 | 4, offset: number): number;
-// setter
 function dataView(
   buffer: Uint8Array,
   bytes: 1 | 2 | 4,
@@ -277,7 +268,6 @@ const splitBuffers = (concatenatedBuffer: Uint8Array) => {
 
   let cursor = 0;
 
-  // first chunk is the version
   const version = dataView(
     concatenatedBuffer,
     NEXT_CHUNK_SIZE_DATAVIEW_BYTES,
@@ -309,8 +299,6 @@ const splitBuffers = (concatenatedBuffer: Uint8Array) => {
 
   return buffers;
 };
-
-// helpers for (de)compressing data with JSON metadata including encryption
 
 /** @private */
 const _encryptAndCompress = async (

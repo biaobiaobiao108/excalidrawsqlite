@@ -244,8 +244,6 @@ function prepareDataForJSONExport(
   };
 }
 
-// Save actions
-
 export const actionSaveToActiveFile = register({
   name: "saveToActiveFile",
   label: "buttons.save",

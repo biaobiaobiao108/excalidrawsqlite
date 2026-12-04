@@ -5,8 +5,6 @@ import { degreesToRadians } from "@excalidraw/math";
 
 import type { Degrees } from "@excalidraw/math";
 
-// Dark mode color transformation
-
 // Browser-only cache to avoid memory leaks on server
 const DARK_MODE_COLORS_CACHE: Map<string, string> | null =
   typeof window !== "undefined" ? new Map() : null;
@@ -20,7 +18,6 @@ function cssHueRotate(
   blue: number,
   degrees: Degrees,
 ): { r: number; g: number; b: number } {
-  // normalize
   const r = red / 255;
   const g = green / 255;
   const b = blue / 255;
@@ -43,12 +40,10 @@ function cssHueRotate(
     0.072 + c * 0.928 + s * 0.072,
   ];
 
-  // transform
   const newR = r * matrix[0] + g * matrix[1] + b * matrix[2];
   const newG = r * matrix[3] + g * matrix[4] + b * matrix[5];
   const newB = r * matrix[6] + g * matrix[7] + b * matrix[8];
 
-  // clamp the values to [0, 1] range and convert back to [0, 255]
   return {
     r: Math.round(Math.max(0, Math.min(1, newR)) * 255),
     g: Math.round(Math.max(0, Math.min(1, newG)) * 255),
@@ -152,8 +147,6 @@ export const removeDarkModeFilter = (color: string): string => {
   return rgbToHex(restored.r, restored.g, restored.b, alpha);
 };
 
-// Color palette
-
 // FIXME can't put to utils.ts rn because of circular dependency
 const pick = <R extends Record<string, any>, K extends readonly (keyof R)[]>(
   source: R,
@@ -221,8 +214,6 @@ const COMMON_ELEMENT_SHADES = pick(COLOR_PALETTE, [
   "red",
 ]);
 
-// quick picks defaults
-
 /** number of slots in the color-picker top-picks strip — the strip layout is
  * sized for exactly this many swatches, and pick customization (replace /
  * reorder) preserves it */
@@ -260,26 +251,18 @@ export const BUCKET_FILL_BACKGROUND_PICKS = [
 // ORDER matters for positioning in quick picker
 export const DEFAULT_CANVAS_BACKGROUND_PICKS = [
   COLOR_PALETTE.white,
-  // radix slate2
   "#f8f9fa",
-  // radix blue2
   "#f5faff",
-  // radix yellow2
   "#fffce8",
-  // radix bronze2
   "#fdf8f6",
 ] as ColorTuple;
 
-// palette defaults
-
 export const DEFAULT_ELEMENT_STROKE_COLOR_PALETTE = {
-  // 1st row
   transparent: COLOR_PALETTE.transparent,
   white: COLOR_PALETTE.white,
   gray: COLOR_PALETTE.gray,
   black: COLOR_PALETTE.black,
   bronze: COLOR_PALETTE.bronze,
-  // rest
   ...COMMON_ELEMENT_SHADES,
 } as const;
 
@@ -294,26 +277,20 @@ export const DEFAULT_ELEMENT_BACKGROUND_COLOR_PALETTE = {
   ...COMMON_ELEMENT_SHADES,
 } as const;
 
-// color palette helpers
-
 // !!!MUST BE WITHOUT GRAY, TRANSPARENT AND BLACK!!!
 export const getAllColorsSpecificShade = (index: 0 | 1 | 2 | 3 | 4) => [
-  // 2nd row
   COLOR_PALETTE.cyan[index],
   COLOR_PALETTE.blue[index],
   COLOR_PALETTE.violet[index],
   COLOR_PALETTE.grape[index],
   COLOR_PALETTE.pink[index],
 
-  // 3rd row
   COLOR_PALETTE.green[index],
   COLOR_PALETTE.teal[index],
   COLOR_PALETTE.yellow[index],
   COLOR_PALETTE.orange[index],
   COLOR_PALETTE.red[index],
 ];
-
-// other helpers
 
 export const rgbToHex = (r: number, g: number, b: number, a?: number) => {
   // (1 << 24) adds 0x1000000 to ensure the hex string is always 7 chars,
@@ -323,8 +300,6 @@ export const rgbToHex = (r: number, g: number, b: number, a?: number) => {
     .toString(16)
     .slice(1)}`;
   if (a !== undefined && a < 1) {
-    // convert alpha from 0-1 float to 0-255 int, then to 2-digit hex
-    // e.g. 0.5 -> 128 -> "80"
     const alphaHex = Math.round(a * 255)
       .toString(16)
       .padStart(2, "0");
@@ -361,8 +336,6 @@ export const isOpaqueColor = (color: string) => {
   return tinycolor(color).getAlpha() === 1;
 };
 
-// color contract helpers
-
 export const COLOR_OUTLINE_CONTRAST_THRESHOLD = 240;
 
 const calculateContrast = (r: number, g: number, b: number): number => {
@@ -390,8 +363,6 @@ export const isColorDark = (color: string, threshold = 160): boolean => {
   const { r, g, b } = tc.toRgb();
   return calculateContrast(r, g, b) < threshold;
 };
-
-// normalization
 
 /**
  * tries to keep the input color as-is if it's valid, making minimal adjustments

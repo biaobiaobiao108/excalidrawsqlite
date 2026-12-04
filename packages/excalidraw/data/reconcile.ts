@@ -31,7 +31,6 @@ export const shouldDiscardRemoteElement = (
     // copy isn't sent again, and the clients end up on different texts.)
     (local.id === localAppState.resizingElement?.id ||
       local.id === localAppState.newElement?.id ||
-      // local element is newer
       local.version > remote.version ||
       // resolve conflicting edits deterministically by taking the one with
       // the lowest versionNonce
@@ -79,7 +78,6 @@ export const reconcileElements = (
   const reconciledElements: OrderedExcalidrawElement[] = [];
   const added = new Set<string>();
 
-  // process remote elements
   for (const remoteElement of remoteElements) {
     if (!added.has(remoteElement.id)) {
       const localElement = localElementsMap.get(remoteElement.id);
@@ -99,7 +97,6 @@ export const reconcileElements = (
     }
   }
 
-  // process remaining local elements
   for (const localElement of localElements) {
     if (!added.has(localElement.id)) {
       reconciledElements.push(localElement);
@@ -111,7 +108,6 @@ export const reconcileElements = (
 
   validateIndicesThrottled(orderedElements, localElements, remoteElements);
 
-  // de-duplicate indices
   syncInvalidIndices(orderedElements);
 
   return orderedElements as ReconciledExcalidrawElement[];

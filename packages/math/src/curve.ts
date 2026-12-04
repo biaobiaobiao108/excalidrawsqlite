@@ -37,7 +37,6 @@ function solveWithAnalyticalJacobian<Point extends GlobalPoint | LocalPoint>(
       return null;
     }
 
-    // Compute bezier point at parameter t0
     const bt = 1 - t0;
     const bt2 = bt * bt;
     const bt3 = bt2 * bt;
@@ -55,13 +54,11 @@ function solveWithAnalyticalJacobian<Point extends GlobalPoint | LocalPoint>(
       3 * bt * t0_2 * curve[2][1] +
       t0_3 * curve[3][1];
 
-    // Compute line point at parameter s0
     const lineX =
       lineSegment[0][0] + s0 * (lineSegment[1][0] - lineSegment[0][0]);
     const lineY =
       lineSegment[0][1] + s0 * (lineSegment[1][1] - lineSegment[0][1]);
 
-    // Function values
     const fx = bezierX - lineX;
     const fy = bezierY - lineY;
 
@@ -88,7 +85,6 @@ function solveWithAnalyticalJacobian<Point extends GlobalPoint | LocalPoint>(
       6 * bt * t0 * curve[2][1] +
       3 * t0_2 * curve[3][1];
 
-    // Line derivatives
     const dfx_ds = -(lineSegment[1][0] - lineSegment[0][0]);
     const dfy_ds = -(lineSegment[1][1] - lineSegment[0][1]);
 
@@ -99,7 +95,6 @@ function solveWithAnalyticalJacobian<Point extends GlobalPoint | LocalPoint>(
       return null;
     }
 
-    // Newton step
     const invDet = 1 / det;
     const dt = invDet * (dfy_ds * -fx - dfx_ds * -fy);
     const ds = invDet * (-dfy_dt * -fx + dfx_dt * -fy);

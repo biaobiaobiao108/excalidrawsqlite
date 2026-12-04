@@ -1404,7 +1404,6 @@ class App extends React.Component<AppProps, AppState> {
           this.state.selectedLinearElement.initialState.arrowStartIsInside ||
           arrow.startBinding?.elementId === hoveredElement.id;
 
-        // Change the global binding mode
         flushSync(() => {
           invariant(
             this.state.selectedLinearElement,
@@ -1506,7 +1505,6 @@ class App extends React.Component<AppProps, AppState> {
       hoveredElement?.id !== arrow[currentBinding]?.elementId &&
       arrow[otherBinding]?.elementId !== arrow[currentBinding]?.elementId
     ) {
-      // Update binding out of place to orbit mode
       this.scene.mutateElement(
         arrow,
         {
@@ -1546,7 +1544,6 @@ class App extends React.Component<AppProps, AppState> {
       (!this.state.newElement || !arrow.startBinding || isOverlapping) &&
       !isAlreadyInsideBindingToSameElement
     ) {
-      // We are hovering a bindable element
       this.bindModeHandler = setTimeout(effector, BIND_MODE_TIMEOUT);
     }
 
@@ -1674,11 +1671,8 @@ class App extends React.Component<AppProps, AppState> {
     if (
       !this.lastPointerDownEvent ||
       !this.lastPointerUpEvent ||
-      // middle-click or something other than primary
       this.lastPointerDownEvent.button !== POINTER_BUTTON.MAIN ||
-      // panning
       isHoldingSpace ||
-      // wrong tool
       !oneOf(this.state.activeTool.type, ["laser", "selection", "lasso"])
     ) {
       return false;
@@ -1891,7 +1885,6 @@ class App extends React.Component<AppProps, AppState> {
       this.scene.triggerUpdate();
     }
 
-    // GC
     this.iFrameRefs.forEach((ref, id) => {
       if (!iframeLikes.has(id)) {
         this.iFrameRefs.delete(id);
@@ -2288,7 +2281,6 @@ class App extends React.Component<AppProps, AppState> {
         if (this.state.editingFrame === f.id) {
           this.resetEditingFrame(f);
         }
-        // if frame not visible, don't render its name
         return null;
       }
 
@@ -2999,7 +2991,6 @@ class App extends React.Component<AppProps, AppState> {
         frame: magicFrame,
         children: magicFrameChildren,
         onPartial: (partialResponse) => {
-          // only stream into the frame while this generation is still pending
           if (
             this.magicGenerations.get(frameElement.id)?.status !== "pending"
           ) {
@@ -3104,11 +3095,8 @@ class App extends React.Component<AppProps, AppState> {
 
       let frame: NonDeleted<ExcalidrawMagicFrameElement>;
       if (selectedMagicFrame) {
-        // a single magicframe already selected -> use it
         frame = selectedMagicFrame;
       } else {
-        // selected elements aren't wrapped in magic frame yet -> wrap now
-
         const [minX, minY, maxX, maxY] = getCommonBounds(selectedElements);
         const padding = 50;
 
@@ -3238,7 +3226,6 @@ class App extends React.Component<AppProps, AppState> {
 
       editingTextElement = actionResult.appState?.editingTextElement || null;
 
-      // make sure editingTextElement points to latest element reference
       if (actionResult.elements && editingTextElement) {
         const editingTextElementId = editingTextElement.id;
         const nextElement = actionResult.elements.find(
@@ -3280,8 +3267,6 @@ class App extends React.Component<AppProps, AppState> {
   });
 
   public scheduleCapture = () => this.store.scheduleCapture();
-
-  // Lifecycle
 
   private onBlur = withBatchedUpdates(() => {
     isHoldingSpace = false;
@@ -3797,7 +3782,6 @@ class App extends React.Component<AppProps, AppState> {
     const userAgentDescriptor = createUserAgentDescriptor(
       typeof navigator !== "undefined" ? navigator.userAgent : "",
     );
-    // allow host app to control formFactor and desktopUIMode via props
     const sidebarBreakpoint =
       this.props.UIOptions.dockedSidebarBreakpoint != null
         ? this.props.UIOptions.dockedSidebarBreakpoint
@@ -4433,7 +4417,6 @@ class App extends React.Component<AppProps, AppState> {
       this.cursor.applyForTool();
     }
 
-    // Hide hyperlink popup if shown when element type is not selection
     if (
       prevState.activeTool.type === "selection" &&
       this.state.activeTool.type !== "selection" &&
@@ -4449,7 +4432,6 @@ class App extends React.Component<AppProps, AppState> {
       this.eraserTrail.endPath();
     }
 
-    // cleanup
     if (
       (prevState.openDialog?.name === "elementLinkSelector" ||
         this.state.openDialog?.name === "elementLinkSelector") &&
@@ -4534,7 +4516,6 @@ class App extends React.Component<AppProps, AppState> {
     // final commit lands after the animation is unregistered, settling this
     // on the target viewport.
     const scrolledOutside =
-      // hide when editing text
       this.state.editingTextElement || this.viewport.isAnimating
         ? false
         : !this.visibleElements.length && this.hasRenderableElements;
@@ -4574,8 +4555,6 @@ class App extends React.Component<AppProps, AppState> {
       return { offsetTop, offsetLeft };
     });
   }, SCROLL_TIMEOUT);
-
-  // Copy/paste
 
   private onCut = withBatchedUpdates((event: ClipboardEvent) => {
     if (!this.isInteractionEnabled()) {
@@ -4651,7 +4630,6 @@ class App extends React.Component<AppProps, AppState> {
       // only create text if the second tap is within the threshold of the first tap
       // this prevents accidental text creation during dragging/selection
       if (distance <= DOUBLE_TAP_POSITION_THRESHOLD) {
-        // end lasso trail and deselect elements just in case
         this.lassoTrail.endPath();
         this.deselectElements();
 
@@ -4709,13 +4687,11 @@ class App extends React.Component<AppProps, AppState> {
       this.state,
     );
 
-    // ------------------- Error -------------------
     if (data.errorMessage) {
       this.setState({ errorMessage: data.errorMessage });
       return;
     }
 
-    // ------------------- Mixed content with no files -------------------
     if (dataTransferFiles.length === 0 && !isPlainPaste && data.mixedContent) {
       await this.addElementsFromMixedContentPaste(data.mixedContent, {
         isPlainPaste,
@@ -4724,8 +4700,6 @@ class App extends React.Component<AppProps, AppState> {
       });
       return;
     }
-
-    // ------------------- Spreadsheet -------------------
 
     if (!isPlainPaste && data.text) {
       const result = tryParseSpreadsheet(data.text);
@@ -4741,7 +4715,6 @@ class App extends React.Component<AppProps, AppState> {
       }
     }
 
-    // ------------------- Images or SVG code -------------------
     const imageFiles = dataTransferFiles.map((data) => data.file);
 
     if (imageFiles.length === 0 && data.text && !isPlainPaste) {
@@ -4762,7 +4735,6 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // ------------------- Elements -------------------
     if (data.elements) {
       const elements = (
         data.programmaticAPI
@@ -4783,12 +4755,10 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // ------------------- Only textual stuff remaining -------------------
     if (!data.text) {
       return;
     }
 
-    // ------------------- Successful Mermaid -------------------
     if (!isPlainPaste && isMaybeMermaidDefinition(data.text)) {
       const api = await import("@excalidraw/mermaid-to-excalidraw");
       try {
@@ -4817,7 +4787,6 @@ class App extends React.Component<AppProps, AppState> {
       }
     }
 
-    // ------------------- Pure embeddable URLs -------------------
     const nonEmptyLines = normalizeEOL(data.text)
       .split(/\n+/)
       .map((s) => s.trim())
@@ -4862,7 +4831,6 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // ------------------- Text -------------------
     this.addTextFromPaste(data.text, isPlainPaste);
   }
 
@@ -5823,7 +5791,6 @@ class App extends React.Component<AppProps, AppState> {
     deltas: StoreDelta[],
     options?: ApplyToOptions,
   ): [SceneElementsMap, AppState, boolean] => {
-    // squash all deltas together, starting with a fresh new delta instance
     const aggregatedDelta = StoreDelta.squash(...deltas);
 
     // create new instance of elements map & appState, so we don't accidentaly mutate existing ones
@@ -5904,7 +5871,6 @@ class App extends React.Component<AppProps, AppState> {
     },
   );
 
-  // Input handling
   private onKeyDown = withBatchedUpdates(
     (event: React.KeyboardEvent | KeyboardEvent) => {
       if (!this.isInteractionEnabled()) {
@@ -5959,7 +5925,6 @@ class App extends React.Component<AppProps, AppState> {
           return;
         }
 
-        // Shape switching
         if (event.key === KEYS.ESCAPE) {
           this.updateEditorAtom(convertElementTypePopupAtom, null);
         } else if (
@@ -6033,13 +5998,8 @@ class App extends React.Component<AppProps, AppState> {
         }
       }
 
-      // bail if
       if (
-        // inside an input
-        (isWritableElement(event.target) &&
-          // unless pressing escape (finalize action)
-          event.key !== KEYS.ESCAPE) ||
-        // or unless using arrows (to move between buttons)
+        (isWritableElement(event.target) && event.key !== KEYS.ESCAPE) ||
         (isArrowKey(event.key) && isInputLike(event.target))
       ) {
         return;
@@ -6071,7 +6031,6 @@ class App extends React.Component<AppProps, AppState> {
         return;
       }
 
-      // Handle Alt key for bind mode
       if (event.key === KEYS.ALT) {
         if (this.state.activeTool.type === "bucketfill") {
           this.bucketFill.openTemporaryEyeDropper();
@@ -6376,7 +6335,6 @@ class App extends React.Component<AppProps, AppState> {
         this.updateEditorAtom(activeConfirmDialogAtom, "clearCanvas");
       }
 
-      // eye dropper
       const lowerCased = event.key.toLocaleLowerCase();
       const isPickingStroke =
         lowerCased === KEYS.S && event.shiftKey && !event[KEYS.CTRL_OR_CMD];
@@ -6425,12 +6383,10 @@ class App extends React.Component<AppProps, AppState> {
       (event.key === KEYS.ALT && this.state.bindMode === "skip") ||
       (!event[KEYS.CTRL_OR_CMD] && !isBindingEnabled(this.state))
     ) {
-      // Handle Alt key release for bind mode
       this.setState({
         bindMode: "orbit",
       });
 
-      // Restart the timer if we're creating/editing a linear element and hovering over an element
       if (this.lastPointerMoveEvent && getFeatureFlag("COMPLEX_BINDINGS")) {
         const scenePointer = viewportCoordsToSceneCoords(
           {
@@ -6794,7 +6750,6 @@ class App extends React.Component<AppProps, AppState> {
             return newElementWith(_element, {
               originalText: nextOriginalText,
               isDeleted: isDeleted ?? _element.isDeleted,
-              // returns (wrapped) text and new dimensions
               ...refreshTextDimensions(
                 _element,
                 getContainerElement(_element, elementsMap),
@@ -6899,7 +6854,6 @@ class App extends React.Component<AppProps, AppState> {
       // if needed)
       autoSelect: !this.editorInterface.isTouchScreen,
     });
-    // deselect all other elements when inserting text
     this.deselectElements();
 
     // do an initial update to re-initialize element position since we were
@@ -7201,7 +7155,6 @@ class App extends React.Component<AppProps, AppState> {
       }
     }
 
-    // take bound text element into consideration for hit collision as well
     const hitBoundTextOfElement = hitElementBoundText(
       pointFrom(x, y),
       element,
@@ -8670,7 +8623,6 @@ class App extends React.Component<AppProps, AppState> {
       } else if (isOverScrollBar) {
         this.cursor.set(CURSOR_TYPE.AUTO);
       } else if (
-        // if using cmd/ctrl, we're not dragging
         !event[KEYS.CTRL_OR_CMD] &&
         // editing text -> don't show move cursor when hovering over its bbox
         hitElement?.id !== this.state.editingTextElement?.id
@@ -8751,7 +8703,6 @@ class App extends React.Component<AppProps, AppState> {
     this.triggerRender();
   };
 
-  // set touch moving for mobile context menu
   private handleTouchMove = (event: React.TouchEvent<HTMLCanvasElement>) => {
     if (!this.isInteractionEnabled()) {
       return;
@@ -9131,7 +9082,6 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // only handle left mouse button or touch
     if (
       event.button !== POINTER_BUTTON.MAIN &&
       event.button !== POINTER_BUTTON.TOUCH &&
@@ -9140,7 +9090,6 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // don't select while panning
     if (gesture.pointers.size > 1) {
       return;
     }
@@ -9269,7 +9218,6 @@ class App extends React.Component<AppProps, AppState> {
             if (framesInGroups.size > 0) {
               previouslySelectedElements.forEach((element) => {
                 if (element.frameId && framesInGroups.has(element.frameId)) {
-                  // deselect element and groups containing the element
                   delete nextSelectedElementIds[element.id];
                   element.groupIds
                     .flatMap((gid) =>
@@ -9492,7 +9440,6 @@ class App extends React.Component<AppProps, AppState> {
     this.missingPointerEventCleanupEmitter.trigger(event).clear();
   };
 
-  // Returns whether the event is a panning
   public handleCanvasPanUsingWheelOrSpaceDrag = (
     event: React.PointerEvent<HTMLElement> | MouseEvent,
   ): boolean => {
@@ -9776,7 +9723,6 @@ class App extends React.Component<AppProps, AppState> {
     };
   }
 
-  // Returns whether the event is a dragging a scrollbar
   private handleDraggingScrollBar(
     event: React.PointerEvent<HTMLElement>,
     pointerDownState: PointerDownState,
@@ -10040,7 +9986,6 @@ class App extends React.Component<AppProps, AppState> {
         }
 
         if (pointerDownState.hit.element) {
-          // Early return if pointer is hitting link icon
           const hitLinkElement = this.getElementLinkAtPosition(
             {
               x: pointerDownState.origin.x,
@@ -10093,7 +10038,6 @@ class App extends React.Component<AppProps, AppState> {
                 )
               : makeNextSelectedElementIds({}, prevState),
           }));
-          // If we click on something
         } else if (hitElement != null) {
           // == deep selection ==
           // on CMD/CTRL, drill down to hit element regardless of groups etc.
@@ -10101,7 +10045,6 @@ class App extends React.Component<AppProps, AppState> {
             if (event.altKey) {
               // ctrl + alt means we're lasso selecting - start lasso trail and switch to lasso tool
 
-              // Close any open dialogs that might interfere with lasso selection
               if (this.state.openDialog?.name === "elementLinkSelector") {
                 this.setOpenDialog(null);
               }
@@ -10206,7 +10149,6 @@ class App extends React.Component<AppProps, AppState> {
                         element.frameId &&
                         framesInGroups.has(element.frameId)
                       ) {
-                        // deselect element and groups containing the element
                         delete nextSelectedElementIds[element.id];
                         element.groupIds
                           .flatMap((gid) =>
@@ -10600,7 +10542,6 @@ class App extends React.Component<AppProps, AppState> {
         "selectedLinearElement is expected to be set",
       );
 
-      // finalize if completing a loop
       if (
         multiElement.type === "line" &&
         isPathALoop(multiElement.points, this.state.zoom.value)
@@ -10684,7 +10625,6 @@ class App extends React.Component<AppProps, AppState> {
           lastCommittedPoint,
         ) < LINE_CONFIRM_THRESHOLD;
 
-      // clicking inside commit zone → finalize arrow
       if (
         boundOutsideFromElsewhere || // Outside -> orbit: Bind immediately
         endOutsideSameElement || // End outside the start's element: Bind immediately
@@ -10802,7 +10742,6 @@ class App extends React.Component<AppProps, AppState> {
       this.insertNewElement(element);
 
       if (isBindingElement(element)) {
-        // Do the initial binding so the binding strategy has the initial state
         bindOrUnbindBindingElement(
           element,
           new Map([
@@ -11301,7 +11240,6 @@ class App extends React.Component<AppProps, AppState> {
             this.handleSkipBindMode();
           }
 
-          // Ignore drag requests if the arrow modification already happened
           if (linearElementEditor.initialState.lastClickedPoint === -1) {
             return;
           }
@@ -11377,7 +11315,6 @@ class App extends React.Component<AppProps, AppState> {
               currentFrameId: getCommonFrameId(selectedElements),
               excludeElementIds: this.state.selectedElementIds,
             });
-        // Only update the state if there is a difference
         this.updateFrameToHighlight(frameToHighlight);
 
         // Marking that click was used for dragging to check
@@ -11427,7 +11364,6 @@ class App extends React.Component<AppProps, AppState> {
             ...pointerDownState.originalElements.values(),
           ];
 
-          // We only drag in one direction if shift is pressed
           const lockDirection = event.shiftKey;
 
           if (lockDirection) {
@@ -11579,7 +11515,6 @@ class App extends React.Component<AppProps, AppState> {
             selectionElement: null,
           });
 
-          // We duplicate the selected element if alt is pressed on pointer move
           if (event.altKey && !pointerDownState.hit.hasBeenDuplicated) {
             // Move the currently selected elements to the top of the z index stack, and
             // put the duplicates where the selected elements used to be.
@@ -11667,7 +11602,6 @@ class App extends React.Component<AppProps, AppState> {
             // we need to update synchronously so as to keep pointerDownState,
             // appState, and scene elements in sync
             flushSync(() => {
-              // swap hit element with the duplicated one
               if (pointerDownState.hit.element) {
                 const cloneId = origIdToDuplicateId.get(
                   pointerDownState.hit.element.id,
@@ -11676,7 +11610,6 @@ class App extends React.Component<AppProps, AppState> {
                   cloneId && duplicateElementsMap.get(cloneId);
                 pointerDownState.hit.element = clonedElement || null;
               }
-              // swap hit elements with the duplicated ones
               pointerDownState.hit.allHitElements =
                 pointerDownState.hit.allHitElements.reduce(
                   (
@@ -11702,7 +11635,6 @@ class App extends React.Component<AppProps, AppState> {
                 this.state,
               );
 
-              // switch selected elements to the duplicated ones
               this.setState((prevState) => ({
                 ...getSelectionStateForElements(
                   duplicatedElements,
@@ -11867,7 +11799,6 @@ class App extends React.Component<AppProps, AppState> {
 
         const elements = this.scene.getNonDeletedElements();
 
-        // box-select line editor points
         if (this.state.selectedLinearElement?.isEditing) {
           LinearElementEditor.handleBoxSelection(
             event,
@@ -11875,7 +11806,6 @@ class App extends React.Component<AppProps, AppState> {
             this.setState.bind(this),
             this.scene.getNonDeletedElementsMap(),
           );
-          // regular box-select
         } else {
           let shouldReuseSelection = true;
 
@@ -11947,7 +11877,6 @@ class App extends React.Component<AppProps, AppState> {
                 prevState,
                 this,
               ),
-              // select linear element only when we haven't box-selected anything else
               selectedLinearElement:
                 elementsWithinSelection.length === 1 &&
                 isLinearElement(elementsWithinSelection[0])
@@ -11969,7 +11898,6 @@ class App extends React.Component<AppProps, AppState> {
     });
   }
 
-  // Returns whether the pointer move happened over either scrollbar
   private handlePointerMoveOverScrollbars(
     event: PointerEvent,
     pointerDownState: PointerDownState,
@@ -12122,7 +12050,6 @@ class App extends React.Component<AppProps, AppState> {
       ) {
         const element = elementsMap.get(pointerDownState.hit.element.id);
         if (isBindableElement(element)) {
-          // Renormalize elbow arrows when they are changed via indirect move
           element.boundElements
             ?.filter((e) => e.type === "arrow")
             .map((e) => elementsMap.get(e.id))
@@ -12166,7 +12093,6 @@ class App extends React.Component<AppProps, AppState> {
           }
         }
       } else if (this.state.selectedLinearElement) {
-        // Normalize elbow arrow points, remove close parallel segments
         if (this.state.selectedLinearElement.elbowed) {
           const element = LinearElementEditor.getElement(
             this.state.selectedLinearElement.elementId,
@@ -12493,7 +12419,6 @@ class App extends React.Component<AppProps, AppState> {
             }
           }
         } else {
-          // update the relationships between selected elements and frames
           const selectedElements = this.scene.getSelectedElements(this.state);
           const topLayerFrame = this.getTopLayerFrameAtSceneCoords(
             sceneCoords,
@@ -12656,15 +12581,10 @@ class App extends React.Component<AppProps, AppState> {
         }
       }
 
-      // click outside the cropping region to exit
       if (
-        // not in the cropping mode at all
         !croppingElementId ||
-        // in the cropping mode
         (croppingElementId &&
-          // not cropping and no hit element
           ((!hitElement && !isCropping) ||
-            // hitting something else
             (hitElement && hitElement.id !== croppingElementId)))
       ) {
         this.finishImageCropping();
@@ -12803,10 +12723,8 @@ class App extends React.Component<AppProps, AppState> {
                 ...prevState.selectedElementIds,
                 [hitElement.id]: true,
               };
-              // deselect the frame
               delete nextSelectedElementIds[hitElement.frameId!];
 
-              // deselect groups containing the frame
               (this.scene.getElement(hitElement.frameId!)?.groupIds ?? [])
                 .flatMap((gid) =>
                   getElementsInGroup(this.scene.getNonDeletedElements(), gid),
@@ -12832,7 +12750,6 @@ class App extends React.Component<AppProps, AppState> {
               };
             });
           } else {
-            // add element to selection while keeping prev elements selected
             this.setState((_prevState) => ({
               selectedElementIds: makeNextSelectedElementIds(
                 {
@@ -12869,13 +12786,9 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (
-        // do not clear selection if lasso is active
         this.state.activeTool.type !== "lasso" &&
-        // not elbow midpoint dragged
         !(hitElement && isElbowArrow(hitElement)) &&
-        // not dragged
         !pointerDownState.drag.hasOccurred &&
-        // not resized
         !this.state.isResizing &&
         // only hitting the bounding box of the previous hit element
         ((hitElement &&
@@ -12898,10 +12811,8 @@ class App extends React.Component<AppProps, AppState> {
             pointerDownState.hit.hasHitCommonBoundingBoxOfSelectedElements))
       ) {
         if (this.state.selectedLinearElement?.isEditing) {
-          // Exit editing mode but keep the element selected
           this.actionManager.executeAction(actionToggleLinearEditor);
         } else {
-          // Deselect selected elements
           this.setState({
             selectedElementIds: makeNextSelectedElementIds({}, this.state),
             selectedGroupIds: {},
@@ -12909,7 +12820,6 @@ class App extends React.Component<AppProps, AppState> {
             activeEmbeddable: null,
           });
         }
-        // reset cursor
         this.cursor.set(CURSOR_TYPE.AUTO);
         return;
       }
@@ -13515,7 +13425,6 @@ class App extends React.Component<AppProps, AppState> {
     sceneY: number,
   ) => {
     const gridPadding = 50 / this.state.zoom.value;
-    // Create, position, and insert placeholders
     const placeholders = positionElementsOnGrid(
       imageFiles.map(() => this.newImagePlaceholder({ sceneX, sceneY })),
       sceneX,
@@ -13524,7 +13433,6 @@ class App extends React.Component<AppProps, AppState> {
     );
     this.insertNewElements(placeholders);
 
-    // Create, position, insert and select initialized (replacing placeholders)
     const retainedFileIds = new Set<FileId>();
     try {
       const initialized = await Promise.all(
@@ -13719,7 +13627,6 @@ class App extends React.Component<AppProps, AppState> {
     if (fileItems.length > 0) {
       const { file, fileHandle } = fileItems[0];
       if (file) {
-        // Attempt to parse an excalidraw/excalidrawlib file
         await this.loadFileToCanvas(file, fileHandle);
       }
     }
@@ -13788,7 +13695,6 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (ret.type === MIME_TYPES.excalidraw) {
-        // restore the fractional indices by mutating elements
         syncInvalidIndices(elements.concat(ret.data.elements));
 
         // don't capture and only update the store snapshot for old elements,
@@ -14264,8 +14170,6 @@ class App extends React.Component<AppProps, AppState> {
 
     options.push(actionCopyAsPng, actionCopyAsSvg);
 
-    // canvas contextMenu
-
     if (type === "canvas") {
       if (this.state.viewModeEnabled) {
         return [
@@ -14296,8 +14200,6 @@ class App extends React.Component<AppProps, AppState> {
         actionToggleStats,
       ];
     }
-
-    // element contextMenu
 
     options.push(copyText);
 
@@ -14435,7 +14337,6 @@ class App extends React.Component<AppProps, AppState> {
         return;
       }
 
-      // scroll horizontally when shift pressed
       if (event.shiftKey) {
         this.viewport.translate(({ zoom, scrollX }) => ({
           // on Mac, shift+wheel tends to result in deltaX
