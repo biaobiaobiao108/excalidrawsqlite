@@ -951,14 +951,12 @@ const getNextSingleWidthAndHeightFromPointer = (
   const startBottomRight = pointFrom(x2, y2);
   const startCenter = pointCenter(startTopLeft, startBottomRight);
 
-  // Calculate new dimensions based on cursor position
   const rotatedPointer = pointRotateRads(
     pointFrom(pointerX, pointerY),
     startCenter,
     -origElement.angle as Radians,
   );
 
-  // Get bounds corners rendered on screen
   const [esx1, esy1, esx2, esy2] = getResizedElementAbsoluteCoords(
     latestElement,
     latestElement.width,

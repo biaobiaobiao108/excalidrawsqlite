@@ -89,7 +89,6 @@ import type {
 } from "./types";
 
 export type BindingStrategy =
-  // Create a new binding with this mode
   | {
       mode: BindMode;
       element: NonDeleted<ExcalidrawBindableElement>;
@@ -840,7 +839,6 @@ const getBindingStrategyForDraggingBindingElementEndpoints_simple = (
     };
   }
 
-  // Handle normal cases
   const current: BindingStrategy = hit
     ? pointInElement
       ? {
@@ -2321,7 +2319,6 @@ export const calculateFixedPointForNonElbowArrowBinding = (
   // the resulting fixedPoint bounded even for zero/near-zero-size elements.
   const sizeFloor = getBindingGap(hoveredElement, linearElement);
 
-  // Calculate the ratio relative to the element's bounds
   const fixedPointX =
     (nonRotatedPoint[0] - hoveredElement.x) /
     Math.max(hoveredElement.width, sizeFloor);

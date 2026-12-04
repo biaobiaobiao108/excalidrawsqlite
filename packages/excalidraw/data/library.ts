@@ -593,8 +593,6 @@ class AdapterTransaction {
     return AdapterTransaction.queue.push(() => fn(transaction));
   };
 
-  // ------------------
-
   private adapter: LibraryPersistenceAdapter;
 
   constructor(adapter: LibraryPersistenceAdapter) {
@@ -806,9 +804,7 @@ export const useHandleLibrary = (
       }
     };
 
-    // -------------------------------------------------------------------------
     // ---------------------------------- init ---------------------------------
-    // -------------------------------------------------------------------------
 
     const libraryUrlTokens = parseLibraryTokensFromUrl();
 
@@ -853,9 +849,7 @@ export const useHandleLibrary = (
         });
     }
 
-    // -------------------------------------------------------------------------
     // --------------------------------------------------------- init load -----
-    // -------------------------------------------------------------------------
 
     // ------ (B) data source adapter ------------------------------------------
 
@@ -871,7 +865,6 @@ export const useHandleLibrary = (
       //  if the data has already been migrated. In that case it'll be a no-op,
       //  though with several unnecessary steps — we will still load latest
       //  DB data during the `persistLibraryChange()` step)
-      // -----------------------------------------------------------------------
       if (migrationAdapter) {
         initDataPromise.resolve(
           promiseTry(migrationAdapter.load)
@@ -978,7 +971,6 @@ export const useHandleLibrary = (
   useEffect(
     () => {
       // on update, merge with current library items and persist
-      // -----------------------------------------------------------------------
       const unsubOnLibraryUpdate = onLibraryUpdateEmitter.on(async (update) => {
         const isLoaded = isLibraryLoadedRef.current;
         // we want to operate with the latest adapter, but we don't want this

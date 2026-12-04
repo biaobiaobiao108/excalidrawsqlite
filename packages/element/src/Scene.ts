@@ -108,9 +108,7 @@ const hashSelectionOpts = (
 export type ExcalidrawElementsIncludingDeleted = readonly ExcalidrawElement[];
 
 export class Scene {
-  // ---------------------------------------------------------------------------
   // instance methods/props
-  // ---------------------------------------------------------------------------
 
   private callbacks: Set<SceneStateCallback> = new Set();
 

@@ -1381,7 +1381,6 @@ class App extends React.Component<AppProps, AppState> {
             arrow.points.length - 1,
           );
 
-        // Check if the whole arrow is dragged by selecting all endpoints
         if ((!startDragged && !endDragged) || (startDragged && endDragged)) {
           return;
         }
@@ -1528,13 +1527,11 @@ class App extends React.Component<AppProps, AppState> {
       (this.previousHoveredBindableElement &&
         hoveredElement.id !== this.previousHoveredBindableElement.id)
     ) {
-      // Clear the timeout if we're not hovering a bindable
       if (this.bindModeHandler) {
         clearTimeout(this.bindModeHandler);
         this.bindModeHandler = null;
       }
 
-      // Clear the inside binding mode too
       if (this.state.bindMode === "inside") {
         flushSync(() => {
           this.setState({
@@ -4123,9 +4120,7 @@ class App extends React.Component<AppProps, AppState> {
     // remove first as we can add event listeners multiple times
     this.removeEventListeners();
 
-    // -------------------------------------------------------------------------
     //          listeners active even when the editor is non-interactive
-    // -------------------------------------------------------------------------
 
     this.onRemoveEventListenersEmitter.once(
       addEventListener(
@@ -4265,9 +4260,7 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // -------------------------------------------------------------------------
     //                        view+edit mode listeners
-    // -------------------------------------------------------------------------
 
     if (this.props.handleKeyboardGlobally) {
       this.onRemoveEventListenersEmitter.once(
@@ -4324,9 +4317,7 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
-    // -------------------------------------------------------------------------
     //                        edit-mode listeners only
-    // -------------------------------------------------------------------------
 
     this.onRemoveEventListenersEmitter.once(
       addEventListener(
@@ -6386,7 +6377,6 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       // eye dropper
-      // -----------------------------------------------------------------------
       const lowerCased = event.key.toLocaleLowerCase();
       const isPickingStroke =
         lowerCased === KEYS.S && event.shiftKey && !event[KEYS.CTRL_OR_CMD];
@@ -6398,7 +6388,6 @@ class App extends React.Component<AppProps, AppState> {
           type: isPickingStroke ? "stroke" : "background",
         });
       }
-      // -----------------------------------------------------------------------
     },
   );
 
@@ -8454,7 +8443,6 @@ class App extends React.Component<AppProps, AppState> {
           this.cursor.set(CURSOR_TYPE.POINTER);
         }
 
-        // Update arrow points
         const elementsMap = this.scene.getNonDeletedElementsMap();
 
         if (isSimpleArrow(multiElement)) {
@@ -8871,7 +8859,6 @@ class App extends React.Component<AppProps, AppState> {
         });
       }
 
-      // Check for focus point hover
       let hoveredFocusPointBinding: "start" | "end" | null = null;
       const arrow = element as any;
       if (arrow.startBinding || arrow.endBinding) {
@@ -8897,7 +8884,6 @@ class App extends React.Component<AppProps, AppState> {
         });
       }
 
-      // Set cursor to pointer when hovering over a focus point
       if (hoveredFocusPointBinding) {
         this.cursor.set(CURSOR_TYPE.POINTER);
       }
@@ -11217,7 +11203,6 @@ class App extends React.Component<AppProps, AppState> {
       if (this.state.selectedLinearElement) {
         const linearElementEditor = this.state.selectedLinearElement;
 
-        // Handle focus point dragging if needed
         if (linearElementEditor.draggedFocusPointBinding) {
           handleFocusPointDrag(
             linearElementEditor,
@@ -11414,7 +11399,6 @@ class App extends React.Component<AppProps, AppState> {
           return;
         }
 
-        // Clear lasso trail when starting to drag selected elements with lasso tool
         // Only clear if we're actually dragging (not during lasso selection)
         if (
           this.state.activeTool.type === "lasso" &&
@@ -13504,7 +13488,6 @@ class App extends React.Component<AppProps, AppState> {
       // tool seeded from `props.activeTool`, or view-mode drag-to-pan)
       this.cursor.reset();
 
-      // -----------------------------------------------------------------------
       // NOTE wheel, touchstart, touchend events must be registered outside
       // of react because react binds them them passively (so we can't prevent
       // default on them)
@@ -13514,7 +13497,6 @@ class App extends React.Component<AppProps, AppState> {
         { passive: false },
       );
       this.interactiveCanvas.addEventListener(EVENT.TOUCH_END, this.onTouchEnd);
-      // -----------------------------------------------------------------------
     } else {
       this.interactiveCanvas?.removeEventListener(
         EVENT.TOUCH_START,
@@ -14283,7 +14265,6 @@ class App extends React.Component<AppProps, AppState> {
     options.push(actionCopyAsPng, actionCopyAsSvg);
 
     // canvas contextMenu
-    // -------------------------------------------------------------------------
 
     if (type === "canvas") {
       if (this.state.viewModeEnabled) {
@@ -14317,7 +14298,6 @@ class App extends React.Component<AppProps, AppState> {
     }
 
     // element contextMenu
-    // -------------------------------------------------------------------------
 
     options.push(copyText);
 
@@ -14626,9 +14606,7 @@ class App extends React.Component<AppProps, AppState> {
   }
 }
 
-// -----------------------------------------------------------------------------
 // TEST HOOKS
-// -----------------------------------------------------------------------------
 declare global {
   interface Window {
     h: {

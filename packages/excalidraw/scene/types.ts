@@ -27,7 +27,6 @@ export type RenderableElementsMap = NonDeletedElementsMap &
 export type StaticCanvasRenderConfig = {
   canvasBackgroundColor: AppState["viewBackgroundColor"];
   // extra options passed to the renderer
-  // ---------------------------------------------------------------------------
   imageCache: AppClassProperties["imageCache"];
   renderGrid: boolean;
   /** whether to render link icons on elements with links (never rendered
@@ -63,7 +62,6 @@ export type SVGRenderConfig = {
 
 export type InteractiveCanvasRenderConfig = {
   // collab-related state
-  // ---------------------------------------------------------------------------
   remoteSelectedElementIds: Map<ExcalidrawElement["id"], SocketId[]>;
   remotePointerViewportCoords: Map<SocketId, { x: number; y: number }>;
   remotePointerUserStates: Map<SocketId, UserIdleState>;
@@ -72,7 +70,6 @@ export type InteractiveCanvasRenderConfig = {
   selectionColor: string;
   lastViewportPosition: { x: number; y: number };
   // extra options passed to the renderer
-  // ---------------------------------------------------------------------------
   renderScrollbars?: boolean;
 };
 

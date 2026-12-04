@@ -346,9 +346,7 @@ export const exportToSvg = async (
   const offsetX = -minX + exportPadding;
   const offsetY = -minY + exportPadding;
 
-  // ---------------------------------------------------------------------------
   // initialize SVG root element
-  // ---------------------------------------------------------------------------
 
   const svgRoot = document.createElementNS(SVG_NS, "svg");
 
@@ -369,9 +367,7 @@ export const exportToSvg = async (
   svgRoot.appendChild(metadataElement);
   svgRoot.appendChild(defsElement);
 
-  // ---------------------------------------------------------------------------
   // scene embed
-  // ---------------------------------------------------------------------------
 
   // we need to serialize the "original" elements before we put them through
   // the tempScene hack which duplicates and regenerates ids
@@ -390,9 +386,7 @@ export const exportToSvg = async (
     }
   }
 
-  // ---------------------------------------------------------------------------
   // frame clip paths
-  // ---------------------------------------------------------------------------
 
   const frameElements = getFrameLikeElements(elements);
 
@@ -432,9 +426,7 @@ export const exportToSvg = async (
     }
   }
 
-  // ---------------------------------------------------------------------------
   // inline font faces
-  // ---------------------------------------------------------------------------
 
   const fontFaces = !opts?.skipInliningFonts
     ? await Fonts.generateFontFaceDeclarations(elements)
@@ -450,9 +442,7 @@ export const exportToSvg = async (
 
   defsElement.appendChild(style);
 
-  // ---------------------------------------------------------------------------
   // background
-  // ---------------------------------------------------------------------------
 
   // render background rect
   if (appState.exportBackground && viewBackgroundColor) {
@@ -468,9 +458,7 @@ export const exportToSvg = async (
     svgRoot.appendChild(rect);
   }
 
-  // ---------------------------------------------------------------------------
   // render elements
-  // ---------------------------------------------------------------------------
 
   const rsvg = rough.svg(svgRoot);
 
@@ -501,8 +489,6 @@ export const exportToSvg = async (
       theme: exportWithDarkMode ? THEME.DARK : THEME.LIGHT,
     },
   );
-
-  // ---------------------------------------------------------------------------
 
   return svgRoot;
 };

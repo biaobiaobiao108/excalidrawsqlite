@@ -60,7 +60,6 @@ const generatePreviewImage = async (libraryItems: LibraryItems) => {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // draw items
-  // ---------------------------------------------------------------------------
   for (const [index, item] of libraryItems.entries()) {
     const itemCanvas = await exportToCanvas({
       elements: item.elements,
@@ -71,7 +70,6 @@ const generatePreviewImage = async (libraryItems: LibraryItems) => {
     const { width, height } = itemCanvas;
 
     // draw item
-    // -------------------------------------------------------------------------
     const rowOffset =
       Math.floor(index / MAX_ITEMS_PER_ROW) * (BOX_SIZE + BOX_PADDING * 2);
     const colOffset =
@@ -84,7 +82,6 @@ const generatePreviewImage = async (libraryItems: LibraryItems) => {
     );
 
     // draw item border
-    // -------------------------------------------------------------------------
     ctx.lineWidth = BORDER_WIDTH;
     ctx.strokeStyle = "#ced4da";
     ctx.strokeRect(

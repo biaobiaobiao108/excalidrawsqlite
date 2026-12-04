@@ -61,7 +61,6 @@ function subset(
   const fontBuffer = hbSubsetWasm.malloc(font.byteLength);
   heapu8.set(new Uint8Array(font), fontBuffer);
 
-  // Create the face
   const blob = hbSubsetWasm.hb_blob_create(
     fontBuffer,
     font.byteLength,
@@ -80,79 +79,10 @@ function subset(
   hbSubsetWasm.hb_set_clear(layoutFeatures);
   hbSubsetWasm.hb_set_invert(layoutFeatures);
 
-  // if (preserveNameIds) {
-  //   const inputNameIds = harfbuzzJsWasm.hb_subset_input_set(
-  //     input,
-  //     4, // HB_SUBSET_SETS_NAME_ID
-  //   );
-  //   for (const nameId of preserveNameIds) {
-  //     harfbuzzJsWasm.hb_set_add(inputNameIds, nameId);
-  //   }
-  // }
-
-  // if (noLayoutClosure) {
-  //   harfbuzzJsWasm.hb_subset_input_set_flags(
-  //     input,
-  //     harfbuzzJsWasm.hb_subset_input_get_flags(input) | 0x00000200, // HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE
-  //   );
-  // }
-
-  // Add unicodes indices
   const inputUnicodes = hbSubsetWasm.hb_subset_input_unicode_set(input);
   for (const c of codePoints) {
     hbSubsetWasm.hb_set_add(inputUnicodes, c);
   }
-
-  // if (variationAxes) {
-  //   for (const [axisName, value] of Object.entries(variationAxes)) {
-  //     if (typeof value === "number") {
-  //       // Simple case: Pin/instance the variation axis to a single value
-  //       if (
-  //         !harfbuzzJsWasm.hb_subset_input_pin_axis_location(
-  //           input,
-  //           face,
-  //           HB_TAG(axisName),
-  //           value,
-  //         )
-  //       ) {
-  //         harfbuzzJsWasm.hb_face_destroy(face);
-  //         harfbuzzJsWasm.free(fontBuffer);
-  //         throw new Error(
-  //           `hb_subset_input_pin_axis_location (harfbuzz) returned zero when pinning ${axisName} to ${value}, indicating failure. Maybe the axis does not exist in the font?`,
-  //         );
-  //       }
-  //     } else if (value && typeof value === "object") {
-  //       // Complex case: Reduce the variation space of the axis
-  //       if (
-  //         typeof value.min === "undefined" ||
-  //         typeof value.max === "undefined"
-  //       ) {
-  //         harfbuzzJsWasm.hb_face_destroy(face);
-  //         harfbuzzJsWasm.free(fontBuffer);
-  //         throw new Error(
-  //           `${axisName}: You must provide both a min and a max value when setting the axis range`,
-  //         );
-  //       }
-  //       if (
-  //         !harfbuzzJsWasm.hb_subset_input_set_axis_range(
-  //           input,
-  //           face,
-  //           HB_TAG(axisName),
-  //           value.min,
-  //           value.max,
-  //           // An explicit NaN makes harfbuzz use the existing default value, clamping to the new range if necessary
-  //           value.default ?? NaN,
-  //         )
-  //       ) {
-  //         harfbuzzJsWasm.hb_face_destroy(face);
-  //         harfbuzzJsWasm.free(fontBuffer);
-  //         throw new Error(
-  //           `hb_subset_input_set_axis_range (harfbuzz) returned zero when setting the range of ${axisName} to [${value.min}; ${value.max}] and a default value of ${value.default}, indicating failure. Maybe the axis does not exist in the font?`,
-  //         );
-  //       }
-  //     }
-  //   }
-  // }
 
   let subset;
   try {
@@ -169,7 +99,6 @@ function subset(
     hbSubsetWasm.hb_subset_input_destroy(input);
   }
 
-  // Get result blob
   const result = hbSubsetWasm.hb_face_reference_blob(subset);
 
   const offset = hbSubsetWasm.hb_blob_get_data(result, 0);

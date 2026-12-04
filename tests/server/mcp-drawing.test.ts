@@ -1552,7 +1552,6 @@ describe("MCP drawing contracts", () => {
     expect(updated.updatedCount).toBe(1);
     const arrow = updated.elements.find((e) => e.id === "arrow1") as any;
     expect(arrow.endBinding?.elementId).toBe("n3");
-    // Verify the end point moved towards n3 in the y direction
     const endPointGlobalY = arrow.y + arrow.points[arrow.points.length - 1][1];
     expect(endPointGlobalY).toBeGreaterThanOrEqual(180);
   });

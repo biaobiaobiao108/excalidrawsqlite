@@ -145,7 +145,6 @@ export async function buildFrontend(options: BuildOptions = {}) {
       build.onLoad({ filter: /\.html$/ }, async (args: any) => {
         let content = await Bun.file(args.path).text();
 
-        // Remove EJS tags
         content = content.replace(/<%\s*if[\s\S]*?%>/g, "");
         content = content.replace(/<%\s*}[\s\S]*?%>/g, "");
 

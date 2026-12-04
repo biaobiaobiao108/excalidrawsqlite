@@ -206,9 +206,7 @@ export class LinearElementEditor {
     this.isEditing = isEditing;
   }
 
-  // ---------------------------------------------------------------------------
   // static methods
-  // ---------------------------------------------------------------------------
 
   static POINT_HANDLE_SIZE = 10;
 
@@ -379,7 +377,6 @@ export class LinearElementEditor {
           !app.state.gridModeEnabled,
       },
     );
-    // Set the suggested binding from the updates if available
     if (isBindingElement(element, false)) {
       if (isBindingEnabled(app.state)) {
         suggestedBinding = updates?.suggestedBinding ?? null;
@@ -582,7 +579,6 @@ export class LinearElementEditor {
       },
     );
 
-    // Set the suggested binding from the updates if available
     if (isBindingElement(element, false)) {
       if (isBindingEnabled(app.state) && (startIsSelected || endIsSelected)) {
         suggestedBinding = updates?.suggestedBinding ?? null;
@@ -1421,7 +1417,6 @@ export class LinearElementEditor {
   }
 
   // element-mutating methods
-  // ---------------------------------------------------------------------------
   static duplicateSelectedPoints(appState: AppState, scene: Scene): AppState {
     invariant(
       appState.selectedLinearElement?.isEditing,

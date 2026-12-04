@@ -113,9 +113,7 @@ export const actionChangeExportEmbedScene = register<
   ),
 });
 
-// ---------------------------------------------------------------------------
 // onExport interception helpers
-// ---------------------------------------------------------------------------
 
 let onExportInProgress = false;
 
@@ -246,9 +244,7 @@ function prepareDataForJSONExport(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Save actions
-// ---------------------------------------------------------------------------
 
 export const actionSaveToActiveFile = register({
   name: "saveToActiveFile",

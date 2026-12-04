@@ -867,7 +867,6 @@ export const getArrowheadPoints = (
     return [xs, ys, x3, y3, x4, y4];
   }
 
-  // Return points
   const [x3, y3] = pointRotateRads(
     pointFrom(xs, ys),
     pointFrom(tx, ty),

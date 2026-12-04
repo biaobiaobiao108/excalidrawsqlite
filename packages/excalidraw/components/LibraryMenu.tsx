@@ -217,7 +217,6 @@ const usePendingElementsMemo = (
     ) {
       setState((prev) => {
         // if selectedElementIds changed, we don't have to compare versions
-        // ---------------------------------------------------------------------
         if (
           !isShallowEqual(prev.selectedElementIds, appState.selectedElementIds)
         ) {
@@ -225,7 +224,6 @@ const usePendingElementsMemo = (
           return getPendingElements(elements, appState.selectedElementIds);
         }
         // otherwise we need to check whether selected elements changed
-        // ---------------------------------------------------------------------
         const elementsMap = app.scene.getNonDeletedElementsMap();
         for (const id of Object.keys(appState.selectedElementIds)) {
           const currVersion = elementsMap.get(id)?.version;
@@ -242,7 +240,6 @@ const usePendingElementsMemo = (
           }
         }
         // nothing changed
-        // ---------------------------------------------------------------------
         return prev;
       });
     }

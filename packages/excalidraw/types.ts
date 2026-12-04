@@ -617,7 +617,6 @@ export declare class GestureEvent extends UIEvent {
 }
 
 // libraries
-// -----------------------------------------------------------------------------
 /** @deprecated legacy: do not use outside of migration paths */
 export type LibraryItem_v1 = readonly NonDeleted<ExcalidrawElement>[];
 /** @deprecated legacy: do not use outside of migration paths */
@@ -641,7 +640,6 @@ export type LibraryItemsSource =
       currentLibraryItems: LibraryItems,
     ) => MaybePromise<LibraryItems_anyVersion | Blob>)
   | MaybePromise<LibraryItems_anyVersion | Blob>;
-// -----------------------------------------------------------------------------
 
 export type ExcalidrawInitialDataState = Merge<
   ImportedDataState,

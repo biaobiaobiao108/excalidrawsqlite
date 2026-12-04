@@ -154,7 +154,6 @@ const ExcalidrawWrapper = (props: {
   const [langCode, setLangCode] = useAppLangCode();
 
   // initial state
-  // ---------------------------------------------------------------------------
 
   const initialStatePromiseRef = useRef<{
     promise: ResolvablePromise<ExcalidrawInitialDataState | null>;
@@ -1270,9 +1269,7 @@ const ExcalidrawWrapper = (props: {
     }
   }, []);
 
-  // ---------------------------------------------------------------------------
   // Hoisted loadImages
-  // ---------------------------------------------------------------------------
   const loadImages = useCallback(
     (data: ResolutionType<typeof initializeScene>, isInitialLoad = false) => {
       if (!data.scene || !excalidrawAPI || data.cloudScene) {
@@ -1421,7 +1418,6 @@ const ExcalidrawWrapper = (props: {
       enqueueCloudSceneSnapshot(activeSceneId, elements, appState, files);
     }
 
-    // Render the debug scene if the debug canvas is available
     if (debugCanvasRef.current && excalidrawAPI) {
       debugRenderer(
         debugCanvasRef.current,

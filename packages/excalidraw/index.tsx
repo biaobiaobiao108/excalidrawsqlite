@@ -497,7 +497,6 @@ export {
   isSpreadsheetValidForChartType,
 } from "./charts";
 
-// -----------------------------------------------------------------------------
 // useExcalidrawStateValue() wrapper for host apps for the return type to reflect the
 // the potentially `undefined` value for initial render before the excalidrawAPI
 // is ready.
@@ -523,7 +522,6 @@ export function useExcalidrawStateValue(
 ) {
   return _useAppStateValue(selector as any, false);
 }
-// -----------------------------------------------------------------------------
 
 export { _useOnAppStateChange as useOnExcalidrawStateChange };
 

@@ -182,8 +182,6 @@ const MenuItemLiveCollaborationTrigger = ({
 MenuItemLiveCollaborationTrigger.displayName =
   "MenuItemLiveCollaborationTrigger";
 
-// -----------------------------------------------------------------------------
-
 Center.Logo = Logo;
 Center.Heading = Heading;
 Center.Menu = Menu;

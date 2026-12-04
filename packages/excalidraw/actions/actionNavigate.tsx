@@ -52,7 +52,6 @@ export const actionGoToCollaborator = register<Collaborator>({
     return {
       appState: {
         ...appState,
-        // Close mobile menu
         openMenu: appState.openMenu === "canvas" ? null : appState.openMenu,
       },
       captureUpdate: CaptureUpdateAction.EVENTUALLY,

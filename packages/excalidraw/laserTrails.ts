@@ -110,7 +110,6 @@ export class LaserTrails implements Trail {
         const buttonUp = collaborator.button === "up";
         const hasTrail = trail.hasCurrentTrail;
 
-        // Initialize a new trail
         if (buttonDown && !hasTrail) {
           trail.startPath(collaborator.pointer.x, collaborator.pointer.y);
         }

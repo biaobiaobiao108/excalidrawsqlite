@@ -883,7 +883,6 @@ const renderBindingHighlightForBindableElement_complex = (
         });
       }
 
-      // Clear cutouts around midpoints
       midpoints.forEach((midpoint) => {
         context.clearRect(
           midpoint.x - cutoutRadius,
@@ -1332,7 +1331,6 @@ const renderFocusPointIndicator = ({
     !!linearState?.selectedPointsIndices?.includes(pointIndex);
 
   // render focus point highlight
-  // ----------------------------
 
   if (
     linearState?.hoveredFocusPointBinding === type &&
@@ -1342,7 +1340,6 @@ const renderFocusPointIndicator = ({
   }
 
   // render focus point
-  // ----------------------------
 
   if (!(pointSelected && isDragging)) {
     const focusPoint = getGlobalFixedPointForBindableElement(
@@ -1353,7 +1350,6 @@ const renderFocusPointIndicator = ({
 
     const isHovered = linearState?.hoveredFocusPointBinding === type;
 
-    // Render dashed line from arrow start point to focus point
     const arrowPoint = LinearElementEditor.getPointAtIndexGlobalCoordinates(
       arrow,
       pointIndex,

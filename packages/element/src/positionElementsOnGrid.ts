@@ -34,7 +34,6 @@ export const positionElementsOnGrid = <TElement extends ExcalidrawElement>(
     rows.push(atomicUnits.slice(i, i + numColumns));
   }
 
-  // Calculate properties for each row (total width, max height)
   // and the total actual height of all row content.
   let totalGridActualHeight = 0; // Sum of max heights of rows, without inter-row padding
   const rowProperties = rows.map((rowUnits) => {
@@ -70,7 +69,6 @@ export const positionElementsOnGrid = <TElement extends ExcalidrawElement>(
     };
   });
 
-  // Calculate the total height of the grid including padding between rows
   const totalGridHeightWithPadding =
     totalGridActualHeight + Math.max(0, rows.length - 1) * padding;
 

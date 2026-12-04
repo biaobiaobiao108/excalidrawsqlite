@@ -293,7 +293,6 @@ describe("MCP create_from_mermaid and create_from_markdown", () => {
       );
       expect(emptyFailed.data.error.code).toBe("INVALID_INPUT");
 
-      // Test appending to an existing board with (x, y) offset
       const appended = await invoke<{
         boardId: string;
         elementCount: number;

@@ -132,9 +132,7 @@ const CLOSED_SHAPE_MAX_DISTANCE = 1.5;
 // that adjacent corners of a small quadrilateral stay separate peaks.
 const TURN_WINDOW = 3;
 
-// =============================================================================
 // Feature extraction
-// =============================================================================
 
 // Resample `pts` to exactly `n` evenly-spaced points along the stroke path.
 function resample<P extends LocalPoint | GlobalPoint>(
@@ -357,9 +355,7 @@ function extractFeatures<P extends LocalPoint | GlobalPoint>(
   };
 }
 
-// =============================================================================
 // Classification
-// =============================================================================
 
 const CLOSED_SHAPE_PROTOTYPES: readonly {
   type: Shape;
@@ -494,9 +490,7 @@ function getArrowEndpoint<P extends LocalPoint | GlobalPoint>(
   return bestPoint;
 }
 
-// =============================================================================
 // Public API
-// =============================================================================
 
 // Recognizes common shapes from free-draw input points
 export const recognizeShape = <P extends LocalPoint | GlobalPoint>(

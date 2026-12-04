@@ -135,7 +135,6 @@ const handleSegmentRenormalization = (
         );
 
         if (
-          // Check if previous two points are on the same line
           compareHeading(currentSegmentIsHorizontal, prevSegmentIsHorizontal)
         ) {
           const prevSegmentIdx =
@@ -161,10 +160,8 @@ const handleSegmentRenormalization = (
             nextFixedSegments.splice(prevSegmentIdx, 1);
           }
 
-          // Remove the duplicate point
           _nextPoints.splice(-1, 1);
 
-          // Update fixed point indices
           nextFixedSegments.forEach((segment) => {
             if (segment.index > i - 1) {
               segment.index -= 1;
@@ -182,10 +179,7 @@ const handleSegmentRenormalization = (
         return nextPoints.push(p);
       }
 
-      if (
-        // Remove segments that are too short
-        pointDistance(points[i - 2], points[i - 1]) < DEDUP_TRESHOLD
-      ) {
+      if (pointDistance(points[i - 2], points[i - 1]) < DEDUP_TRESHOLD) {
         const prevPrevSegmentIdx =
           nextFixedSegments?.findIndex((segment) => segment.index === i - 2) ??
           -1;
@@ -215,7 +209,6 @@ const handleSegmentRenormalization = (
           }
         });
 
-        // Remove aligned segment points
         const isHorizontal = headingForPointIsHorizontal(p, points[i - 1]);
 
         return nextPoints.push(
@@ -299,7 +292,6 @@ const handleSegmentRelease = (
 
   const deletedIdx = arrow.fixedSegments[deletedSegmentIdx].index;
 
-  // Find prev and next fixed segments
   const prevSegment = arrow.fixedSegments[deletedSegmentIdx - 1];
   const nextSegment = arrow.fixedSegments[deletedSegmentIdx + 1];
 
@@ -401,7 +393,6 @@ const handleSegmentRelease = (
     }
   }
 
-  // Update nextFixedSegments
   const originalSegmentCountDiff =
     (nextSegment?.index ?? arrow.points.length) - (prevSegment?.index ?? 0) - 1;
 
@@ -428,7 +419,6 @@ const handleSegmentRelease = (
       const nextHeading = headingForPoint(next, p);
 
       if (compareHeading(prevHeading, nextHeading)) {
-        // Update subsequent fixed segment indices
         nextFixedSegments.forEach((segment) => {
           if (segment.index > i) {
             segment.index -= 1;
@@ -437,7 +427,6 @@ const handleSegmentRelease = (
 
         return [];
       } else if (compareHeading(prevHeading, flipHeading(nextHeading))) {
-        // Update subsequent fixed segment indices
         nextFixedSegments.forEach((segment) => {
           if (segment.index > i) {
             segment.index += 1;
@@ -739,7 +728,6 @@ const handleEndpointDrag = (
   }));
   const newPoints: GlobalPoint[] = [];
 
-  // Add the inside points
   const offset = 2 + (startIsSpecial ? 1 : 0);
   const endOffset = 2 + (endIsSpecial ? 1 : 0);
   while (newPoints.length + offset < globalUpdatedPoints.length - endOffset) {

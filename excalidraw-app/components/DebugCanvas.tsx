@@ -364,12 +364,10 @@ const _debugRenderer = (
     window.visualDebug?.data &&
     window.visualDebug.data.length > 0
   ) {
-    // Render only one frame
     const [idx] = debugFrameData();
 
     render(window.visualDebug.data[idx], context, appState);
   } else {
-    // Render all debug frames
     window.visualDebug?.data.forEach((frame) => {
       render(frame, context, appState);
     });

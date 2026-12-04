@@ -337,8 +337,6 @@ const changeFontSize = (
   };
 };
 
-// -----------------------------------------------------------------------------
-
 export const actionChangeStrokeColor = register<
   Pick<AppState, "currentItemStrokeColor">
 >({

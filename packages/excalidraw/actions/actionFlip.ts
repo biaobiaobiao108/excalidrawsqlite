@@ -155,7 +155,6 @@ const flipElements = (
     app.state,
   );
 
-  // ---------------------------------------------------------------------------
   // flipping arrow elements (and potentially other) makes the selection group
   // "move" across the canvas because of how arrows can bump against the "wall"
   // of the selection, so we need to center the group back to the original
@@ -190,7 +189,6 @@ const flipElements = (
       y: element.y + diffY,
     }),
   );
-  // ---------------------------------------------------------------------------
 
   return selectedElements;
 };

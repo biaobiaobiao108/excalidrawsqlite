@@ -1161,9 +1161,7 @@ export const toggleLinePolygonState = (
   return ret;
 };
 
-// -----------------------------------------------------------------------------
 //                         freedraw shape helper
-// -----------------------------------------------------------------------------
 
 // NOTE not cached (-> for SVG export)
 const getFreeDrawSvgPath = (element: ExcalidrawFreeDrawElement) => {
@@ -1305,5 +1303,3 @@ const getSvgPathFromStroke = (points: number[][]): string => {
     .join(" ")
     .replace(TO_FIXED_PRECISION, "$1");
 };
-
-// -----------------------------------------------------------------------------

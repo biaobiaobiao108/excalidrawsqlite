@@ -161,8 +161,6 @@ export class LocalData {
     return document.hidden;
   };
 
-  // ---------------------------------------------------------------------------
-
   static fileStorage = new LocalFileManager({
     onFileStatusChange: FileStatusStore.updateStatuses.bind(FileStatusStore),
     getFiles(ids) {

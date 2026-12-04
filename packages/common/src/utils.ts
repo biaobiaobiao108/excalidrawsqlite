@@ -1197,7 +1197,6 @@ export const normalizeEOL = (str: string) => {
   return str.replace(/\r?\n|\r/g, "\n");
 };
 
-// -----------------------------------------------------------------------------
 export type HasBrand<T> = {
   [K in keyof T]: K extends `~brand${infer _}` | "_brand" ? true : never;
 }[keyof T];
@@ -1262,8 +1261,6 @@ export function toBrandedType<BrandedType, CurrentType>(
 export function toBrandedType(value: unknown) {
   return value;
 }
-
-// -----------------------------------------------------------------------------
 
 // Promise.try, adapted from https://github.com/sindresorhus/p-try
 export const promiseTry = async <TValue, TArgs extends unknown[]>(

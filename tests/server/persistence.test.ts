@@ -1867,7 +1867,6 @@ describe("cloud persistence server", () => {
     const { runtime, directory, handler } = createTestRuntime();
     const cookie = await authenticate(handler);
 
-    // Verify session works on current runtime
     const initialStatus = await request(handler, "/api/auth/status", {
       headers: { Cookie: cookie },
     });
@@ -1895,7 +1894,6 @@ describe("cloud persistence server", () => {
     runtimes.push(restartedRuntime);
     const restartedHandler = createRequestHandler(restartedRuntime);
 
-    // Verify session is restored from SQLite
     const restoredStatus = await request(restartedHandler, "/api/auth/status", {
       headers: { Cookie: cookie },
     });
@@ -1999,7 +1997,6 @@ describe("cloud persistence server", () => {
     const { handler } = createTestRuntime();
     const cookie = await authenticate(handler);
 
-    // Create scene
     await jsonRequest(
       handler,
       "/api/scenes",
@@ -2664,7 +2661,6 @@ describe("cloud persistence server", () => {
       ).thumbnail_file_id,
     ).toBe(null);
 
-    // Test element_count when elements are deleted
     const updateWithDeletedElements = await jsonRequest(
       handler,
       "/api/scenes/scene_metadata",
@@ -3369,7 +3365,6 @@ describe("cloud persistence server", () => {
     expect(unauthorized.status).toBe(401);
 
     const cookie = await authenticate(handler);
-    // Create a sample scene
     await jsonRequest(
       handler,
       "/api/scenes",

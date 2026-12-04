@@ -256,7 +256,6 @@ const CodeMirrorEditor = ({
     });
   }, [language]);
 
-  // Update error line highlight
   useEffect(() => {
     const view = viewRef.current;
     if (!view) {

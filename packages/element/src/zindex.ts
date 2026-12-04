@@ -633,7 +633,6 @@ function shiftElementsAccountingForFrames(
 }
 
 // public API
-// -----------------------------------------------------------------------------
 
 export const moveOneLeft = (
   allElements: readonly ExcalidrawElement[],

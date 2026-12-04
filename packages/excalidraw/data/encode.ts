@@ -2,9 +2,7 @@ import { encryptData, decryptData } from "./encryption";
 
 const UTF8Decoder = TextDecoder;
 
-// -----------------------------------------------------------------------------
 // byte (binary) strings
-// -----------------------------------------------------------------------------
 
 // Buffer-compatible implem.
 //
@@ -75,9 +73,7 @@ const decompressBytes = async (
   return inflate(data as Uint8Array<ArrayBuffer>) as Uint8Array<ArrayBuffer>;
 };
 
-// -----------------------------------------------------------------------------
 // base64
-// -----------------------------------------------------------------------------
 
 /**
  * @param isByteString set to true if already byte string to prevent bloat
@@ -98,9 +94,7 @@ export const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
   return byteStringToArrayBuffer(atob(base64));
 };
 
-// -----------------------------------------------------------------------------
 // base64url
-// -----------------------------------------------------------------------------
 
 export const base64urlToString = (str: string) => {
   return window.atob(
@@ -112,9 +106,7 @@ export const base64urlToString = (str: string) => {
   );
 };
 
-// -----------------------------------------------------------------------------
 // text encoding
-// -----------------------------------------------------------------------------
 
 type EncodedData = {
   encoded: string;
@@ -177,9 +169,7 @@ export const decode = async (data: EncodedData): Promise<string> => {
   return decoded;
 };
 
-// -----------------------------------------------------------------------------
 // binary encoding
-// -----------------------------------------------------------------------------
 
 type FileEncodingInfo = {
   /* version 2 is the version we're shipping the initial image support with.
@@ -191,7 +181,6 @@ type FileEncodingInfo = {
   encryption: "AES-GCM" | null;
 };
 
-// -----------------------------------------------------------------------------
 const CONCAT_BUFFERS_VERSION = 1;
 /** how many bytes we use to encode how many bytes the next chunk has.
  * Corresponds to DataView setter methods (setUint32, setUint16, etc).
@@ -200,7 +189,6 @@ const CONCAT_BUFFERS_VERSION = 1;
  */
 const VERSION_DATAVIEW_BYTES = 4;
 const NEXT_CHUNK_SIZE_DATAVIEW_BYTES = 4;
-// -----------------------------------------------------------------------------
 
 const DATA_VIEW_BITS_MAP = { 1: 8, 2: 16, 4: 32 } as const;
 
@@ -239,8 +227,6 @@ function dataView(
   const method = `getUint${DATA_VIEW_BITS_MAP[bytes]}` as const;
   return new DataView(buffer.buffer)[method](offset);
 }
-
-// -----------------------------------------------------------------------------
 
 /**
  * Resulting concatenated buffer has this format:
@@ -325,7 +311,6 @@ const splitBuffers = (concatenatedBuffer: Uint8Array) => {
 };
 
 // helpers for (de)compressing data with JSON metadata including encryption
-// -----------------------------------------------------------------------------
 
 /** @private */
 const _encryptAndCompress = async (
@@ -444,5 +429,3 @@ export const decompressData = async <T extends Record<string, any>>(
     throw error;
   }
 };
-
-// -----------------------------------------------------------------------------

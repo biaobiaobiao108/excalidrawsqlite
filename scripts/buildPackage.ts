@@ -39,7 +39,6 @@ const precompile = (source: string, sourcePath: string): string => {
   return source.replace(importRegex, (match, directive, importPath) => {
     const resolvedPath = resolveRelativePath(importPath, sourcePath);
     if (resolvedPath) {
-      // Convert to file:// URL format for sass
       const fileUrl = Bun.pathToFileURL(resolvedPath).href;
       return `${directive} "${fileUrl}"`;
     }

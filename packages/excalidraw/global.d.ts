@@ -28,7 +28,6 @@ interface Clipboard extends EventTarget {
 }
 
 // PNG encoding/decoding
-// -----------------------------------------------------------------------------
 type TEXtChunk = { name: "tEXt"; data: Uint8Array };
 
 declare module "png-chunk-text" {
@@ -46,7 +45,6 @@ declare module "png-chunks-extract" {
   function extract(buffer: Uint8Array): TEXtChunk[];
   export = extract;
 }
-// -----------------------------------------------------------------------------
 
 interface Blob {
   handle?: FileSystemFileHandle;

@@ -126,7 +126,6 @@ const focusPointUpdate = (
 
   // Update the dragged focus point related end
   if (currentBinding && bindableElement) {
-    // Update the targeted bindings
     const boundToSameElement =
       bindableElement &&
       adjacentBinding &&
@@ -272,7 +271,6 @@ export const handleFocusPointDrag = (
 
     // If no existing binding, create it
     if (!arrow[bindingField] || newMode) {
-      // Create a new binding if none exists
       bindBindingElement(
         arrow,
         hit,
@@ -283,7 +281,6 @@ export const handleFocusPointDrag = (
       );
     }
 
-    // Update the binding's fixed point
     scene.mutateElement(arrow, {
       [bindingField]: {
         ...arrow[bindingField],
@@ -317,7 +314,6 @@ export const handleFocusPointDrag = (
     }
   }
 
-  // Update the arrow endpoints
   focusPointUpdate(
     arrow,
     hit,

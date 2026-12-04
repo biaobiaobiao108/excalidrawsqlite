@@ -74,8 +74,6 @@ const arrowheadPreviewIconProps: Opts = {
   height: 20,
 } as const;
 
-// -----------------------------------------------------------------------------
-
 // tabler-icons: present
 export const PlusPromoIcon = createIcon(
   <g strokeWidth="1.5">

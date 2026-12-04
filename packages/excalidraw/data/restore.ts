@@ -294,9 +294,7 @@ const repairBinding = <T extends ExcalidrawArrowElement>(
       return null;
     }
 
-    // ---------------------------------------------------------------------------
     // elbow arrows
-    // ---------------------------------------------------------------------------
 
     if (isElbowArrow(element)) {
       const fixedPointBinding:
@@ -310,12 +308,9 @@ const repairBinding = <T extends ExcalidrawArrowElement>(
       return fixedPointBinding;
     }
 
-    // ---------------------------------------------------------------------------
     // simple arrows
-    // ---------------------------------------------------------------------------
 
     // binding schema v2
-    // ---------------------------------------------------------------------------
 
     if (binding.mode) {
       // if latest binding schema, don't check if binding.elementId exists
@@ -331,7 +326,6 @@ const repairBinding = <T extends ExcalidrawArrowElement>(
     }
 
     // binding schema v1 (legacy) -> attempt to migrate to v2
-    // ---------------------------------------------------------------------------
 
     const targetBoundElement = targetElementsMap.get(binding.elementId) as
       ExcalidrawBindableElement | undefined;

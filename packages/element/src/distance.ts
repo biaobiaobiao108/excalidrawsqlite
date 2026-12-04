@@ -70,7 +70,6 @@ const distanceToRectanguloidElement = (
   // instead. It's all the same distance-wise.
   const rotatedPoint = pointRotateRads(p, center, -element.angle as Radians);
 
-  // Get the element's building components we can test against
   const [sides, corners] = deconstructRectanguloidElement(element);
 
   return Math.min(

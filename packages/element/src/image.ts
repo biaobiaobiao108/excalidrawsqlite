@@ -1,6 +1,4 @@
-// -----------------------------------------------------------------------------
 // ExcalidrawImageElement & related helpers
-// -----------------------------------------------------------------------------
 
 import { getDeviceMemoryTier, MIME_TYPES, SVG_NS } from "@excalidraw/common";
 

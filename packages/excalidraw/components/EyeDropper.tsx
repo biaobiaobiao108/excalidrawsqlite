@@ -203,8 +203,6 @@ export const EyeDropper: React.FC<{
       }
     };
 
-    // -------------------------------------------------------------------------
-
     eyeDropperContainer.tabIndex = -1;
     // focus container so we can listen on keydown events
     eyeDropperContainer.focus();

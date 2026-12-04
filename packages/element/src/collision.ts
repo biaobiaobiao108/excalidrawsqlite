@@ -645,7 +645,6 @@ const intersectRectanguloidWithLineSegment = (
   );
   const rotatedIntersector = lineSegment(rotatedA, rotatedB);
 
-  // Get the element's building components we can test against
   const [sides, corners] = deconstructRectanguloidElement(element, offset);
 
   const intersections: GlobalPoint[] = [];

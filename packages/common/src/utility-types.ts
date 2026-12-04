@@ -29,10 +29,8 @@ export type MarkNonNullable<T, K extends keyof T> = {
 
 export type NonOptional<T> = Exclude<T, undefined>;
 
-// -----------------------------------------------------------------------------
 // type getter for interface's callable type
 // src: https://stackoverflow.com/a/58658851/927631
-// -----------------------------------------------------------------------------
 export type SignatureType<T> = T extends (...args: infer R) => any ? R : never;
 export type CallableType<T extends (...args: any[]) => any> = (
   ...args: SignatureType<T>

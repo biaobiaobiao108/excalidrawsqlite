@@ -117,8 +117,6 @@ export type GapSnapLine = {
 
 export type SnapLine = PointSnapLine | GapSnapLine | PointerSnapLine;
 
-// -----------------------------------------------------------------------------
-
 export class SnapCache {
   private static referenceSnapPoints: GlobalPoint[] | null = null;
 
@@ -153,8 +151,6 @@ export class SnapCache {
     SnapCache.visibleGaps = null;
   };
 }
-
-// -----------------------------------------------------------------------------
 
 export const isGridModeEnabled = (app: AppClassProperties): boolean =>
   app.props.gridModeEnabled ?? app.state.gridModeEnabled;

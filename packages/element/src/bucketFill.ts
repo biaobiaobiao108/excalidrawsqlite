@@ -208,9 +208,7 @@ export type BucketFillGeometryResult =
       reason: BucketFillFailureReason;
     };
 
-// -----------------------------------------------------------------------------
 // small geometry helpers
-// -----------------------------------------------------------------------------
 
 const expandBounds = ([x1, y1, x2, y2]: Bounds, pad: number): Bounds => [
   x1 - pad,
@@ -530,9 +528,7 @@ class NodeStore {
   }
 }
 
-// -----------------------------------------------------------------------------
 // owner & boundary selection
-// -----------------------------------------------------------------------------
 
 /**
  * Whether the element visually paints an opaque background fill — i.e. can
@@ -665,9 +661,7 @@ const findOwner = (
   return null;
 };
 
-// -----------------------------------------------------------------------------
 // planar arrangement + face extraction
-// -----------------------------------------------------------------------------
 
 type WorkingSegment = {
   a: number;
@@ -938,7 +932,6 @@ const buildFaces = (
     return [];
   }
 
-  // ---------------------------------------------------------------------------
   // bridging pass — close visual gaps up to `gapTolerance` so sketchy joints
   // (a stroke stopping a few px short of another) still enclose a region.
   //
@@ -956,7 +949,6 @@ const buildFaces = (
   // `freedrawIdealSegments`), and closed shapes their ideal outlines —
   // none of them produce the rough renderer's double-pass geometry, whose
   // ends would be degree-2.
-  // ---------------------------------------------------------------------------
   const bridgeRadius = Math.max(eps, options.gapTolerance);
   const isDanglingEnd = (node: number): boolean =>
     new Set(adjacency.get(node) ?? []).size === 1;
@@ -1306,9 +1298,7 @@ const selectFaceFromArrangement = (
   return { face: selected, holes };
 };
 
-// -----------------------------------------------------------------------------
 // simplification
-// -----------------------------------------------------------------------------
 
 const dedupeConsecutive = (pts: GlobalPoint[], eps: number): GlobalPoint[] => {
   const out: GlobalPoint[] = [];
@@ -1459,9 +1449,7 @@ const finalizePolygon = (
   return { scenePoints: [...ring, ring[0]], splicedHoleIndices };
 };
 
-// -----------------------------------------------------------------------------
 // public API
-// -----------------------------------------------------------------------------
 
 export const computeBucketFillPolygon = (args: {
   point: GlobalPoint;

@@ -193,7 +193,6 @@ export const duplicateElements = (
   const elementsWithDuplicates: ExcalidrawElement[] = elements.slice();
 
   // helper functions
-  // -------------------------------------------------------------------------
 
   // Used for the heavy lifing of copying a single element, a group of elements
   // an element with bound text etc.
@@ -267,7 +266,6 @@ export const duplicateElements = (
   };
 
   // main
-  // ---------------------------------------------------------------------------
 
   const frameIdsToDuplicate = new Set(
     elements
@@ -287,7 +285,6 @@ export const duplicateElements = (
     }
 
     // groups
-    // -------------------------------------------------------------------------
 
     const groupId = getSelectedGroupForElement(appState, element);
     if (groupId) {
@@ -307,7 +304,6 @@ export const duplicateElements = (
     }
 
     // frame duplication
-    // -------------------------------------------------------------------------
 
     if (
       !preserveFrameChildrenOrder &&
@@ -342,7 +338,6 @@ export const duplicateElements = (
     }
 
     // text container
-    // -------------------------------------------------------------------------
 
     if (hasBoundTextElement(element)) {
       const boundTextElement = getBoundTextElement(element, elementsMap);
@@ -386,15 +381,12 @@ export const duplicateElements = (
     }
 
     // default duplication (regular elements)
-    // -------------------------------------------------------------------------
 
     insertBeforeOrAfterIndex(
       findLastIndex(elementsWithDuplicates, (el) => el.id === element.id),
       copyElements(element),
     );
   }
-
-  // ---------------------------------------------------------------------------
 
   fixDuplicatedBindingsAfterDuplication(
     duplicatedElements,

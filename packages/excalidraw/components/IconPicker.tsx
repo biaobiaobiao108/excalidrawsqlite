@@ -180,7 +180,6 @@ function Picker<T>({
       }
       event.preventDefault();
     } else if (event.key === KEYS.ESCAPE || event.key === KEYS.ENTER) {
-      // Close on escape or enter
       event.preventDefault();
       onClose();
     }

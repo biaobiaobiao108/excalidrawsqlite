@@ -619,7 +619,6 @@ export const addElementsToFrame = <T extends ElementsMapOrArray>(
   // (re)order elements to be just below the frame,
   // or just above the highest child if that is higher
   // (latter case is denormalized order until we migrate)
-  // ---------------------------------------------------------------------------
 
   if (
     !finalElementsToAdd.size ||

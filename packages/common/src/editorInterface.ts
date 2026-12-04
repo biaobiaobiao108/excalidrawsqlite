@@ -31,8 +31,6 @@ export const MQ_MIN_WIDTH_DESKTOP = 1440;
 // sidebar
 export const MQ_RIGHT_SIDEBAR_MIN_WIDTH = 1229;
 
-// -----------------------------------------------------------------------------
-
 // user agent detections
 export const isDarwin = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 export const isWindows = /^Win/.test(navigator.platform);

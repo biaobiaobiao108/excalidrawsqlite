@@ -820,7 +820,6 @@ export const textWysiwyg = ({
         const startValue = value.slice(0, startIndex);
         const endValue = value.slice(startIndex + tabMatch[0].length);
 
-        // Delete a tab from the line
         value = `${startValue}${endValue}`;
         removedTabs.push(startIndex);
       }
@@ -1150,8 +1149,6 @@ export const textWysiwyg = ({
   const unbindOnScroll = app.onScrollChangeEmitter.on(() => {
     updateWysiwygStyle();
   });
-
-  // ---------------------------------------------------------------------------
 
   let isDestroyed = false;
   let followsScene = true;

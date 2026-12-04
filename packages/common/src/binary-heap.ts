@@ -30,7 +30,6 @@ export class BinaryHeap<T> {
       let smallestIdx = idx;
       let smallestScore = score;
 
-      // Check left child
       if (child1N < length) {
         const child1Score = this.scoreFunction(this.content[child1N]);
         if (child1Score < smallestScore) {
@@ -39,7 +38,6 @@ export class BinaryHeap<T> {
         }
       }
 
-      // Check right child
       if (child2N < length) {
         const child2Score = this.scoreFunction(this.content[child2N]);
         if (child2Score < smallestScore) {
@@ -51,12 +49,10 @@ export class BinaryHeap<T> {
         break;
       }
 
-      // Move the smaller child up, continue finding position for node
       this.content[idx] = this.content[smallestIdx];
       idx = smallestIdx;
     }
 
-    // Place node in its final position
     this.content[idx] = node;
   }
 

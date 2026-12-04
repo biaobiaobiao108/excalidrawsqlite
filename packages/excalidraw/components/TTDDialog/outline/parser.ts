@@ -80,7 +80,6 @@ export const parseOutlineToTree = (inputText: string): OutlineNode | null => {
       continue;
     }
 
-    // Check bullet or numbered list
     const listMatch = line.match(/^(\s*)([-*+]|\d+[.)]|\(\d+\))\s+(.*)$/);
     if (listMatch) {
       const indentSpaces = listMatch[1].length;
