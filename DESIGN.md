@@ -44,7 +44,7 @@
 ## 3. 字体与文字阶梯 (Typography)
 
 - **系统 UI 字体**：`var(--ui-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif)`
-- **画布手绘中文**：霞鹜文楷 (LXGW WenKai) / 思源黑体 (Source Han Sans)
+- **画布手绘中文**：霞鹜文楷 (LXGW WenKai)；小赖字体 (Xiaolai) 作为 Excalifont 的中文回退。思源黑体仅保留旧画板字体 ID 兼容，不再在字体选择器提供。
 - **文字层级阶梯**：
   - `display`：`24px / 1.3`，`font-weight: 650`，用于主视区顶部标题（如“我的画板”）。
   - `heading`：`16px / 1.4`，`font-weight: 600`，用于子分区标题、对话框标题。

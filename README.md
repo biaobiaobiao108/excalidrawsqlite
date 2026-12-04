@@ -536,6 +536,7 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 │   └── ...
 ├── tests/
 │   ├── unit/                # Bun 原生纯逻辑单元测试
+│   ├── ui/                  # happy-dom 前端组件与交互测试
 │   └── server/              # Bun SQLite/API 集成测试
 ├── docs/                   # GitHub Pages 介绍落地页 (单文件、现代化动效与手绘 SVG)
 ├── Dockerfile              # oven/bun:1.4.4-alpine 纯 Bun 多阶段极小容器构建 (零 Node.js)
@@ -617,8 +618,11 @@ MCP 令牌拥有画板读写能力，请像密码一样保管；不要把它提�
 本仓库遵循严格的代码质量与测试规范：
 
 ```bash
-# 运行带 TypeScript 检查的 Bun 原生单元测试
-bun test --check
+# 运行纯逻辑单元测试
+bun run test:unit
+
+# 运行 happy-dom 前端组件与交互测试
+bun run test:ui
 
 # 运行后端持久化测试 (基于 Bun 原生测试驱动)
 bun run test:server
@@ -636,7 +640,7 @@ bun run build
 # 首屏 JS 512 KiB、CSS 220 KiB；懒加载 JS 1 MiB、CSS 220 KiB
 bun run test:size
 
-# 一键运行全量质量测试 (Lint、类型、单元、服务端、构建与体积)
+# 一键运行全量质量测试 (Lint、类型、单元、UI、服务端、构建与体积)
 bun run test:all
 ```
 
