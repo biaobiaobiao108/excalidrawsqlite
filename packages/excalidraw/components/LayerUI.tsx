@@ -464,7 +464,6 @@ const LayerUI = ({
 
   const layerUIJSX = (
     <>
-      {/* ------------------------- tunneled UI ---------------------------- */}
       {/* make sure we render host app components first so that we can detect
           them first on initial render to optimize layout shift */}
       {children}
@@ -498,7 +497,6 @@ const LayerUI = ({
           MainMenu.DefaultItems. */}
       <DefaultOverwriteConfirmDialog />
       {appState.openDialog?.name === "ttd" && <TTDDialog />}
-      {/* ------------------------------------------------------------------ */}
 
       {defaultUIEnabled && appState.isLoading && <LoadingMessage delay={250} />}
       {defaultUIEnabled && appState.errorMessage && (

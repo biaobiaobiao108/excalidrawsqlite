@@ -152,9 +152,7 @@ export const isCurvedArrow = <T extends ExcalidrawElement>(
 export const isLinearElementType = (
   elementType: ElementOrToolType,
 ): boolean => {
-  return (
-    elementType === "arrow" || elementType === "line" // || elementType === "freedraw"
-  );
+  return elementType === "arrow" || elementType === "line";
 };
 
 export const isBindingElement = <T extends ExcalidrawElement>(

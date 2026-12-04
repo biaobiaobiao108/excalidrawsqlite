@@ -498,7 +498,7 @@ export const recognizeShape = <P extends LocalPoint | GlobalPoint>(
   previousElement: ExcalidrawElement | null,
   zoom: number = 1,
 ): ShapeRecognitionResult<P> => {
-  // DEBUG (will be removed lated)
+  // DEBUG: expose raw points for shape-recognition tuning.
   if (typeof window !== "undefined") {
     window.LAST_POINTS = points.map(([x, y]) => pointFrom<GlobalPoint>(x, y));
   }

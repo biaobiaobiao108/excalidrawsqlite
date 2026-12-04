@@ -13,11 +13,7 @@ export const normalizeRadians = (angle: Radians): Radians =>
     ? (((angle % (2 * Math.PI)) + 2 * Math.PI) as Radians)
     : ((angle % (2 * Math.PI)) as Radians);
 
-/**
- * Return the polar coordinates for the given cartesian point represented by
- * (x, y) for the center point 0,0 where the first number returned is the radius,
- * the second is the angle in radians.
- */
+/** Converts a cartesian point to polar coordinates (radius, angle in radians). */
 export const cartesian2Polar = <P extends GlobalPoint | LocalPoint>([
   x,
   y,
@@ -34,12 +30,7 @@ export function radiansToDegrees(degrees: Radians): Degrees {
   return ((degrees * 180) / Math.PI) as Degrees;
 }
 
-/**
- * Determines if the provided angle is a right angle.
- *
- * @param rads The angle to measure
- * @returns TRUE if the provided angle is a right angle
- */
+/** Determines if the provided angle is a right angle. */
 export function isRightAngleRads(rads: Radians): boolean {
   return Math.abs(Math.sin(2 * rads)) < PRECISION;
 }

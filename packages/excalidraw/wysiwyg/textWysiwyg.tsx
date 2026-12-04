@@ -848,9 +848,7 @@ export const textWysiwyg = ({
     }
   };
 
-  /**
-   * @returns indices of start positions of selected lines, in reverse order
-   */
+  /** Start indices of selected lines, in reverse order. */
   const getSelectedLinesStartIndices = () => {
     const { selectionEnd, value } = editable;
     let { selectionStart } = editable;

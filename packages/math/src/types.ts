@@ -1,5 +1,3 @@
-// Measurements
-
 /**
  * By definition one radian is the angle subtended at the centre
  * of a circle by an arc that is equal in length to the radius.
@@ -12,14 +10,10 @@ export type Radians = number & { _brand: "excalimath__radian" };
  */
 export type Degrees = number & { _brand: "excalimath_degree" };
 
-// Range
-
 /**
  * A number range which includes the start and end numbers in the range.
  */
 export type InclusiveRange = [number, number] & { _brand: "excalimath_degree" };
-
-// Point
 
 /**
  * Represents a 2D position in world/canvas/scene space. A
@@ -29,12 +23,7 @@ export type GlobalPoint = [x: number, y: number] & {
   _brand: "excalimath__globalpoint";
 };
 
-/**
- * Represents a 2D position in world/canvas/scene space. A
- * global coordinate.
- *
- * TODO remove this once we migrate the codebase to use Point tuples everywhere
- */
+/** Object form of `GlobalPoint`; TODO remove after the tuple migration. */
 export type GlobalCoord = { x: number; y: number } & {
   _brand: "excalimath__globalcoord";
 };
@@ -47,17 +36,10 @@ export type LocalPoint = [x: number, y: number] & {
   _brand: "excalimath__localpoint";
 };
 
-/**
- * Represents a 2D position in whatever local space it's needed.
- * A local coordinate.
- *
- * TODO remove this once we migrate the codebase to use Point tuples everywhere
- */
+/** Object form of `LocalPoint`; TODO remove after the tuple migration. */
 export type LocalCoord = { x: number; y: number } & {
   _brand: "excalimath__localcoord";
 };
-
-// Line
 
 /**
  * A line is an infinitely long object with no width, depth, or curvature.
@@ -75,16 +57,12 @@ export type LineSegment<P extends GlobalPoint | LocalPoint> = [a: P, b: P] & {
   _brand: "excalimath_linesegment";
 };
 
-// Vector
-
 /**
  * Represents a 2D vector
  */
 export type Vector = [u: number, v: number] & {
   _brand: "excalimath__vector";
 };
-
-// Triangles
 
 /**
  * A triangle represented by 3 points
@@ -104,8 +82,6 @@ export type Rectangle<P extends GlobalPoint | LocalPoint> = [a: P, b: P] & {
   _brand: "excalimath__rectangle";
 };
 
-// Polygon
-
 /**
  * A polygon is a closed shape by connecting the given points
  * rectangles and diamonds are modelled by polygons
@@ -113,8 +89,6 @@ export type Rectangle<P extends GlobalPoint | LocalPoint> = [a: P, b: P] & {
 export type Polygon<Point extends GlobalPoint | LocalPoint> = Point[] & {
   _brand: "excalimath_polygon";
 };
-
-// Curve
 
 /**
  * Cubic bezier curve with four control points
@@ -134,11 +108,7 @@ export type PolarCoords = [
   angle: number,
 ];
 
-/**
-  An ellipse is specified by its center, angle, and its major and minor axes
-  but for the sake of simplicity, we've used halfWidth and halfHeight instead
-  in replace of semi major and semi minor axes
- */
+/** An axis-aligned ellipse, represented by half-width/half-height. */
 export type Ellipse<Point extends GlobalPoint | LocalPoint> = {
   center: Point;
   halfWidth: number;

@@ -33,7 +33,7 @@ export interface CodeMirrorEditorProps {
   errorLine?: number | null;
 }
 
-// ---- Dark theme ----
+// Dark theme
 
 const darkTheme = EditorView.theme(
   {
@@ -80,7 +80,7 @@ const darkHighlight = HighlightStyle.define([
   { tag: tags.bracket, color: "#ffd700" },
 ]);
 
-// ---- Light theme ----
+// Light theme
 
 const lightTheme = EditorView.theme({
   "&": {
@@ -124,7 +124,7 @@ const lightHighlight = HighlightStyle.define([
   { tag: tags.bracket, color: "#af00db" },
 ]);
 
-// ---- Error line decoration ----
+// Error line decoration
 
 const errorLineDeco = Decoration.line({ class: "cm-errorLine" });
 
@@ -141,7 +141,7 @@ const getErrorLineExtension = (
   );
 };
 
-// ---- Helpers ----
+// Helpers
 
 const getThemeExtensions = (theme: Theme) => {
   if (theme === "dark") {

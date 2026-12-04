@@ -3,7 +3,7 @@ import { type ElementUpdate, newElementWith } from "./mutateElement";
 
 import type { ExcalidrawElement } from "./types";
 
-// TODO rewrite (mostly vibe-coded)
+// TODO rewrite.
 export const positionElementsOnGrid = <TElement extends ExcalidrawElement>(
   elements: TElement[] | TElement[][],
   centerX: number,

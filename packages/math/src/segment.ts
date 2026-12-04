@@ -16,12 +16,7 @@ import {
 
 import type { GlobalPoint, LineSegment, LocalPoint, Radians } from "./types";
 
-/**
- * Create a line segment from two points.
- *
- * @param points The two points delimiting the line segment on each end
- * @returns The line segment delineated by the points
- */
+/** Create a line segment from two points. */
 export function lineSegment<P extends GlobalPoint | LocalPoint>(
   a: P,
   b: P,
@@ -29,11 +24,6 @@ export function lineSegment<P extends GlobalPoint | LocalPoint>(
   return [a, b] as LineSegment<P>;
 }
 
-/**
- *
- * @param segment
- * @returns
- */
 export const isLineSegment = <Point extends GlobalPoint | LocalPoint>(
   segment: unknown,
 ): segment is LineSegment<Point> =>
@@ -43,13 +33,8 @@ export const isLineSegment = <Point extends GlobalPoint | LocalPoint>(
   isPoint(segment[1]);
 
 /**
- * Return the coordinates resulting from rotating the given line about an origin by an angle in radians
- * note that when the origin is not given, the midpoint of the given line is used as the origin.
- *
- * @param l
- * @param angle
- * @param origin
- * @returns
+ * Rotates a line segment by `angle` radians around `origin`, or around its
+ * midpoint when no origin is given.
  */
 export const lineSegmentRotate = <Point extends LocalPoint | GlobalPoint>(
   l: LineSegment<Point>,
@@ -62,10 +47,7 @@ export const lineSegmentRotate = <Point extends LocalPoint | GlobalPoint>(
   );
 };
 
-/**
- * Calculates the point two line segments with a definite start and end point
- * intersect at.
- */
+/** Returns where two line segments intersect within both segments. */
 export const segmentsIntersectAt = <Point extends GlobalPoint | LocalPoint>(
   a: Readonly<LineSegment<Point>>,
   b: Readonly<LineSegment<Point>>,
@@ -151,13 +133,7 @@ export const distanceToLineSegment = <Point extends LocalPoint | GlobalPoint>(
   return Math.sqrt(dx * dx + dy * dy);
 };
 
-/**
- * Returns the intersection point of a segment and a line
- *
- * @param l
- * @param s
- * @returns
- */
+/** Returns the intersection point of two line segments. */
 export function lineSegmentIntersectionPoints<
   Point extends GlobalPoint | LocalPoint,
 >(

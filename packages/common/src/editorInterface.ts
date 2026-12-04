@@ -69,7 +69,7 @@ const isMobileOrTablet = (): boolean => {
   const uaData = (navigator as any).userAgentData as
     { mobile?: boolean; platform?: string } | undefined;
 
-  // --- 1) chromium: prefer ua client hints -------------------------------
+  // 1) chromium: prefer ua client hints
   if (uaData) {
     const plat = (uaData.platform || "").toLowerCase();
     const isDesktopOS =
@@ -91,12 +91,12 @@ const isMobileOrTablet = (): boolean => {
     }
   }
 
-  // --- 2) ios (includes ipad) --------------------------------------------
+  // 2) ios (includes ipad)
   if (isIOS) {
     return true;
   }
 
-  // --- 3) android legacy ua fallback -------------------------------------
+  // 3) android legacy ua fallback
   if (isAndroid) {
     const isAndroidPhone = /Mobile/i.test(ua);
     const isAndroidTablet = !isAndroidPhone;
@@ -108,7 +108,7 @@ const isMobileOrTablet = (): boolean => {
     }
   }
 
-  // --- 4) last resort desktop exclusion ----------------------------------
+  // 4) last resort desktop exclusion
   const looksDesktopPlatform =
     /Win|Linux|CrOS|Mac/.test(platform) ||
     /Windows NT|X11|CrOS|Macintosh/.test(ua);

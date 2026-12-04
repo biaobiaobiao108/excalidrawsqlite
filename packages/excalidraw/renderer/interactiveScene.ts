@@ -811,7 +811,6 @@ const renderBindingHighlightForBindableElement_complex = (
     );
     context.stroke();
 
-    // context.strokeStyle = "transparent";
     context.fillStyle = "rgba(0, 0, 0, 0.04)";
     context.beginPath();
     context.ellipse(

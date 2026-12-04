@@ -85,8 +85,7 @@ export const isFocusPointVisible = (
     elementsMap,
   );
 
-  // Check if the focus point is within the element's shape bounds
-  // Endpoint dragging takes precedence
+  // Endpoint dragging takes precedence over shape-bound checks.
   return (
     pointDistance(focusPoint, arrowPoint) >=
       (FOCUS_POINT_SIZE * 1.5) / appState.zoom.value &&

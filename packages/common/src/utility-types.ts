@@ -35,7 +35,6 @@ export type SignatureType<T> = T extends (...args: infer R) => any ? R : never;
 export type CallableType<T extends (...args: any[]) => any> = (
   ...args: SignatureType<T>
 ) => ReturnType<T>;
-// --------------------------------------------------------------------------—
 
 // Type for React.forwardRef --- supply only the first generic argument T
 export type ForwardRef<T, P = any> = Parameters<

@@ -1216,26 +1216,22 @@ export type PointerDownState = Readonly<{
   // original element frozen snapshots so we can access the original
   // element attribute values at time of pointerdown
   originalElements: Map<string, NonDeleted<ExcalidrawElement>>;
+  // Unless noted otherwise, resize/hit values are captured on the initial
+  // pointerdown.
   resize: {
     // Handle when resizing, might change during the pointer interaction
     handleType: MaybeTransformHandleType;
-    // This is determined on the initial pointer down event
     isResizing: boolean;
-    // This is determined on the initial pointer down event
     offset: { x: number; y: number };
-    // This is determined on the initial pointer down event
     arrowDirection: "origin" | "end";
-    // This is a center point of selected elements determined on the initial pointer down event (for rotation only)
+    // Center of selected elements, captured at pointerdown (rotation only)
     center: { x: number; y: number };
   };
   hit: {
-    // The element the pointer is "hitting", is determined on the initial
-    // pointer down event
+    // The element the pointer is "hitting"
     element: NonDeleted<ExcalidrawElement> | null;
-    // The elements the pointer is "hitting", is determined on the initial
-    // pointer down event
+    // The elements the pointer is "hitting"
     allHitElements: NonDeleted<ExcalidrawElement>[];
-    // This is determined on the initial pointer down event
     wasAddedToSelection: boolean;
     // Whether selected element(s) were duplicated, might change during the
     // pointer interaction
@@ -1248,10 +1244,9 @@ export type PointerDownState = Readonly<{
   // This is determined on the initial pointer down event to
   // set various interaction modalities
   withCmdOrCtrl: boolean;
+  // Values here may change during the pointer interaction.
   drag: {
-    // Might change during the pointer interaction
     hasOccurred: boolean;
-    // Might change during the pointer interaction
     offset: { x: number; y: number } | null;
     // by default same as PointerDownState.origin. On alt-duplication, reset
     // to current pointer position at time of duplication.
@@ -1260,15 +1255,11 @@ export type PointerDownState = Readonly<{
     // - after lasso selection until the next pointer down
     blockDragging: boolean;
   };
-  // We need to have these in the state so that we can unsubscribe them
+  // Set on the initial pointerdown; kept here so we can unsubscribe them
   eventListeners: {
-    // It's defined on the initial pointer down event
     onMove: null | ReturnType<typeof throttleRAF>;
-    // It's defined on the initial pointer down event
     onUp: null | ((event: PointerEvent) => void);
-    // It's defined on the initial pointer down event
     onKeyDown: null | ((event: KeyboardEvent) => void);
-    // It's defined on the initial pointer down event
     onKeyUp: null | ((event: KeyboardEvent) => void);
   };
   boxSelection: {

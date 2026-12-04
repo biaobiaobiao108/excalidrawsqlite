@@ -125,14 +125,8 @@ export const SYSTEM_FONT = "系统字体";
 export const SYSTEM_FONT_CSS_FONT = "system-ui, sans-serif";
 export const WINDOWS_EMOJI_FALLBACK_FONT = "Segoe UI Emoji";
 
-/**
- * // TODO: shouldn't be really `const`, likely neither have integers as values, due to value for the custom fonts, which should likely be some hash.
- *
- * Let's think this through and consider:
- * - https://developer.mozilla.org/en-US/docs/Web/CSS/generic-family
- * - https://drafts.csswg.org/css-fonts-4/#font-family-prop
- * - https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc
- */
+// TODO: persisted integer IDs will need hashed values once custom fonts are
+// supported; see the CSS generic-family and OpenType naming specs.
 export const FONT_FAMILY = {
   // Keep these numeric IDs stable so legacy scenes can still be decoded. The
   // corresponding font assets are no longer registered or offered by the UI.
@@ -263,7 +257,6 @@ export const STRING_MIME_TYPES = {
   text: "text/plain",
   html: "text/html",
   json: "application/json",
-  // excalidraw data
   excalidraw: "application/vnd.excalidraw+json",
   excalidrawClipboard: "application/vnd.excalidraw.clipboard+json",
   // LEGACY: fully-qualified library JSON data
@@ -277,9 +270,7 @@ export const MIME_TYPES = {
   // image-encoded excalidraw data
   "excalidraw.svg": "image/svg+xml",
   "excalidraw.png": "image/png",
-  // binary
   binary: "application/octet-stream",
-  // image
   ...IMAGE_MIME_TYPES,
 } as const;
 
@@ -390,7 +381,6 @@ export const ELEMENT_PENDING_DRAW_SHAPE_OPACITY = 70;
 export const DEFAULT_PROPORTIONAL_RADIUS = 0.25;
 // Fixed radius for the ADAPTIVE_RADIUS algorithm. In pixels.
 export const DEFAULT_ADAPTIVE_RADIUS = 32;
-// roundness type (algorithm)
 export const ROUNDNESS = {
   // Used for legacy rounding (rectangles), which currently works the same
   // as PROPORTIONAL_RADIUS, but we need to differentiate for UI purposes and
@@ -492,7 +482,6 @@ export const LIBRARY_DISABLED_TYPES = new Set([
   "image",
 ] as const);
 
-// use these constants to easily identify reference sites
 export const TOOL_TYPE = {
   selection: "selection",
   lasso: "lasso",

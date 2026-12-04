@@ -51,9 +51,8 @@ export class ExcalidrawFontFace {
   }
 
   /**
-   * Tries to fetch woff2 content, based on the registered urls (from first to last, treated as fallbacks).
-   *
-   * @returns base64 with subsetted glyphs based on the passed codepoint, last defined url otherwise
+   * Fetches woff2 content from the registered URLs (in fallback order). Returns
+   * base64 subsetted to `codePoints`, or the last defined URL's content.
    */
   public async getContent(codePoints: Array<number>): Promise<string> {
     let i = 0;

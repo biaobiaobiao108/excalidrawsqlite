@@ -1666,7 +1666,7 @@ class App extends React.Component<AppProps, AppState> {
     return false;
   };
 
-  /** @returns true if iframe-like element click handled */
+  /** Whether an iframe-like element handled the click. */
   private handleIframeLikeCenterClick(): boolean {
     if (
       !this.lastPointerDownEvent ||
@@ -2097,22 +2097,6 @@ class App extends React.Component<AppProps, AppState> {
               }}
             >
               <div
-                //this is a hack that addresses isse with embedded excalidraw.com embeddable
-                //https://github.com/excalidraw/excalidraw/pull/6691#issuecomment-1607383938
-                /*ref={(ref) => {
-                  if (!this.excalidrawContainerRef.current) {
-                    return;
-                  }
-                  const container = this.excalidrawContainerRef.current;
-                  const sh = container.scrollHeight;
-                  const ch = container.clientHeight;
-                  if (sh !== ch) {
-                    container.style.height = `${sh}px`;
-                    setTimeout(() => {
-                      container.style.height = `100%`;
-                    });
-                  }
-                }}*/
                 className="excalidraw__embeddable-container__inner"
                 style={{
                   width: isVisible ? `${el.width}px` : 0,
@@ -5829,9 +5813,7 @@ class App extends React.Component<AppProps, AppState> {
     }
   };
 
-  /**
-   * @returns whether the menu was toggled on or off
-   */
+  /** Whether the menu was toggled on or off. */
   public toggleSidebar = ({
     name,
     tab,
@@ -9774,9 +9756,7 @@ class App extends React.Component<AppProps, AppState> {
     }
   };
 
-  /**
-   * @returns whether the pointer event has been completely handled
-   */
+  /** Whether the pointer event was completely handled. */
   private handleSelectionOnPointerDown = (
     event: React.PointerEvent<HTMLElement>,
     pointerDownState: PointerDownState,
@@ -10278,7 +10258,6 @@ class App extends React.Component<AppProps, AppState> {
         includeBoundTextElement: true,
       });
 
-      // FIXME
       let container = this.getTextBindableContainerAtPosition(sceneX, sceneY);
 
       if (hasBoundTextElement(element)) {
@@ -12953,7 +12932,8 @@ class App extends React.Component<AppProps, AppState> {
     let didChange = false;
 
     // Binding is double accounted on both elements and if one of them is
-    // deleted, the binding should be removed
+    // deleted, the binding should be removed. Use raw mutateElement() so
+    // unbinding creates no history entries or multiplayer updates.
     this.elementsPendingErasure.forEach((id) => {
       const element = this.scene.getElement(id);
       if (isBindingElement(element)) {
@@ -12961,8 +12941,6 @@ class App extends React.Component<AppProps, AppState> {
           const bindable = this.scene.getElement(
             element.startBinding.elementId,
           )!;
-          // NOTE: We use the raw mutateElement() because we don't want history
-          // entries or multiplayer updates
           mutateElement(bindable, this.scene.getElementsMapIncludingDeleted(), {
             boundElements: bindable.boundElements!.filter(
               (e) => e.id !== element.id,
@@ -12971,8 +12949,6 @@ class App extends React.Component<AppProps, AppState> {
         }
         if (element.endBinding) {
           const bindable = this.scene.getElement(element.endBinding.elementId)!;
-          // NOTE: We use the raw mutateElement() because we don't want history
-          // entries or multiplayer updates
           mutateElement(bindable, this.scene.getElementsMapIncludingDeleted(), {
             boundElements: bindable.boundElements!.filter(
               (e) => e.id !== element.id,
@@ -12986,8 +12962,6 @@ class App extends React.Component<AppProps, AppState> {
               boundElement.id,
             ) as ExcalidrawArrowElement;
             if (arrow?.startBinding?.elementId === element.id) {
-              // NOTE: We use the raw mutateElement() because we don't want history
-              // entries or multiplayer updates
               mutateElement(
                 arrow,
                 this.scene.getElementsMapIncludingDeleted(),
@@ -12997,8 +12971,6 @@ class App extends React.Component<AppProps, AppState> {
               );
             }
             if (arrow?.endBinding?.elementId === element.id) {
-              // NOTE: We use the raw mutateElement() because we don't want history
-              // entries or multiplayer updates
               mutateElement(
                 arrow,
                 this.scene.getElementsMapIncludingDeleted(),

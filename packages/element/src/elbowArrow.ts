@@ -1056,9 +1056,7 @@ export const updateElbowArrowPoints = (
     );
   }
 
-  ////
   // 1. Renormalize the arrow
-  ////
   if (
     !updates.points &&
     !updates.fixedSegments &&
@@ -1083,9 +1081,7 @@ export const updateElbowArrowPoints = (
     return {};
   }
 
-  ////
   // 2. Just normal elbow arrow things
-  ////
   if (fixedSegments.length === 0) {
     return normalizeArrowElementUpdate(
       getElbowArrowCornerPoints(
@@ -1107,15 +1103,12 @@ export const updateElbowArrowPoints = (
     );
   }
 
-  ////
   // 3. Handle releasing a fixed segment
   if ((arrow.fixedSegments?.length ?? 0) > fixedSegments.length) {
     return handleSegmentRelease(arrow, fixedSegments, elementsMap);
   }
 
-  ////
   // 4. Handle manual segment move
-  ////
   if (!updates.points) {
     return handleSegmentMove(
       arrow,
@@ -1127,20 +1120,16 @@ export const updateElbowArrowPoints = (
     );
   }
 
-  ////
   // 5. Handle resize
-  ////
   if (updates.points && updates.fixedSegments) {
     return updates;
   }
 
-  ////
   // 6. One or more segments are fixed and endpoints are moved
   //
   // The key insights are:
   // - When segments are fixed, the arrow will keep the exact amount of segments
   // - Fixed segments are "replacements" for exactly one segment in the old arrow
-  ////
   return handleEndpointDrag(
     arrow,
     updatedPoints,

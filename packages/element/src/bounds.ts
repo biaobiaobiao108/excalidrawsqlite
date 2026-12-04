@@ -290,15 +290,9 @@ export const getElementAbsoluteCoords = (
   ];
 };
 
-/*
- * for a given element, `getElementLineSegments` returns line segments
- * that can be used for visual collision detection (useful for frames)
- * as opposed to bounding box collision detection
- */
 /**
- * Given an element, return the line segments that make up the element.
- *
- * Uses helpers from /math
+ * Line segments making up an element, for visual collision detection (e.g.
+ * frames) rather than bounding-box collision. Uses helpers from /math.
  */
 export const getElementLineSegments = (
   element: ExcalidrawElement,
@@ -1396,7 +1390,7 @@ export const elementsOverlappingBBox = <T extends ExcalidrawElement>({
         ] as Bounds)
       : elementAABB;
 
-    // ============== Evaluation ==============
+    // Evaluation
 
     // 1. If the selection box WRAPs the element's AABB, then add it to the
     //    selection and move on, regardless of the selection mode.

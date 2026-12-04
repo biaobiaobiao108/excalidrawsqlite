@@ -1,7 +1,3 @@
-/**
- * @param func handler taking at most single parameter (event).
- */
-
 import { version as ReactVersion } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 

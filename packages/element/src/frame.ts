@@ -49,7 +49,6 @@ import type {
   NonDeletedExcalidrawElement,
 } from "./types";
 
-// --------------------------- Frame State ------------------------------------
 export const bindElementsToFramesAfterDuplication = (
   nextElements: readonly ExcalidrawElement[],
   origElements: readonly ExcalidrawElement[],
@@ -220,8 +219,6 @@ export const groupsAreCompletelyOutOfFrame = (
     ) === undefined
   );
 };
-
-// --------------------------- Frame Utils ------------------------------------
 
 /**
  * Returns a map of frameId to frame elements. Includes empty frames.
@@ -465,9 +462,6 @@ export const isFrameClippable = (
   return true;
 };
 
-// --------------------------- Frame Operations -------------------------------
-
-/** */
 export const filterElementsEligibleAsFrameChildren = (
   elements: readonly ExcalidrawElement[],
   frame: ExcalidrawFrameLikeElement,

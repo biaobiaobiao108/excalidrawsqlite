@@ -59,7 +59,6 @@ export const ElementCanvasButtons = ({
       style={{
         top: `${y}px`,
         left: `${x}px`,
-        // width: CONTAINER_WIDTH,
         padding: CONTAINER_PADDING,
       }}
     >

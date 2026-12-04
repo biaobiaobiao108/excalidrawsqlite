@@ -31,9 +31,6 @@ export type PrincipalAxes<Point extends GlobalPoint | LocalPoint> = {
  */
 export type PrincipalCoords = [u: number, v: number];
 
-/**
- * Compute the centroid of a point set.
- */
 export function centroid<Point extends GlobalPoint | LocalPoint>(
   points: readonly Point[],
 ): Point {
@@ -47,13 +44,9 @@ export function centroid<Point extends GlobalPoint | LocalPoint>(
 }
 
 /**
- * Principal component analysis of a 2D point set.
- *
- * Computes the centroid and the eigen decomposition of the covariance matrix
- * [[μ20, μ11], [μ11, μ02]].
- *
- * @param points At least two points; fewer leaves the axes degenerate.
- * @returns The centroid, the orthonormal axes and their variances.
+ * Principal component analysis of a 2D point set: the centroid and the eigen
+ * decomposition of the covariance matrix [[μ20, μ11], [μ11, μ02]]. Fewer than
+ * two points leave the axes degenerate.
  */
 export function principalAxes<Point extends GlobalPoint | LocalPoint>(
   points: readonly Point[],
@@ -124,9 +117,7 @@ export function principalCoords<Point extends GlobalPoint | LocalPoint>(
 
 /**
  * Flip the major axis so that it points toward the denser end of the point
- * cloud, resolving the 180° sign ambiguity of the eigenvector.
- *
- * @returns The axes with `major`/`minor` flipped if needed. Variances are
+ * cloud, resolving the 180° sign ambiguity of the eigenvector. Variances are
  * unchanged, as they are invariant to axis sign.
  */
 export function orientPrincipalAxes<Point extends GlobalPoint | LocalPoint>(
@@ -142,10 +133,8 @@ export function orientPrincipalAxes<Point extends GlobalPoint | LocalPoint>(
 }
 
 /**
- * Ratio of the minor to the major variance in [0, 1]
- *
- * @returns 0 is a perfectly straight stroke, 1 is a stroke with no preferred
- * direction.
+ * Ratio of the minor to the major variance in [0, 1]: 0 is a perfectly
+ * straight stroke, 1 is a stroke with no preferred direction.
  */
 export function elongation<Point extends GlobalPoint | LocalPoint>(
   axes: PrincipalAxes<Point>,
@@ -155,9 +144,8 @@ export function elongation<Point extends GlobalPoint | LocalPoint>(
 
 /**
  * The `order`-th standardized moment of a sample in a rotation and scale
- * invariant way (sandardizing by sigma).
- *
- * @returns 0 for a degenerate (zero variance) sample.
+ * invariant way (standardizing by sigma). Returns 0 for a degenerate
+ * (zero variance) sample.
  */
 export function standardizedMoment(
   values: readonly number[],
@@ -184,18 +172,14 @@ export function standardizedMoment(
   return sigma > Number.EPSILON ? moment / sigma ** order : 0;
 }
 
-/**
- * Third standardized moment: how lopsided a sample is.
- *
- */
+/** Third standardized moment: how lopsided a sample is. */
 export function skewness(values: readonly number[]): number {
   return standardizedMoment(values, 3);
 }
 
 /**
  * Fourth standardized moment: how the mass is split between the tails and the
- * middle of a sample. Not excess kurtosis, a normal sample gives 3.
- *
+ * middle of a sample. Not excess kurtosis; a normal sample gives 3.
  */
 export function kurtosis(values: readonly number[]): number {
   return standardizedMoment(values, 4);

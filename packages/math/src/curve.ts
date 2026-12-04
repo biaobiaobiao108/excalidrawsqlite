@@ -4,14 +4,6 @@ import { LegendreGaussN24CValues, LegendreGaussN24TValues } from "./constants";
 
 import type { Curve, GlobalPoint, LineSegment, LocalPoint } from "./types";
 
-/**
- *
- * @param a
- * @param b
- * @param c
- * @param d
- * @returns
- */
 export function curve<Point extends GlobalPoint | LocalPoint>(
   a: Point,
   b: Point,
@@ -206,19 +198,7 @@ export function curveIntersectLineSegment<
   return [];
 }
 
-/**
- * Finds the closest point on the Bezier curve from another point
- *
- * @param x
- * @param y
- * @param P0
- * @param P1
- * @param P2
- * @param P3
- * @param tolerance
- * @param maxLevel
- * @returns
- */
+/** Finds the closest point on the Bezier curve to `p`. */
 export function curveClosestPoint<Point extends GlobalPoint | LocalPoint>(
   c: Curve<Point>,
   p: Point,
@@ -272,13 +252,7 @@ export function curveClosestPoint<Point extends GlobalPoint | LocalPoint>(
   return bezierEquation(c, solution);
 }
 
-/**
- * Determines the distance between a point and the closest point on the
- * Bezier curve.
- *
- * @param c The curve to test
- * @param p The point to measure from
- */
+/** Distance from `p` to the closest point on the Bezier curve. */
 export function curvePointDistance<Point extends GlobalPoint | LocalPoint>(
   c: Curve<Point>,
   p: Point,
@@ -294,9 +268,7 @@ export function curvePointDistance<Point extends GlobalPoint | LocalPoint>(
   return pointDistance(p, closest);
 }
 
-/**
- * Determines if the parameter is a Curve
- */
+/** Determines if the parameter is a Curve. */
 export function isCurve<P extends GlobalPoint | LocalPoint>(
   v: unknown,
 ): v is Curve<P> {
@@ -436,13 +408,9 @@ export function offsetPointsForQuadraticBezier(
 }
 
 /**
- * Implementation based on Legendre-Gauss quadrature for more accurate arc
- * length calculation.
+ * Approximates the curve's arc length with Legendre-Gauss quadrature.
  *
  * Reference: https://pomax.github.io/bezierinfo/#arclength
- *
- * @param c The curve to calculate the length of
- * @returns The approximated length of the curve
  */
 export function curveLength<P extends GlobalPoint | LocalPoint>(
   c: Curve<P>,
@@ -463,14 +431,7 @@ export function curveLength<P extends GlobalPoint | LocalPoint>(
   return z2 * sum;
 }
 
-/**
- * Calculates the curve length from t=0 to t=parameter using the same
- * Legendre-Gauss quadrature method used in curveLength
- *
- * @param c The curve to calculate the partial length for
- * @param t The parameter value (0 to 1) to calculate length up to
- * @returns The length of the curve from beginning to parameter t
- */
+/** Arc length from t=0 to `t`, using the same quadrature as `curveLength`. */
 export function curveLengthAtParameter<P extends GlobalPoint | LocalPoint>(
   c: Curve<P>,
   t: number,
@@ -502,14 +463,7 @@ export function curveLengthAtParameter<P extends GlobalPoint | LocalPoint>(
   return z1 * sum; // Scale the result back to the original interval
 }
 
-/**
- * Calculates the point at a specific percentage of a curve's total length
- * using binary search for improved efficiency and accuracy.
- *
- * @param c The curve to calculate point on
- * @param percent A value between 0 and 1 representing the percentage of the curve's length
- * @returns The point at the specified percentage of curve length
- */
+/** Point at `percent` (0–1) of the curve's total length, found by binary search. */
 export function curvePointAtLength<P extends GlobalPoint | LocalPoint>(
   c: Curve<P>,
   percent: number,

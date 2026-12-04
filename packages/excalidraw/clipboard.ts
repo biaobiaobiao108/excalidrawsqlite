@@ -441,7 +441,7 @@ const getDataTransferFiles = function (
   );
 };
 
-/** @returns list of MIME types, synchronously */
+/** MIME types from the event, read synchronously. */
 export const parseDataTransferEventMimeTypes = (
   event: ClipboardEvent | DragEvent | React.DragEvent<HTMLDivElement>,
 ): Set<string> => {

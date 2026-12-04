@@ -87,7 +87,7 @@ export function polygonIsClosed<Point extends LocalPoint | GlobalPoint>(
  * The signed area of a polygon via the shoelace formula. Positive when the
  * vertices wind counter-clockwise in a y-down coordinate system.
  *
- * The polygon may be given open or closed; a closing vertex
+ * The polygon may be given open or closed; a closing vertex is ignored.
  */
 export function polygonSignedArea<Point extends LocalPoint | GlobalPoint>(
   polygon: readonly Point[],
@@ -113,7 +113,7 @@ export function polygonArea<Point extends LocalPoint | GlobalPoint>(
 /**
  * The convex hull of a point set via Andrew's monotone chain.
  *
- * @returns The hull vertices in counter-clockwise order (y-down), without a
+ * Returns the hull vertices in counter-clockwise order (y-down), without a
  * repeated closing vertex.
  */
 export function convexHull<Point extends LocalPoint | GlobalPoint>(
@@ -155,9 +155,8 @@ export function convexHull<Point extends LocalPoint | GlobalPoint>(
  * Drop the points of a convex polygon that only contribute a shallow turn,
  * merging each run of near-collinear points into one.
  *
- * @param polygon A convex polygon, as returned by `convexHull`.
- * @param angleThreshold Minimum accumulated turn (radians) for a vertex to be
- * kept.
+ * `polygon` must be convex, as returned by `convexHull`; `angleThreshold` is
+ * the minimum accumulated turn (radians) for a vertex to be kept.
  */
 export function simplifyConvexPolygon<Point extends LocalPoint | GlobalPoint>(
   polygon: readonly Point[],

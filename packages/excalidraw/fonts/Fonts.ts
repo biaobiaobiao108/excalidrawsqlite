@@ -325,13 +325,7 @@ export class Fonts {
     }
   }
 
-  /**
-   * Register a new font.
-   *
-   * @param family font family
-   * @param metadata font metadata
-   * @param fontFacesDecriptors font faces descriptors
-   */
+  /** Register a new font. */
   private static register(
     this:
       | Fonts

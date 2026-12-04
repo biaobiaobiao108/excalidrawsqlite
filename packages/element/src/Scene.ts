@@ -108,8 +108,6 @@ const hashSelectionOpts = (
 export type ExcalidrawElementsIncludingDeleted = readonly ExcalidrawElement[];
 
 export class Scene {
-  // instance methods/props
-
   private callbacks: Set<SceneStateCallback> = new Set();
 
   private nonDeletedElements: readonly Ordered<NonDeletedExcalidrawElement>[] =
@@ -333,8 +331,7 @@ export class Scene {
     this.selectedElementsCache.elements = null;
     this.selectedElementsCache.cache.clear();
 
-    // done not for memory leaks, but to guard against possible late fires
-    // (I guess?)
+    // Not for memory leaks; guards against possible late fires.
     this.callbacks.clear();
   }
 

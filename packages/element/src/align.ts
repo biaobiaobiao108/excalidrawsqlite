@@ -36,13 +36,11 @@ export const alignElements = (
       alignment,
     );
     return group.map((element) => {
-      // update element
       const updatedEle = scene.mutateElement(element, {
         x: element.x + translation.x,
         y: element.y + translation.y,
       });
 
-      // update bound elements
       updateBoundElements(element, scene, {
         simultaneouslyUpdated: group,
       });
@@ -72,7 +70,7 @@ const calculateTranslation = (
       ...noTranslation,
       [axis]: selectionBoundingBox[max] - groupBoundingBox[max],
     };
-  } // else if (position === "center") {
+  }
   return {
     ...noTranslation,
     [axis]:

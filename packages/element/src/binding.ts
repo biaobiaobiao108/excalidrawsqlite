@@ -1821,7 +1821,6 @@ export const snapToMid = (
     nonRotated[1] > center[1] - verticalThreshold &&
     nonRotated[1] < center[1] + verticalThreshold
   ) {
-    // LEFT
     return pointRotateRads(
       pointFrom<GlobalPoint>(x - bindingGap, center[1]),
       center,
@@ -1832,7 +1831,6 @@ export const snapToMid = (
     nonRotated[0] > center[0] - horizontalThreshold &&
     nonRotated[0] < center[0] + horizontalThreshold
   ) {
-    // TOP
     return pointRotateRads(
       pointFrom<GlobalPoint>(center[0], y - bindingGap),
       center,
@@ -1843,7 +1841,6 @@ export const snapToMid = (
     nonRotated[1] > center[1] - verticalThreshold &&
     nonRotated[1] < center[1] + verticalThreshold
   ) {
-    // RIGHT
     return pointRotateRads(
       pointFrom<GlobalPoint>(x + width + bindingGap, center[1]),
       center,
@@ -1854,7 +1851,6 @@ export const snapToMid = (
     nonRotated[0] > center[0] - horizontalThreshold &&
     nonRotated[0] < center[0] + horizontalThreshold
   ) {
-    // DOWN
     return pointRotateRads(
       pointFrom<GlobalPoint>(center[0], y + height + bindingGap),
       center,

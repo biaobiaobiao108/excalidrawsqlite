@@ -21,15 +21,7 @@ import type {
   LocalPoint,
 } from "./types";
 
-/**
- * Construct an Ellipse object from the parameters
- *
- * @param center The center of the ellipse
- * @param angle The slanting of the ellipse in radians
- * @param halfWidth Half of the width of a non-slanted version of the ellipse
- * @param halfHeight Half of the height of a non-slanted version of the ellipse
- * @returns The constructed Ellipse object
- */
+/** Create an axis-aligned ellipse from its center and half-axes. */
 export function ellipse<Point extends GlobalPoint | LocalPoint>(
   center: Point,
   halfWidth: number,
@@ -42,13 +34,7 @@ export function ellipse<Point extends GlobalPoint | LocalPoint>(
   } as Ellipse<Point>;
 }
 
-/**
- * Determines if a point is inside or on the ellipse outline
- *
- * @param p The point to test
- * @param ellipse The ellipse to compare against
- * @returns TRUE if the point is inside or on the outline of the ellipse
- */
+/** Determines if a point is inside or on the ellipse outline. */
 export const ellipseIncludesPoint = <Point extends GlobalPoint | LocalPoint>(
   p: Point,
   ellipse: Ellipse<Point>,
@@ -60,15 +46,7 @@ export const ellipseIncludesPoint = <Point extends GlobalPoint | LocalPoint>(
   return normalizedX * normalizedX + normalizedY * normalizedY <= 1;
 };
 
-/**
- * Tests whether a point lies on the outline of the ellipse within a given
- * tolerance
- *
- * @param point The point to test
- * @param ellipse The ellipse to compare against
- * @param threshold The distance to consider a point close enough to be "on" the outline
- * @returns TRUE if the point is on the ellise outline
- */
+/** Whether a point lies within `threshold` of the ellipse outline. */
 export const ellipseTouchesPoint = <Point extends GlobalPoint | LocalPoint>(
   point: Point,
   ellipse: Ellipse<Point>,
@@ -77,14 +55,7 @@ export const ellipseTouchesPoint = <Point extends GlobalPoint | LocalPoint>(
   return ellipseDistanceFromPoint(point, ellipse) <= threshold;
 };
 
-/**
- * Determine the shortest euclidean distance from a point to the
- * outline of the ellipse
- *
- * @param p The point to consider
- * @param ellipse The ellipse to calculate the distance to
- * @returns The eucledian distance
- */
+/** Shortest euclidean distance from a point to the ellipse outline. */
 export const ellipseDistanceFromPoint = <
   Point extends GlobalPoint | LocalPoint,
 >(
@@ -136,10 +107,7 @@ export const ellipseDistanceFromPoint = <
   return pointDistance(pointFromVector(translatedPoint), pointFrom(minX, minY));
 };
 
-/**
- * Calculate a maximum of two intercept points for a line going throug an
- * ellipse.
- */
+/** Calculate up to two intercept points for a line through an ellipse. */
 export function ellipseSegmentInterceptPoints<
   Point extends GlobalPoint | LocalPoint,
 >(e: Readonly<Ellipse<Point>>, s: Readonly<LineSegment<Point>>): Point[] {

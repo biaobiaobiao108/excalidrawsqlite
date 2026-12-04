@@ -2,34 +2,19 @@ import type { InclusiveRange } from "./types";
 
 const toBrandedType = <T>(value: unknown): T => value as T;
 
-/**
- * Create an inclusive range from the two numbers provided.
- *
- * @param start Start of the range
- * @param end End of the range
- * @returns
- */
+/** Create an inclusive range from the two numbers provided. */
 export function rangeInclusive(start: number, end: number): InclusiveRange {
   return toBrandedType<InclusiveRange>([start, end]);
 }
 
-/**
- * Turn a number pair into an inclusive range.
- *
- * @param pair The number pair to convert to an inclusive range
- * @returns The new inclusive range
- */
+/** Turn a number pair into an inclusive range. */
 export function rangeInclusiveFromPair(pair: [start: number, end: number]) {
   return toBrandedType<InclusiveRange>(pair);
 }
 
 /**
- * Given two ranges, return if the two ranges overlap with each other e.g.
- * [1, 3] overlaps with [2, 4] while [1, 3] does not overlap with [4, 5].
- *
- * @param param0 One of the ranges to compare
- * @param param1 The other range to compare against
- * @returns TRUE if the ranges overlap
+ * Returns whether two ranges overlap, e.g. [1, 3] with [2, 4], but not
+ * [1, 3] with [4, 5].
  */
 export const rangesOverlap = (
   [a0, a1]: InclusiveRange,
@@ -47,12 +32,8 @@ export const rangesOverlap = (
 };
 
 /**
- * Given two ranges,return ther intersection of the two ranges if any e.g. the
- * intersection of [1, 3] and [2, 4] is [2, 3].
- *
- * @param param0 The first range to compare
- * @param param1 The second range to compare
- * @returns The inclusive range intersection or NULL if no intersection
+ * Returns the intersection of two ranges, or `null` if they do not overlap,
+ * e.g. [2, 3] for [1, 3] and [2, 4].
  */
 export const rangeIntersection = (
   [a0, a1]: InclusiveRange,
@@ -68,13 +49,7 @@ export const rangeIntersection = (
   return null;
 };
 
-/**
- * Determine if a value is inside a range.
- *
- * @param value The value to check
- * @param range The range
- * @returns
- */
+/** Determine if a value is inside a range. */
 export const rangeIncludesValue = (
   value: number,
   [min, max]: InclusiveRange,

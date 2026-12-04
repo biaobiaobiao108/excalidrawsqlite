@@ -316,7 +316,6 @@ const publishPackages = (tag: string, version: string) => {
   }
 };
 
-/** main */
 const [tag, version, nonInteractive] = getArguments();
 
 if (tag === "latest") {

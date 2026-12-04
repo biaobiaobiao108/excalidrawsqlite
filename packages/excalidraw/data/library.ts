@@ -238,21 +238,13 @@ class Library {
     this.updateQueue = [];
     this.currLibraryItems = [];
     editorJotaiStore.set(libraryItemSvgsCache, new Map());
-    // TODO uncomment after/if we make jotai store scoped to each excal instance
-    // jotaiStore.set(libraryItemsAtom, {
-    //   status: "loading",
-    //   isInitialized: false,
-    //   libraryItems: [],
-    // });
   };
 
   resetLibrary = () => {
     return this.setLibrary([]);
   };
 
-  /**
-   * @returns latest cloned libraryItems. Awaits all in-progress updates first.
-   */
+  /** Latest cloned library items, after awaiting in-progress updates. */
   getLatestLibrary = (): Promise<LibraryItems> => {
     return new Promise(async (resolve) => {
       try {
@@ -513,11 +505,9 @@ export const distributeLibraryItemsOnSquareGrid = (
   return resElements;
 };
 
+/** Throws when the URL is invalid. */
 export const validateLibraryUrl = (
   libraryUrl: string,
-  /**
-   * @returns `true` if the URL is valid, throws otherwise.
-   */
   validator:
     ((libraryUrl: string) => boolean) | string[] = ALLOWED_LIBRARY_URLS,
 ): true => {
@@ -804,7 +794,7 @@ export const useHandleLibrary = (
       }
     };
 
-    // ---------------------------------- init ---------------------------------
+    // init
 
     const libraryUrlTokens = parseLibraryTokensFromUrl();
 
@@ -823,7 +813,7 @@ export const useHandleLibrary = (
       importLibraryFromURL(libraryUrlTokens);
     }
 
-    // ------ (A) init load (legacy) -------------------------------------------
+    // (A) init load (legacy)
     if (
       "getInitialLibraryItems" in optsRef.current &&
       optsRef.current.getInitialLibraryItems
@@ -849,9 +839,7 @@ export const useHandleLibrary = (
         });
     }
 
-    // --------------------------------------------------------- init load -----
-
-    // ------ (B) data source adapter ------------------------------------------
+    // (B) data source adapter
 
     let unsubscribeFromStorage: (() => void) | undefined;
     if ("adapter" in optsRef.current && optsRef.current.adapter) {
@@ -948,8 +936,6 @@ export const useHandleLibrary = (
           .catch((error) => console.error("Couldn't sync the library", error));
       });
     }
-    // ---------------------------------------------- data source datapter -----
-
     window.addEventListener(EVENT.HASHCHANGE, onHashChange);
     return () => {
       unsubscribeFromStorage?.();

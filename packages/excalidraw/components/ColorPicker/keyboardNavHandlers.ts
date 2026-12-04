@@ -58,9 +58,7 @@ interface HotkeyHandlerProps {
   excludedColors?: readonly string[];
 }
 
-/**
- * @returns true if the event was handled
- */
+/** Whether the event was handled. */
 const hotkeyHandler = ({
   e,
   colorObj,
@@ -132,9 +130,7 @@ interface ColorPickerKeyNavHandlerProps {
   excludedColors?: readonly string[];
 }
 
-/**
- * @returns true if the event was handled
- */
+/** Whether the event was handled. */
 export const colorPickerKeyNavHandler = ({
   event,
   activeColorPickerSection,

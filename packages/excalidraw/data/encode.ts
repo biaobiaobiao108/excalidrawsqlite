@@ -71,12 +71,7 @@ const decompressBytes = async (
   return inflate(data as Uint8Array<ArrayBuffer>) as Uint8Array<ArrayBuffer>;
 };
 
-// base64
-
-/**
- * @param isByteString set to true if already byte string to prevent bloat
- *  due to reencoding
- */
+/** Set `isByteString` when `str` is already a byte string to avoid re-encoding. */
 export const stringToBase64 = (str: string, isByteString = false) => {
   return isByteString ? window.btoa(str) : window.btoa(toByteString(str));
 };
@@ -91,8 +86,6 @@ export const base64ToString = (base64: string, isByteString = false) => {
 export const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
   return byteStringToArrayBuffer(atob(base64));
 };
-
-// base64url
 
 export const base64urlToString = (str: string) => {
   return window.atob(

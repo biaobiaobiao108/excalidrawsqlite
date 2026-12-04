@@ -179,7 +179,6 @@ export const getFontString = ({
   return `${fontSize}px ${getFontFamilyString({ fontFamily })}` as FontString;
 };
 
-/** executes callback in the frame that's after the current one */
 export const nextAnimationFrame = async (cb: () => any) => {
   requestAnimationFrame(() => requestAnimationFrame(cb));
 };
@@ -367,12 +366,7 @@ export const throttleRAF = <T extends any[]>(fn: (...args: T) => void) => {
   return ret;
 };
 
-/**
- * Exponential ease-out method
- *
- * @param {number} k - The value to be tweened.
- * @returns {number} The tweened value.
- */
+/** Exponential ease-out. */
 export const easeOut = (k: number) => {
   return 1 - Math.pow(1 - k, 4);
 };
@@ -742,9 +736,7 @@ export type Node<T> = T & {
   next: Node<T> | null;
 };
 
-/**
- * Creates a circular doubly linked list by adding `prev` and `next` props to the existing array nodes.
- */
+/** Adds `prev`/`next` to the array nodes and links them into a circular list. */
 export const arrayToList = <T>(array: readonly T[]): Node<T>[] =>
   array.reduce((acc, curr, index) => {
     const node: Node<T> = { ...curr, prev: null, next: null };
@@ -1133,7 +1125,6 @@ export function addEventListener<K extends keyof HTMLElementEventMap>(
   listener: (this: HTMLDivElement, ev: HTMLElementEventMap[K]) => any,
   options?: boolean | AddEventListenerOptions,
 ): UnsubscribeCallback;
-// implem
 export function addEventListener(
   /**
    * allows for falsy values so you don't have to type check when adding

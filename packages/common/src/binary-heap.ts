@@ -11,7 +11,7 @@ export class BinaryHeap<T> {
       const parent = this.content[parentN];
       if (nodeScore < this.scoreFunction(parent)) {
         this.content[idx] = parent;
-        idx = parentN; // TODO: Optimize
+        idx = parentN;
       } else {
         break;
       }
