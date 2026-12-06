@@ -7,7 +7,10 @@ import {
   normalizeFixedPoint,
   updateBoundElements,
 } from "@excalidraw/element/binding";
-import { isArrowElement } from "@excalidraw/element/typeChecks";
+import {
+  isArrowElement,
+  isBindableElement,
+} from "@excalidraw/element/typeChecks";
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 import { HttpError } from "./errors";
 import { coordinate, validateLinear, type Update } from "./mcp-drawing-schema";
@@ -25,7 +28,16 @@ export const updateDrawingElements = (
   updates: readonly Update[],
 ) => {
   if (!updates.length) return { elements: [...current], updatedCount: 0 };
-  const map = new Map(current.map((e) => [e.id, e]));
+  const map = new Map<string, ExcalidrawElement>();
+  const boundArrowTargets = new Set<string>();
+  for (const element of current) {
+    map.set(element.id, element);
+    if (element.type !== "arrow") continue;
+    if (element.startBinding?.elementId)
+      boundArrowTargets.add(element.startBinding.elementId);
+    if (element.endBinding?.elementId)
+      boundArrowTargets.add(element.endBinding.elementId);
+  }
   const seen = new Set<string>();
   const applied: Update[] = [];
   for (const input of updates) {
@@ -447,13 +459,34 @@ export const updateDrawingElements = (
     map.set(next.id, next);
   }
   if (!applied.length) return { elements: [...current], updatedCount: 0 };
-  const connected = syncInvalidIndices(connect([...map.values()], applied));
-  // Use the same geometric binding update as the editor, on cloned objects so
-  // failed MCP requests cannot mutate the fetched scene or its caller's cache.
+  const needsConnection = applied.some(
+    (patch) =>
+      "startBinding" in patch ||
+      "endBinding" in patch ||
+      boundArrowTargets.has(patch.id),
+  );
+  let elements = [...map.values()];
+  if (needsConnection) {
+    elements = syncInvalidIndices(connect(elements, applied));
+  } else {
+    elements = syncInvalidIndices(elements);
+  }
+  const needsBoundUpdates = applied.some((patch) => {
+    const element = map.get(patch.id);
+    return (
+      element &&
+      isBindableElement(element) &&
+      (boundArrowTargets.has(element.id) ||
+        element.boundElements?.some((bound) => bound.type === "arrow"))
+    );
+  });
+  if (!needsBoundUpdates) return { elements, updatedCount: applied.length };
+
+  // Match the editor's geometric binding update on cloned objects so failed
+  // requests cannot mutate the fetched scene or its caller's cache.
   const scene = new Scene();
-  let elements: ExcalidrawElement[];
   try {
-    scene.replaceAllElements(structuredClone(connected), {
+    scene.replaceAllElements(structuredClone(elements), {
       skipValidation: true,
     });
     const nonDeletedMap = scene.getNonDeletedElementsMap();

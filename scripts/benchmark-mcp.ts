@@ -25,6 +25,7 @@ const runtime = createRuntime({
     NODE_ENV: "test",
     ALLOW_ANONYMOUS: "true",
     MCP_TOKEN: "benchmark-local-only",
+    MCP_TRACE: process.env.MCP_TRACE,
   }),
 });
 const handler = createMcpRequestHandler(runtime, createRequestHandler(runtime));

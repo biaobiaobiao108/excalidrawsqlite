@@ -1,4 +1,8 @@
 import { HttpError } from "./errors";
+import {
+  getInternalRequestJson,
+  setInternalResponseJson,
+} from "./internal-transfer";
 
 import type { ServerRuntime } from "./types";
 
@@ -146,15 +150,24 @@ export const jsonResponse = (
   body: unknown,
   status = 200,
   headers: HeadersInit = {},
-) =>
-  response(runtime, req, JSON.stringify(body), {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "Content-Type": "application/json; charset=utf-8",
-      ...headers,
+) => {
+  const internal = getInternalRequestJson(req);
+  const res = response(
+    runtime,
+    req,
+    internal.found ? null : JSON.stringify(body),
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json; charset=utf-8",
+        ...headers,
+      },
     },
-  });
+  );
+  if (internal.found) setInternalResponseJson(res, body);
+  return res;
+};
 
 export const errorResponse = (
   runtime: ServerRuntime,
@@ -233,6 +246,18 @@ const readBodyText = async (req: Request, maxBytes: number) => {
   return parts.join("");
 };
 
+const retainJsonBodyMemory = (
+  req: Request,
+  budget: BodyMemoryBudgetLike | undefined,
+  bytes: number,
+) => {
+  if (!budget || bytes <= 0) return false;
+  const leases = jsonBodyMemoryLeases.get(req) || [];
+  leases.push({ budget, bytes });
+  jsonBodyMemoryLeases.set(req, leases);
+  return true;
+};
+
 export const readJson = async (
   req: Request,
   maxBytes: number,
@@ -246,6 +271,7 @@ export const readJson = async (
       "请求必须使用 JSON 格式",
     );
   }
+  const internal = getInternalRequestJson(req);
   const declaredLength = req.headers.get("content-length");
   const length =
     declaredLength !== null && /^\d+$/.test(declaredLength)
@@ -258,17 +284,16 @@ export const readJson = async (
     : 0;
   let retained = false;
   try {
+    if (internal.found) {
+      retained = retainJsonBodyMemory(req, bodyMemoryBudget, reservedBytes);
+      return internal.value;
+    }
     // Enforce the declared limit while reading: an incorrect Content-Length
     // must never let a request consume more than its reservation.
     const text = await readBodyText(req, bodyLimit);
     try {
       const result = JSON.parse(text) as unknown;
-      if (bodyMemoryBudget && reservedBytes > 0) {
-        const leases = jsonBodyMemoryLeases.get(req) || [];
-        leases.push({ budget: bodyMemoryBudget, bytes: reservedBytes });
-        jsonBodyMemoryLeases.set(req, leases);
-        retained = true;
-      }
+      retained = retainJsonBodyMemory(req, bodyMemoryBudget, reservedBytes);
       return result;
     } catch {
       throw new HttpError(400, "INVALID_JSON", "无效的请求格式");

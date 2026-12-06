@@ -1,4 +1,8 @@
 import { HttpError } from "./errors";
+import {
+  getInternalResponseJson,
+  setInternalRequestJson,
+} from "./internal-transfer";
 import { measureMcpApi } from "./mcp-trace";
 
 export type ApiHandler = (req: Request) => Promise<Response>;
@@ -97,9 +101,24 @@ export const createInternalApi =
           Cookie: `excalidraw_session=${sessionToken}`,
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
+      setInternalRequestJson(req, body);
       const res = await apiHandler(req);
+      const internal = getInternalResponseJson(res);
+      if (internal.found) {
+        if (!res.ok) {
+          const error = internal.value as {
+            code?: string;
+            error?: string;
+          } | null;
+          throw new HttpError(
+            res.status,
+            error?.code || "MCP_API_ERROR",
+            error?.error || `内部画板 API 请求失败（HTTP ${res.status}）`,
+          );
+        }
+        return internal.value as T;
+      }
       const responseBody = await res.text();
       let parsed: unknown;
       try {
