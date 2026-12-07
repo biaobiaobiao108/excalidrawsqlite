@@ -137,6 +137,96 @@ describe("Excalidraw MCP endpoint", () => {
     }
   });
 
+  it("enforces the scene body limit for MCP writes and lets oversized boards shrink", async () => {
+    const directory = path.join(
+      os.tmpdir(),
+      `excalidraw-mcp-scene-limit-${crypto.randomUUID()}`,
+    );
+    const runtime = createRuntime({
+      dbPath: path.join(directory, "database.db"),
+      filesDir: path.join(directory, "files"),
+      config: createServerConfig({
+        NODE_ENV: "test",
+        ALLOW_ANONYMOUS: "true",
+        MCP_TOKEN: "scene-limit-test",
+        MAX_SCENE_BODY_BYTES: "4096",
+      }),
+    });
+    resources.push({ runtime, directory });
+    const api = createRequestHandler(runtime);
+    const handler = createMcpRequestHandler(runtime, api);
+    const client = new Client(
+      { name: "scene-limit-test", version: "1.0.0" },
+      { versionNegotiation: { mode: "auto" } },
+    );
+    const transport = new StreamableHTTPClientTransport(
+      new URL("http://test.local/mcp/scene-limit-test"),
+      { fetch: (input, init) => handler.fetch(new Request(input, init)) },
+    );
+    const elements = Array.from({ length: 10 }, (_, index) => ({
+      id: `node${index}`,
+      type: "rectangle",
+      x: index * 100,
+      y: 0,
+      width: 60,
+      height: 40,
+    }));
+    const name = "画板容量限制";
+    const bodyTooLarge = { ok: false, error: { code: "BODY_TOO_LARGE" } };
+
+    try {
+      await client.connect(transport);
+      const create = (items: typeof elements) =>
+        client.callTool({
+          name: "create_board",
+          arguments: { name, elements: items },
+        });
+      expect((await create(elements)).structuredContent).toMatchObject(
+        bodyTooLarge,
+      );
+
+      const first = toolResult<{ boardId: string; revision: number }>(
+        await create(elements.slice(0, 1)),
+      );
+      const added = await client.callTool({
+        name: "add_elements",
+        arguments: { boardId: first.boardId, elements: elements.slice(1) },
+      });
+      expect(added.structuredContent).toMatchObject(bodyTooLarge);
+      const firstScene = await api(
+        new Request(`http://test.local/api/scenes/${first.boardId}`),
+      );
+      expect(await firstScene.json()).toMatchObject({
+        revision: first.revision,
+        elements: [{ id: elements[0].id }],
+      });
+
+      // Simulate a board saved before the request limit was lowered.
+      const limit = runtime.config.maxSceneBodyBytes;
+      runtime.config.maxSceneBodyBytes = limit * 2;
+      const oversized = toolResult<{ boardId: string; revision: number }>(
+        await create(elements),
+      );
+      runtime.config.maxSceneBodyBytes = limit;
+      const reduced = await client.callTool({
+        name: "update_board",
+        arguments: {
+          boardId: oversized.boardId,
+          removeElementIds: elements.slice(1).map(({ id }) => id),
+        },
+      });
+      expect(reduced.structuredContent).toMatchObject({
+        ok: true,
+        elementCount: 1,
+        revision: oversized.revision + 1,
+      });
+      expect(runtime.bodyMemoryBudget.getStats().currentBytes).toBe(0);
+    } finally {
+      await client.close();
+      await handler.close();
+    }
+  });
+
   it("detects escaped grid text through its native group and keeps shape collisions advisory", async () => {
     const directory = path.join(
       os.tmpdir(),

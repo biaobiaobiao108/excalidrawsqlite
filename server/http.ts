@@ -285,6 +285,11 @@ export const readJson = async (
   let retained = false;
   try {
     if (internal.found) {
+      if (
+        Buffer.byteLength(JSON.stringify(internal.value), "utf8") > bodyLimit
+      ) {
+        throw new HttpError(413, "BODY_TOO_LARGE", "请求内容超过大小限制");
+      }
       retained = retainJsonBodyMemory(req, bodyMemoryBudget, reservedBytes);
       return internal.value;
     }

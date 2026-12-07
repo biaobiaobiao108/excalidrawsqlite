@@ -1,4 +1,5 @@
 import {
+  Activity,
   startTransition,
   useCallback,
   useEffect,
@@ -46,6 +47,8 @@ const EditorLoadingState = ({
 
 const ExcalidrawApp = () => {
   const [currentUrl, setCurrentUrl] = useState(() => window.location.href);
+  const sceneId = new URL(currentUrl).searchParams.get("id");
+  const [hasVisitedWorkspace, setHasVisitedWorkspace] = useState(!sceneId);
   const [editorAppComponent, setEditorAppComponent] =
     useState<EditorAppComponent | null>(null);
   const [editorLoadError, setEditorLoadError] = useState<string | null>(null);
@@ -70,10 +73,10 @@ const ExcalidrawApp = () => {
     [],
   );
 
-  const location = new URL(currentUrl);
-  const sceneId = location.searchParams.get("id");
-  const shouldRenderWorkspaceHome = !sceneId;
   const EditorApp = editorAppComponent;
+  if (!sceneId && !hasVisitedWorkspace) {
+    setHasVisitedWorkspace(true);
+  }
 
   useEffect(() => {
     if (!sceneId || editorAppComponent) {
@@ -125,22 +128,23 @@ const ExcalidrawApp = () => {
     <TopErrorBoundary>
       <QueryClientProvider client={appQueryClient}>
         <Provider store={appJotaiStore}>
-          {shouldRenderWorkspaceHome ? (
-            <WorkspaceHome
-              onSelectScene={navigateToScene}
-              onPreloadScene={preloadEditorApp}
-            />
-          ) : EditorApp ? (
-            <EditorApp
-              key={sceneId || currentUrl}
-              onNavigateHome={navigateToWorkspace}
-            />
-          ) : (
-            <EditorLoadingState
-              error={editorLoadError}
-              onRetry={() => setEditorLoadAttempt((attempt) => attempt + 1)}
-            />
+          {hasVisitedWorkspace && (
+            <Activity mode={sceneId ? "hidden" : "visible"}>
+              <WorkspaceHome
+                onSelectScene={navigateToScene}
+                onPreloadScene={preloadEditorApp}
+              />
+            </Activity>
           )}
+          {sceneId &&
+            (EditorApp ? (
+              <EditorApp key={sceneId} onNavigateHome={navigateToWorkspace} />
+            ) : (
+              <EditorLoadingState
+                error={editorLoadError}
+                onRetry={() => setEditorLoadAttempt((attempt) => attempt + 1)}
+              />
+            ))}
         </Provider>
       </QueryClientProvider>
     </TopErrorBoundary>

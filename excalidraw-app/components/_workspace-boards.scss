@@ -90,16 +90,13 @@
 }
 
 .board-grid {
+  --board-grid-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 17rem), 1fr)
-  );
+  grid-template-columns: var(--board-grid-columns);
   gap: 1.15rem;
 }
 
 .board-grid-virtualized {
-  display: block;
   position: relative;
   overflow-anchor: none;
 }
@@ -109,7 +106,7 @@
   inset-block-start: 0;
   inset-inline: 0;
   display: grid;
-  grid-template-columns: inherit;
+  grid-template-columns: var(--board-grid-columns);
   gap: inherit;
   will-change: transform;
 }

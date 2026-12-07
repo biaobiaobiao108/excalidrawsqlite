@@ -482,18 +482,10 @@ export const WorkspaceHome = ({
       gridRect.top - rootRect.top - root.clientTop + root.scrollTop,
     );
 
-    const templateColumns = style.gridTemplateColumns
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    // A rendered grid resolves auto-fill to pixel tracks even when its rows are absolute.
     const columns = Math.max(
       1,
-      templateColumns.length ||
-        (gridRect.width <= 640
-          ? 1
-          : gridRect.width <= 1100
-            ? 2
-            : BOARD_GRID_COLUMNS),
+      style.gridTemplateColumns.match(/\S+px\b/g)?.length ?? 0,
     );
 
     setBoardGridMetrics((current) => {
@@ -1431,12 +1423,9 @@ export const WorkspaceHome = ({
                         ref={boardGridVirtualizer.measureElement}
                         data-index={virtualRow.index}
                         className="board-grid-virtual-row"
-                        style={
-                          {
-                            transform: `translateY(${virtualRow.start - boardGridMetrics.scrollMargin}px)`,
-                            gridTemplateColumns: `repeat(${boardGridColumns}, minmax(0, 1fr))`,
-                          } as React.CSSProperties
-                        }
+                        style={{
+                          transform: `translateY(${virtualRow.start - boardGridMetrics.scrollMargin}px)`,
+                        }}
                       >
                         {filteredScenes
                           .slice(startIndex, startIndex + boardGridColumns)
