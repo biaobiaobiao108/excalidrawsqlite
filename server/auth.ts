@@ -243,5 +243,5 @@ export const verifyPassword = (input: unknown, expected: string) => {
   const expectedHash = new Uint8Array(
     new Bun.CryptoHasher("sha256").update(expected).digest(),
   );
-  return timingSafeEqual(inputHash, expectedHash) && input === expected;
+  return timingSafeEqual(inputHash, expectedHash);
 };
