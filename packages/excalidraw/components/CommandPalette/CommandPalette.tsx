@@ -132,7 +132,8 @@ const CommandShortcutHint = ({
 
 const isCommandPaletteToggleShortcut = (event: KeyboardEvent) => {
   return (
-    event.key === KEYS.SLASH &&
+    event.key.toLowerCase() === KEYS.K &&
+    !event.shiftKey &&
     (isDarwin
       ? event.metaKey && !event.ctrlKey && !event.altKey
       : event.altKey && !event.ctrlKey && !event.metaKey)

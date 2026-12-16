@@ -1,5 +1,4 @@
 import type { CSSProperties, MouseEvent, RefObject } from "react";
-import { isDarwin } from "@excalidraw/common";
 
 import type { CloudFolder, CloudWorkspaceStats } from "../data/cloudStorage";
 import {
@@ -114,7 +113,7 @@ export const WorkspaceSidebar = ({
               }
             }}
           />
-          <kbd>{isDarwin ? "⌘K" : "Ctrl+K"}</kbd>
+          <kbd>Ctrl+K</kbd>
         </label>
       </div>
     </header>

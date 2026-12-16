@@ -364,7 +364,8 @@ export const WorkspaceHome = ({
     const ownerWindow = getOwnerWindow(rootRef.current);
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       const isCommandPaletteShortcut =
-        event.key === "/" &&
+        event.key.toLowerCase() === "k" &&
+        !event.shiftKey &&
         (isDarwin
           ? event.metaKey && !event.ctrlKey && !event.altKey
           : event.altKey && !event.ctrlKey && !event.metaKey);
@@ -375,9 +376,13 @@ export const WorkspaceHome = ({
         return;
       }
 
+      // Ctrl+K focuses search on every platform; Cmd+K (macOS) and Alt+K
+      // (other platforms) are reserved for the command palette above.
       if (
-        (event.metaKey || event.ctrlKey) &&
+        event.ctrlKey &&
+        !event.metaKey &&
         !event.altKey &&
+        !event.shiftKey &&
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault();
