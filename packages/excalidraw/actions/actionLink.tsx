@@ -37,7 +37,10 @@ export const actionLink = register({
     };
   },
   trackEvent: { category: "hyperlink", action: "click" },
-  keyTest: (event) => event[KEYS.CTRL_OR_CMD] && event.key === KEYS.K,
+  // Ctrl+K on every platform: Cmd+K (macOS) and Alt+K (other platforms) open
+  // the command palette, so CtrlOrCmd+K would conflict there.
+  keyTest: (event) =>
+    event.ctrlKey && !event.metaKey && !event.altKey && event.key === KEYS.K,
   predicate: (elements, appState) => {
     const selectedElements = getSelectedElements(elements, appState);
     return selectedElements.length === 1;
@@ -56,7 +59,7 @@ export const actionLink = register({
           isEmbeddableElement(elements[0])
             ? t("labels.link.labelEmbed")
             : t("labels.link.label")
-        } - ${getShortcutKey("CtrlOrCmd+K")}`}
+        } - ${getShortcutKey("Ctrl+K")}`}
         onSelect={() => updateData(null)}
         checked={selectedElements.length === 1 && !!selectedElements[0].link}
       />
