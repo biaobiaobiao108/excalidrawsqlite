@@ -4,7 +4,8 @@
 
 - 工作区包：`@excalidraw/excalidraw@0.18.0`
 - 本仓库首次导入：`f68a286 start`
-- 上游准确 commit：未记录。包版本 `0.18.0` 不能反推出唯一 commit，升级前必须补齐。
+- 有效基线是 `f68a286`，不是上游 tag。与上游 `v0.18.0`（commit `817d8c553c3389650f8b4503984a6d4a5d2f0c11`）对照，导入时 `packages/` 已有 755 个文件差异，且上游 `v0.18.0` 没有 `element`、`common` 等拆分包。导入源是 `0.18.0` 之后的主干快照，包内 `version` 字段未随主干更新。
+- 确切上游 commit 不可从本仓库反推，禁止冒充 tag。升级时以 `f68a286` 为三方合并基线：先选定目标上游 tag/commit，再将该 commit 与目标版本的 `packages/` 做三方比较。
 - 核心目录：`packages/common`、`packages/element`、`packages/excalidraw`、`packages/fractional-indexing`、`packages/laser-pointer`、`packages/math`。
 
 ## 已知定制范围

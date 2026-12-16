@@ -78,6 +78,12 @@ export const isAllowedOrigin = (runtime: ServerRuntime, req: Request) => {
   );
 };
 
+// script-src is the enforcement boundary. The broad https:/ws: allowances in
+// img-src, connect-src and frame-src exist because boards may reference
+// external image URLs, embeddable frames and remote fonts/resources;
+// tightening them breaks those features. style-src-elem/attr unsafe-inline
+// is required by Mermaid and CodeMirror runtime styles and allows no script
+// execution.
 const CSP_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
