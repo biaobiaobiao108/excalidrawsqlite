@@ -141,4 +141,135 @@ describe("workspace styling guards", () => {
     );
     expect(workspaceStyles).not.toContain("rgba(244, 242, 236, 0.97)");
   });
+
+  test("keeps typography, radii and durations inside the DESIGN.md sets", async () => {
+    const workspaceStyles = await readWorkspaceStyles();
+    const authStyles = await Bun.file(
+      "excalidraw-app/components/AuthDialog.scss",
+    ).text();
+    const customSelectStyles = await Bun.file(
+      "excalidraw-app/components/CustomSelect.scss",
+    ).text();
+    const commandPaletteStyles = await Bun.file(
+      "excalidraw-app/components/WorkspaceCommandPalette.scss",
+    ).text();
+    const indexStyles = await Bun.file("excalidraw-app/index.scss").text();
+    const allStyles = [
+      workspaceStyles,
+      authStyles,
+      customSelectStyles,
+      commandPaletteStyles,
+      indexStyles,
+    ].join("\n");
+
+    const allowedFontSizes = new Set([
+      "2rem",
+      "1.25rem",
+      "1rem",
+      "0.875rem",
+      "0.75rem",
+      "0.6875rem",
+      "0",
+      "inherit",
+      "var(--font-size, inherit)",
+    ]);
+    const fontSizes = [...allStyles.matchAll(/font-size:\s*([^;]+);/g)].map(
+      (match) => match[1].trim(),
+    );
+    for (const fontSize of fontSizes) {
+      expect(allowedFontSizes.has(fontSize)).toBe(true);
+    }
+
+    const allowedRadii = new Set([
+      "0",
+      "4px",
+      "6px",
+      "10px",
+      "12px",
+      "16px",
+      "50%",
+      "9999px",
+      "var(--border-radius-md)",
+    ]);
+    const radii = [...allStyles.matchAll(/border-radius:\s*([^;]+);/g)].flatMap(
+      (match) => match[1].trim().split(/\s+/),
+    );
+    for (const radius of radii) {
+      expect(allowedRadii.has(radius)).toBe(true);
+    }
+
+    const componentStyles = [
+      workspaceStyles,
+      authStyles,
+      customSelectStyles,
+      commandPaletteStyles,
+    ].join("\n");
+    const rawDurations = componentStyles
+      .split("\n")
+      .filter((line) => /\d+ms/.test(line) && !line.includes("--duration-"));
+    expect(rawDurations).toEqual([]);
+    const shadowDeclarations = [
+      ...componentStyles.matchAll(/box-shadow:\s*([^;]+);/g),
+    ].map((match) => match[1].trim());
+    for (const declaration of shadowDeclarations) {
+      expect(
+        declaration.startsWith("var(--shadow-") ||
+          declaration === "none" ||
+          declaration === "0 0 0 1px var(--workspace-border)" ||
+          declaration === "0 0 0 2px var(--swatch-color)",
+      ).toBe(true);
+    }
+    expect(componentStyles).not.toContain("transition: all");
+    const directHexDeclarations = [
+      ...componentStyles.matchAll(/([-\w]+)\s*:\s*([^;{}]+);/g),
+    ]
+      .filter((match) => !match[1].startsWith("--"))
+      .map((match) => match[2])
+      .filter(
+        (value) => /#[0-9a-f]{3,8}\b/i.test(value) && !value.includes("var("),
+      );
+    expect(directHexDeclarations).toEqual([]);
+    for (const banned of [
+      "#e03131",
+      "#c92a2a",
+      "#b24a4a",
+      "#cf4b32",
+      "#6965db",
+    ]) {
+      expect(componentStyles.toLowerCase()).not.toContain(banned);
+    }
+  });
+
+  test("keeps accent and danger tokens at WCAG AA contrast", async () => {
+    const themeTokens = await Bun.file("excalidraw-app/index.scss").text();
+    const lightTokens = readCssBlock(themeTokens, ":root");
+    const darkTokens = readCssBlock(themeTokens, "html.dark");
+
+    const lightCanvas = readHexToken(lightTokens, "surface-canvas");
+    const darkCanvas = readHexToken(darkTokens, "surface-canvas");
+    expect(
+      contrastRatio(readHexToken(lightTokens, "accent-warning"), lightCanvas),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(readHexToken(darkTokens, "accent-warning"), darkCanvas),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(
+        readHexToken(lightTokens, "accent-danger"),
+        readHexToken(lightTokens, "accent-danger-surface"),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(
+        readHexToken(lightTokens, "text-on-brand"),
+        readHexToken(lightTokens, "accent-danger-solid"),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(
+        readHexToken(darkTokens, "text-on-brand"),
+        readHexToken(darkTokens, "accent-danger-solid"),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
 });

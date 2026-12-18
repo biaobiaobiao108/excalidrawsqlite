@@ -38,17 +38,17 @@ html.dark .custom-select {
   min-block-size: 35px;
   padding: 0.35rem 0.65rem 0.35rem 0.7rem;
   border: 1px solid var(--custom-select-border);
-  border-radius: 8px;
+  border-radius: 6px;
   outline: none;
   background: var(--custom-select-bg);
   color: var(--custom-select-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   text-align: start;
-  transition: border-color 140ms ease, background-color 140ms ease,
-    box-shadow 140ms ease, color 140ms ease;
+  transition: border-color var(--duration-fast) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
 }
 
 .custom-select__trigger:hover {
@@ -60,7 +60,7 @@ html.dark .custom-select {
 .custom-select__trigger:focus-visible,
 .custom-select__trigger[aria-expanded="true"] {
   border-color: var(--custom-select-primary);
-  box-shadow: 0 0 0 3px rgba(49, 95, 76, 0.15);
+  box-shadow: var(--shadow-focus);
   color: var(--custom-select-text);
 }
 
@@ -92,7 +92,7 @@ html.dark .custom-select {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
-  transition: transform 140ms ease;
+  transition: transform var(--duration-fast) var(--easing-standard);
 }
 
 .custom-select--open .custom-select__chevron svg {
@@ -121,9 +121,8 @@ html.dark .custom-select {
   border: 1px solid var(--custom-select-border);
   border-radius: 10px;
   background: var(--custom-select-bg);
-  box-shadow: 0 12px 32px rgba(32, 45, 37, 0.12),
-    0 2px 8px rgba(32, 45, 37, 0.06);
-  animation: custom-select-menu-enter 140ms ease-out both;
+  box-shadow: var(--shadow-overlay);
+  animation: custom-select-menu-enter var(--duration-fast) var(--easing-standard) both;
 }
 
 html.dark .custom-select__menu {
@@ -133,8 +132,7 @@ html.dark .custom-select__menu {
   --custom-select-hover: var(--surface-hover, #2d3530);
   --custom-select-selected: var(--brand-soft, #1d2d24);
   --custom-select-primary: var(--text-accent, #82b59b);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4),
-    0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-overlay);
 }
 
 .custom-select__option {
@@ -147,16 +145,16 @@ html.dark .custom-select__menu {
   min-block-size: 34px;
   padding: 0 0.55rem;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   outline: none;
   background: transparent;
   color: var(--custom-select-text);
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-align: start;
   white-space: nowrap;
-  transition: background-color 100ms ease;
+  transition: background-color var(--duration-fast) var(--easing-standard);
 }
 
 .custom-select__option:hover,
@@ -207,15 +205,14 @@ html.dark .custom-select__menu {
     gap: 0.2rem;
     padding: 0.35rem;
     border-radius: 12px;
-    box-shadow: 0 14px 34px rgba(32, 45, 37, 0.16),
-      0 3px 10px rgba(32, 45, 37, 0.08);
+    box-shadow: var(--shadow-overlay);
   }
 
   .custom-select__option {
     min-block-size: 46px;
     padding: 0.55rem 0.7rem;
-    border-radius: 8px;
-    font-size: 0.92rem;
+    border-radius: 6px;
+    font-size: 1rem;
     line-height: 1.4;
     white-space: normal;
   }
@@ -229,7 +226,7 @@ html.dark .custom-select__menu {
   min-block-size: 42px;
   padding-inline: 0.7rem;
   color: var(--custom-select-text);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .custom-select--language .custom-select__trigger {

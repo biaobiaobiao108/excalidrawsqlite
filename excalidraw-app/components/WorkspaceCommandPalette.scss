@@ -13,10 +13,10 @@
     flex-direction: column;
     border-radius: 12px;
     border: 1px solid var(--border-subtle, var(--color-gray-20, #e7e5dd));
-    background: var(--surface-elevated, var(--color-surface-lowest, #fffefa));
-    box-shadow: 0 20px 60px rgba(32, 45, 37, 0.2);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-dialog);
     user-select: none;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition: background-color var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard);
   }
 
   .workspace-dialog-form-content {
@@ -47,7 +47,7 @@
         min-block-size: 2.5rem;
         block-size: auto;
         padding-block: 0.35rem;
-        transition: background-color 100ms ease;
+        transition: background-color var(--duration-fast) var(--easing-standard);
 
         .name {
           flex: 1 1 auto;
@@ -74,7 +74,7 @@
     padding-block-start: 0.55rem;
     border-block-start: 1px solid var(--border-subtle, var(--color-gray-20, #e7e5dd));
     color: var(--text-tertiary, var(--color-gray-50, #727d76));
-    font-size: 0.72rem;
+    font-size: 0.6875rem;
 
     .palette-footer-hint {
       display: inline-flex;
@@ -86,7 +86,7 @@
       padding: 0.1rem 0.3rem;
       border: 1px solid var(--border-subtle, var(--color-gray-20, #e7e5dd));
       border-radius: 4px;
-      font-size: 0.65rem;
+      font-size: 0.6875rem;
       background: var(--surface-panel, var(--color-surface-low, #f7f6f1));
     }
   }
@@ -110,7 +110,7 @@ html.dark .workspace-command-palette-dialog,
   .workspace-dialog-content-shell {
     background: var(--surface-elevated, #242a26);
     border-color: var(--border-subtle, #2e3631);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--shadow-dialog);
   }
 }
 

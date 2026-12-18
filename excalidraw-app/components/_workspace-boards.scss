@@ -11,14 +11,14 @@
   gap: 1rem;
   max-inline-size: 1720px;
   margin-inline: auto;
-  animation: workspace-section-enter 420ms 40ms cubic-bezier(0.2, 0.8, 0.3, 1)
+  animation: workspace-section-enter var(--duration-page) var(--easing-standard)
     both;
 }
 
 .workspace-main-heading h1 {
   margin: 0;
   font-family: var(--font-family, system-ui, sans-serif);
-  font-size: clamp(1.9rem, 2.6vw, 2.45rem);
+  font-size: 2rem;
   font-weight: 600;
   letter-spacing: -0.045em;
 }
@@ -31,18 +31,18 @@
   max-inline-size: 1720px;
   margin: 1.5rem auto 0;
   padding: 0.75rem 1rem;
-  border: 1px solid #f2c7c7;
-  border-radius: 9px;
-  background: #fff6f6;
-  color: #a13d3d;
-  font-size: 0.86rem;
+  border: 1px solid var(--accent-danger-border);
+  border-radius: 6px;
+  background: var(--accent-danger-surface);
+  color: var(--accent-danger);
+  font-size: 0.875rem;
 }
 
 .workspace-error-retry {
   flex: none;
   padding: 0.15rem 0.65rem;
   border: 1px solid currentColor;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -56,7 +56,7 @@
 
 .all-boards-section {
   margin-block-start: 2.5rem;
-  animation: workspace-section-enter 420ms 100ms cubic-bezier(0.2, 0.8, 0.3, 1)
+  animation: workspace-section-enter var(--duration-page) var(--easing-standard)
     both;
 }
 
@@ -81,7 +81,7 @@
   background: transparent;
   color: var(--workspace-accent-text);
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .section-heading > button span {
@@ -135,60 +135,27 @@
   overflow: clip;
   border: 1px solid var(--workspace-border);
   border-radius: 12px;
-  background: #fffefa;
-  box-shadow: 0 2px 10px rgba(39, 52, 44, 0.035);
-  animation: workspace-card-enter 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-  transition: border-color 140ms ease, box-shadow 140ms ease,
-    transform 140ms ease;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+  animation: workspace-card-enter var(--duration-page) var(--easing-standard) both;
+  transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
 }
 
-.board-card:nth-child(2) {
-  animation-delay: 35ms;
-}
 
-.board-card:nth-child(3) {
-  animation-delay: 70ms;
-}
 
-.board-card:nth-child(4) {
-  animation-delay: 105ms;
-}
 
-.board-card:nth-child(5) {
-  animation-delay: 140ms;
-}
 
-.board-card:nth-child(6) {
-  animation-delay: 175ms;
-}
 
-.board-card:nth-child(7) {
-  animation-delay: 210ms;
-}
 
-.board-card:nth-child(8) {
-  animation-delay: 245ms;
-}
 
-.board-card:nth-child(9) {
-  animation-delay: 280ms;
-}
 
-.board-card:nth-child(10) {
-  animation-delay: 315ms;
-}
 
-.board-card:nth-child(11) {
-  animation-delay: 350ms;
-}
 
-.board-card:nth-child(12) {
-  animation-delay: 385ms;
-}
 
 .board-card:hover {
-  border-color: #b5c8bb;
-  box-shadow: 0 8px 22px rgba(40, 74, 55, 0.1);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
   transform: translateY(-2px);
 
   &:has(.board-card-open:not(.is-disabled)) .board-card-title,
@@ -198,9 +165,8 @@
 }
 
 .board-card.is-selected {
-  border-color: #8eaa97;
-  box-shadow: 0 0 0 2px rgba(49, 95, 76, 0.09),
-    0 4px 14px rgba(39, 52, 44, 0.06);
+  border-color: var(--text-accent);
+  box-shadow: var(--shadow-focus), var(--shadow-card);
 }
 
 .board-card:focus-visible {
@@ -227,8 +193,8 @@
   cursor: pointer;
   opacity: 0;
   transform: scale(0.94);
-  transition: opacity 140ms ease, transform 140ms ease,
-    color 140ms ease;
+  transition: opacity var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard),
+    color var(--duration-fast) var(--easing-standard);
 
   svg {
     inline-size: 20px;
@@ -323,7 +289,7 @@
   aspect-ratio: 2 / 1;
   overflow: hidden;
   border-block-end: 1px solid var(--workspace-border);
-  background: #f7f7f2;
+  background: var(--surface-panel);
 }
 
 .board-thumbnail img {
@@ -332,7 +298,7 @@
   block-size: 100%;
   object-fit: cover;
   object-position: center;
-  background: #fff;
+  background: var(--surface-elevated);
 }
 
 .board-thumbnail-empty {
@@ -342,7 +308,7 @@
   gap: 0.65rem;
   color: var(--workspace-muted);
   font-family: var(--font-family, system-ui, sans-serif);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .empty-thumbnail-mark {
@@ -355,8 +321,8 @@
 .empty-thumbnail-mark span {
   display: block;
   inline-size: 7px;
-  border: 1.5px solid #9aafa1;
-  border-radius: 2px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
   transform: rotate(-8deg);
 }
 
@@ -365,11 +331,11 @@
 }
 .empty-thumbnail-mark span:nth-child(2) {
   block-size: 28px;
-  background: #e7efe9;
+  background: var(--brand-soft);
 }
 .empty-thumbnail-mark span:nth-child(3) {
   block-size: 22px;
-  background: #fff4d8;
+  background: var(--accent-warning-surface);
   transform: rotate(8deg);
 }
 
@@ -385,7 +351,7 @@
   color: var(--workspace-text);
   cursor: pointer;
   font-family: var(--font-family, system-ui, sans-serif);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.35;
   block-size: calc(0.95rem * 1.35 + 0.45rem);
@@ -428,7 +394,7 @@
   color: var(--workspace-text);
   cursor: pointer;
   font-family: var(--font-family, system-ui, sans-serif);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: start;
   overflow: hidden;
@@ -453,7 +419,7 @@
   align-items: center;
   padding: 0.1rem 0.38rem;
   border-radius: 4px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
@@ -464,8 +430,8 @@
 }
 
 .board-card-folder {
-  background: color-mix(in srgb, var(--folder-accent, #668f78) 14%, #fffefa);
-  color: #56675c;
+  background: color-mix(in srgb, var(--folder-accent, #668f78) 14%, var(--surface-elevated));
+  color: var(--text-secondary);
   gap: 0.22rem;
 
   svg {
@@ -513,7 +479,7 @@
   align-items: center;
   min-block-size: 30px;
   gap: 0.15rem 0.35rem;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--workspace-muted);
   min-inline-size: 0;
 }
@@ -528,22 +494,22 @@
 }
 
 .meta-separator {
-  color: #cbd5e1;
-  font-size: 0.7rem;
+  color: var(--border-strong);
+  font-size: 0.6875rem;
   flex-shrink: 0;
 }
 
 .board-card-updated,
 .board-card-created {
   color: var(--workspace-muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .board-card-created {
   color: var(--text-tertiary, #5f6c63);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .board-card-actions {
@@ -584,7 +550,7 @@
   color: var(--workspace-text);
   cursor: pointer;
   opacity: 0.85;
-  transition: color 140ms ease, opacity 140ms ease, transform 140ms ease;
+  transition: color var(--duration-fast) var(--easing-standard), opacity var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard);
 
   svg {
     inline-size: 16px;
@@ -601,11 +567,10 @@ html.dark .board-card-actions {
 .icon-button:hover {
   color: var(--workspace-accent-text);
   opacity: 1;
-  transform: scale(1.05);
 }
 
 .icon-button:active {
-  transform: scale(0.95);
+  transform: scale(0.98);
 }
 
 .icon-button:focus-visible {
@@ -615,12 +580,12 @@ html.dark .board-card-actions {
 }
 
 .icon-button svg.is-filled {
-  fill: #f2ad22;
-  stroke: #f2ad22;
+  fill: var(--accent-favorite);
+  stroke: var(--accent-favorite);
 }
 
 .favorite-button.is-favorite {
-  color: #e9a621;
+  color: var(--accent-favorite);
 }
 
 .board-card-mobile-menu-toggle {
@@ -651,7 +616,7 @@ html.dark .board-card-actions {
   border-radius: 50%;
   background: var(--workspace-surface);
   color: var(--workspace-muted);
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
 }
 
 .section-tools .custom-select {
@@ -668,8 +633,8 @@ html.dark .board-card-actions {
   place-items: center;
   min-block-size: 310px;
   padding: 2rem;
-  border: 1px dashed #d8d9d2;
-  border-radius: 14px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 16px;
   background: var(--workspace-surface);
   text-align: center;
 }
@@ -677,14 +642,14 @@ html.dark .board-card-actions {
 .workspace-empty-state h3 {
   margin: 0.6rem 0 0;
   font-family: var(--font-family, system-ui, sans-serif);
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 550;
 }
 
 .workspace-empty-state p {
   margin: 0.35rem 0 1rem;
   color: var(--workspace-muted);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
 }
 
 .empty-state-icon {

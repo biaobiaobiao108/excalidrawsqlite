@@ -37,7 +37,16 @@
 | `--brand-soft` | `#e7efe9` (松雪轻素) | `#1d2d24` (幽林青底) | 选中项底色、品牌徽标浅底 |
 | `--accent-danger` | `#a63e3b` (朱砂赤) | `#cf5d59` (丹砂明红) | 删除、清空、冲突高危操作 |
 | `--accent-danger-hover` | `#8a3230` (暗朱砂) | `#e06e6a` (鲜丹砂) | 危险操作悬浮态 |
-| `--accent-warning` | `#b8742b` (沉香赭) | `#df9543` (秋枫金褐) | 冲突提示、未保存警示 |
+| `--accent-danger-solid` | `#b42318` | `#b3372f` | 危险实心按钮底色，白字对比度分别为 6.57:1 与 5.99:1 |
+| `--accent-danger-solid-hover` | `#a61e14` | `#a93229` | 危险实心按钮悬浮态 |
+| `--accent-danger-surface` | `#f9ecea` | `#2a1d1d` | 危险提示浅底，与 `--accent-danger` 文字对比度分别为 5.40:1 与 4.15:1（深色仅作底色，文字另配状态图标） |
+| `--accent-danger-border` | `#e3b8b2` | `#6b4540` | 危险提示边框 |
+| `--accent-warning` | `#96601f` (沉香赭) | `#df9543` (秋枫金褐) | 冲突提示、未保存警示；浅色对画布 5.04:1，深色对画布 7.32:1 |
+| `--accent-warning-surface` | `#f6e8cf` | `#2e2415` | 警告提示浅底 |
+| `--accent-favorite` | `#a6720a` | `#f2ad22` | 收藏星标；浅色对卡片底 4.13:1（图形，非文字），深色 7.51:1 |
+| `--text-on-brand` | `#ffffff` | `#ffffff` | 品牌色与危险实心按钮上的文字 |
+
+已实测对比度（浅色角色对 `--surface-canvas`）：`--text-secondary` 5.56:1、`--text-tertiary` 5.28:1、`--text-accent` 与白字配 `--brand-primary` 分别为 7.01:1 与 7.31:1；深色角色对 `--surface-canvas`：`--text-secondary` 7.34:1、`--text-tertiary` 6.63:1、深色 accent 7.77:1。所有普通文本 ≥4.5:1；图形与状态 ≥3:1。`tests/unit/workspaceStyles.test.ts` 守卫这些关系，改值先跑该测试。
 
 ---
 
@@ -46,12 +55,13 @@
 - **系统 UI 字体**：`var(--ui-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif)`
 - **画布手绘中文**：霞鹜文楷 (LXGW WenKai)；小赖字体 (Xiaolai) 作为 Excalifont 的中文回退。思源黑体仅保留旧画板字体 ID 兼容，不再在字体选择器提供。
 - **文字层级阶梯**：
-  - `display`：`24px / 1.3`，`font-weight: 650`，用于主视区顶部标题（如“我的画板”）。
-  - `heading`：`16px / 1.4`，`font-weight: 600`，用于子分区标题、对话框标题。
-  - `subheading`：`14px / 1.4`，`font-weight: 600`，用于小分组标签、侧边栏标题。
-  - `body`：`13px / 1.5`，`font-weight: 500`，用于卡片标题、列表项、主正文。
+  - `display`：`32px / 1.3`，`font-weight: 600`，用于主视区顶部标题（如“我的画板”）。
+  - `heading`：`20px / 1.4`，`font-weight: 600`，用于对话框标题、分区标题。
+  - `subheading`：`16px / 1.4`，`font-weight: 600`，用于小分组标签、侧边栏标题。
+  - `body`：`14px / 1.5`，`font-weight: 500`，用于卡片标题、列表项、主正文、按钮。
   - `caption`：`12px / 1.4`，`font-weight: 400`，用于图元统计、修改日期、辅助描述。
   - `micro`：`11px / 1.2`，`font-weight: 500`，用于角标、计数徽标。
+  - 代码中只允许出现以上六档字号（`2rem`、`1.25rem`、`1rem`、`0.875rem`、`0.75rem`、`0.6875rem`）；图标字形大小（如新建按钮的“＋”）沿用 `1.25rem`。
 
 ---
 
@@ -83,9 +93,8 @@
   - `radius-xl` (`16px`)：模态对话框外壳；
   - `radius-pill` (`9999px`)：计数胶囊、圆状按键。
 - **阴影与界石**：
-  - 卡片静态无厚重拟物阴影，依靠 `1px solid var(--border-subtle)` 分隔；
-  - 悬浮卡片微升：`box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05)`；
-  - 模态对话框浮层：`box-shadow: 0 16px 48px rgba(20, 23, 21, 0.18)`。
+  - 阴影只出现在 `index.scss` 的 token 定义里，组件只引用：`--shadow-card`、`--shadow-card-hover`、`--shadow-brand`、`--shadow-danger`、`--shadow-overlay`、`--shadow-dialog`、`--shadow-focus`、`--shadow-focus-danger`。
+  - 卡片静态靠 `--shadow-card` 与 `1px solid var(--border-subtle)` 分隔；悬浮用 `--shadow-card-hover`；对话框用 `--shadow-dialog`。
 
 ---
 
@@ -93,7 +102,7 @@
 
 - **按压基准 (Press Feedback)**：
   - 按钮与交互卡片具备按下反馈：`:active { transform: scale(0.98); }`；
-  - 动效时长：80ms ~ 120ms，缓动曲线 `cubic-bezier(0.2, 0.8, 0.3, 1)`。
+  - 动效 token（定义在 `index.scss` 的 `:root`）：`--duration-press: 100ms`（按压）、`--duration-fast: 140ms`（颜色/状态切换）、`--duration-enter: 200ms`（菜单与对话框入场）、`--duration-page: 360ms`（页面与路由切换）；缓动统一 `--easing-standard: cubic-bezier(0.2, 0.8, 0.3, 1)`。禁止 `transition: all` 与未调过的默认 `ease`。
 - **画板卡片操作**：
   - 多选入口固定在缩略图左上角，收藏按钮固定在右上角最外侧；
   - 桌面端收藏状态始终可见，未收藏时的收藏入口仅在卡片悬浮或键盘焦点进入时显示；

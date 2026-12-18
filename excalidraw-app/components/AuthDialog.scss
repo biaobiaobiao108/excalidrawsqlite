@@ -5,7 +5,7 @@
     border-radius: 16px;
     border: 1px solid var(--border-subtle, #e7e5dd);
     background: var(--surface-elevated, #ffffff);
-    box-shadow: 0 20px 48px rgba(32, 45, 37, 0.12);
+    box-shadow: var(--shadow-dialog);
     box-sizing: border-box;
   }
 
@@ -35,7 +35,7 @@
     background: var(--brand-soft, #e7efe9);
     color: var(--brand-primary, #315f4c);
     margin-bottom: 0.85rem;
-    box-shadow: 0 2px 8px rgba(49, 95, 76, 0.1);
+    box-shadow: var(--shadow-card);
 
     svg {
       width: 22px;
@@ -44,7 +44,7 @@
   }
 
   .auth-dialog-title {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 650;
     color: var(--text-primary, #1f2622);
     margin: 0 0 0.35rem;
@@ -53,7 +53,7 @@
   }
 
   .auth-dialog-desc {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: var(--text-secondary, #5d6861);
     line-height: 1.5;
     margin: 0;
@@ -80,13 +80,13 @@
     box-sizing: border-box;
     padding: 0 2.5rem 0 0.9rem;
     border: 1px solid var(--border-subtle, #e7e5dd);
-    border-radius: 8px;
-    font-size: 0.92rem;
+    border-radius: 6px;
+    font-size: 1rem;
     outline: none;
     background-color: var(--surface-panel, #f7f6f1);
     color: var(--text-primary, #1f2622);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease,
-      background-color 0.15s ease;
+    transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard),
+      background-color var(--duration-fast) var(--easing-standard);
 
     &::placeholder {
       color: var(--text-tertiary, #8c9790);
@@ -94,13 +94,13 @@
 
     &:focus {
       border-color: var(--brand-primary, #315f4c);
-      box-shadow: 0 0 0 3px rgba(49, 95, 76, 0.15);
+      box-shadow: var(--shadow-focus);
       background-color: var(--surface-elevated, #ffffff);
     }
 
     &.has-error {
       border-color: var(--accent-danger, #a63e3b);
-      box-shadow: 0 0 0 3px rgba(166, 62, 59, 0.15);
+      box-shadow: var(--shadow-focus-danger);
     }
   }
 
@@ -120,7 +120,7 @@
     background: transparent;
     color: var(--text-secondary, #5d6861);
     cursor: pointer;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    transition: color var(--duration-fast) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard);
 
     &:hover {
       color: var(--brand-primary, #315f4c);
@@ -144,8 +144,8 @@
     justify-content: center;
     gap: 0.4rem;
     padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    font-size: 0.82rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
     line-height: 1.4;
     color: var(--accent-danger, #a63e3b);
     background: rgba(166, 62, 59, 0.08);
@@ -153,7 +153,7 @@
   }
 
   .auth-dialog-error-icon {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   .auth-dialog-actions {
@@ -170,19 +170,19 @@
     justify-content: center;
     gap: 0.5rem;
     border: none;
-    border-radius: 8px;
+    border-radius: 6px;
     background-color: var(--brand-primary, #315f4c);
-    color: #ffffff;
-    font-size: 0.92rem;
+    color: var(--text-on-brand);
+    font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(49, 95, 76, 0.2);
-    transition: background-color 0.15s ease, transform 0.08s ease,
-      box-shadow 0.15s ease;
+    box-shadow: var(--shadow-brand);
+    transition: background-color var(--duration-fast) var(--easing-standard), transform var(--duration-press) var(--easing-standard),
+      box-shadow var(--duration-fast) var(--easing-standard);
 
     &:hover:not(:disabled) {
       background-color: var(--brand-hover, #294f40);
-      box-shadow: 0 4px 12px rgba(49, 95, 76, 0.28);
+      box-shadow: var(--shadow-brand);
     }
 
     &:active:not(:disabled) {
@@ -199,7 +199,7 @@
     width: 15px;
     height: 15px;
     border: 2px solid rgba(255, 255, 255, 0.35);
-    border-top-color: #ffffff;
+    border-top-color: var(--text-on-brand);
     border-radius: 50%;
     animation: auth-spin 0.6s linear infinite;
   }
@@ -225,7 +225,7 @@
 }
 
 .is-shaking {
-  animation: auth-dialog-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: auth-dialog-shake var(--duration-page) cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes auth-spin {
@@ -242,13 +242,13 @@ html.dark .auth-dialog,
   .workspace-dialog-content-shell {
     background: var(--surface-elevated, #242a26);
     border-color: var(--border-subtle, #2e3631);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--shadow-dialog);
   }
 
   .auth-dialog-badge {
     background: var(--brand-soft, #1d2d24);
     color: var(--brand-primary, #437b62);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-card);
   }
 
   .auth-dialog-title {
@@ -271,12 +271,12 @@ html.dark .auth-dialog,
     &:focus {
       background-color: var(--surface-elevated, #242a26);
       border-color: var(--brand-primary, #437b62);
-      box-shadow: 0 0 0 3px rgba(67, 123, 98, 0.25);
+      box-shadow: var(--shadow-focus);
     }
 
     &.has-error {
       border-color: var(--accent-danger, #cf5d59);
-      box-shadow: 0 0 0 3px rgba(207, 93, 89, 0.25);
+      box-shadow: var(--shadow-focus-danger);
     }
   }
 

@@ -61,7 +61,9 @@
       position: absolute;
 
       border-radius: 100%;
-      transition: all 150ms ease-out;
+      transition: width 150ms ease-out, height 150ms ease-out,
+        left 150ms ease-out, top 150ms ease-out, background 150ms ease-out,
+        border-color 150ms ease-out;
 
       width: 10px;
       height: 10px;
