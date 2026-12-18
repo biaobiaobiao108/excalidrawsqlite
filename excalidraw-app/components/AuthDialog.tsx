@@ -125,6 +125,9 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="auth-dialog-form">
+          <label className="auth-dialog-label" htmlFor="auth-password-input">
+            访问密码
+          </label>
           <div
             className={clsx("auth-dialog-input-group", {
               "is-shaking": isShaking,
@@ -132,10 +135,11 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({
           >
             <input
               ref={inputRef}
+              id="auth-password-input"
               type={showPassword ? "text" : "password"}
               name="password"
-              aria-label="访问密码"
-              placeholder="请输入访问密码"
+              aria-invalid={!!error}
+              aria-describedby={error ? "auth-password-error" : undefined}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -161,11 +165,16 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({
 
           {error && (
             <div
+              id="auth-password-error"
               className={clsx("auth-dialog-error", { "is-shaking": isShaking })}
               role="alert"
             >
               <span className="auth-dialog-error-icon" aria-hidden="true">
-                ⚠️
+                <svg viewBox="0 0 24 24" width="15" height="15">
+                  <path d="M12 3.5 21 20H3L12 3.5Z" />
+                  <path d="M12 10v4.5" />
+                  <circle cx="12" cy="17.2" r="0.6" fill="currentColor" />
+                </svg>
               </span>
               <span>{error}</span>
             </div>
