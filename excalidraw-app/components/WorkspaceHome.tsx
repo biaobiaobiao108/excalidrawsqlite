@@ -108,7 +108,6 @@ export const WorkspaceHome = ({
   onPreloadScene?: () => void;
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const workspaceNavRef = useRef<HTMLElement | null>(null);
   const boardGridRef = useRef<HTMLDivElement>(null);
   const pendingBoardGridFocusRef = useRef<PendingBoardGridFocus | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -116,10 +115,6 @@ export const WorkspaceHome = ({
     rowGap: BOARD_GRID_INITIAL_GAP,
     scrollMargin: 0,
     columns: BOARD_GRID_COLUMNS,
-  });
-  const [workspaceNavOverflow, setWorkspaceNavOverflow] = useState({
-    left: false,
-    right: false,
   });
   const [view, setView] = useState<BoardView>("all");
   const [sort, setSort] = useState<SortMode>("updated");
@@ -404,45 +399,6 @@ export const WorkspaceHome = ({
     () => new Map(folders.map((folder) => [folder.id, folder])),
     [folders],
   );
-
-  const updateWorkspaceNavOverflow = useCallback(() => {
-    const nav = workspaceNavRef.current;
-    if (!nav) {
-      return;
-    }
-    const next = {
-      left: nav.scrollLeft > 1,
-      right: nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1,
-    };
-    setWorkspaceNavOverflow((current) =>
-      current.left === next.left && current.right === next.right
-        ? current
-        : next,
-    );
-  }, []);
-
-  useLayoutEffect(() => {
-    const nav = workspaceNavRef.current;
-    if (!nav) {
-      return;
-    }
-    updateWorkspaceNavOverflow();
-    const observer = new ResizeObserver(updateWorkspaceNavOverflow);
-    observer.observe(nav);
-    nav
-      .querySelectorAll("button")
-      .forEach((button) => observer.observe(button));
-    nav.addEventListener("scroll", updateWorkspaceNavOverflow, {
-      passive: true,
-    });
-    const ownerWindow = nav.ownerDocument.defaultView;
-    ownerWindow?.addEventListener("resize", updateWorkspaceNavOverflow);
-    return () => {
-      observer.disconnect();
-      nav.removeEventListener("scroll", updateWorkspaceNavOverflow);
-      ownerWindow?.removeEventListener("resize", updateWorkspaceNavOverflow);
-    };
-  }, [updateWorkspaceNavOverflow, workspaceStats]);
 
   const { filteredScenes, filteredSceneIds } = useWorkspaceFilters(
     scenes,
@@ -1308,13 +1264,13 @@ export const WorkspaceHome = ({
           selectedFolderId={selectedFolderId}
           searchQuery={searchQuery}
           searchInputRef={searchInputRef}
-          workspaceNavRef={workspaceNavRef}
-          workspaceNavOverflow={workspaceNavOverflow}
           folders={folders}
           folderSceneCounts={folderSceneCounts}
           workspaceStats={workspaceStats}
           mobileFoldersOpen={mobileFoldersOpen}
           createPending={isActionPending("scene:create")}
+          commandPaletteShortcut={isDarwin ? "Meta+K" : "Alt+K"}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onBrandNavigate={
             onSelectScene
               ? () => {
@@ -1417,6 +1373,10 @@ export const WorkspaceHome = ({
                   trash={Boolean(displayedPageOptions.trash)}
                   hasFilters={hasDisplayedFilters}
                   onCreateScene={() => void handleCreateScene()}
+                  onClearFilters={() => {
+                    setSearchQuery("");
+                    setSelectedFolderId(null);
+                  }}
                 />
               ) : shouldVirtualizeBoardGrid ? (
                 <div

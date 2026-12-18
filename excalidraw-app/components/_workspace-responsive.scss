@@ -117,8 +117,9 @@
 
   .workspace-nav {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.15rem;
-    overflow-x: auto;
+    overflow-x: visible;
     padding: 0.6rem 0 0.65rem;
     border-block-end: 0;
     scrollbar-width: none;
@@ -129,68 +130,20 @@
   }
 
   .workspace-nav-shell {
-    position: relative;
     display: block;
-    container-type: inline-size;
     min-inline-size: 0;
-    overflow: hidden;
-  }
-
-  .workspace-nav-shell::before,
-  .workspace-nav-shell::after {
-    position: absolute;
-    z-index: 1;
-    inset-block: 0.55rem 0.6rem;
-    inline-size: 1.35rem;
-    content: "";
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--duration-fast) var(--easing-standard);
-  }
-
-  .workspace-nav-shell::before {
-    inset-inline-start: 0;
-    background: linear-gradient(
-      90deg,
-      var(--workspace-sidebar),
-      transparent
-    );
-  }
-
-  .workspace-nav-shell::after {
-    inset-inline-end: 0;
-    background: linear-gradient(
-      270deg,
-      var(--workspace-sidebar),
-      transparent
-    );
-  }
-
-  .workspace-nav-shell.has-overflow-left::before,
-  .workspace-nav-shell.has-overflow-right::after {
-    opacity: 1;
+    overflow: visible;
   }
 
   .workspace-nav button {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     inline-size: auto;
     justify-content: center;
     min-block-size: 44px;
+    min-inline-size: max-content;
     padding-inline: 0.5rem;
     font-size: 0.75rem;
     white-space: nowrap;
-  }
-
-  @container (max-width: 19rem) {
-    .workspace-nav {
-      flex-wrap: wrap;
-      overflow-x: visible;
-    }
-
-    .workspace-nav button {
-      flex: 1 1 auto;
-      min-inline-size: max-content;
-    }
   }
 
   .workspace-nav button.is-selected {
@@ -199,6 +152,20 @@
 
   .workspace-nav button span {
     display: none;
+  }
+
+  .sidebar-command-button {
+    flex: 0 0 44px;
+    inline-size: 44px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    font-size: 0;
+
+    svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
   }
 
   .workspace-home .mobile-folder-toggle {
@@ -401,6 +368,8 @@
     display: block;
     grid-column: 1 / -1;
     min-inline-size: 0;
+    min-block-size: 44px;
+    padding-block: 0.5rem;
     font-size: 1rem;
     line-height: 1.4;
     overflow: visible;

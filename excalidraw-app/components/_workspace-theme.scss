@@ -182,6 +182,43 @@ html.dark .workspace-dialog {
   }
 }
 
+.sidebar-command-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 40px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 6px;
+  background: var(--surface-elevated);
+  color: var(--workspace-text);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-press) var(--easing-standard);
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  &:hover {
+    background: var(--workspace-surface);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
 .primary-button,
 .secondary-button {
   min-block-size: 40px;

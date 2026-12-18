@@ -3,6 +3,7 @@ import type { CSSProperties, MouseEvent, RefObject } from "react";
 import type { CloudFolder, CloudWorkspaceStats } from "../data/cloudStorage";
 import {
   ClockIcon,
+  CommandIcon,
   ExcalidrawMark,
   FolderAppearanceIcon,
   FolderIcon,
@@ -20,15 +21,15 @@ type WorkspaceSidebarProps = {
   selectedFolderId: string | null;
   searchQuery: string;
   searchInputRef: RefObject<HTMLInputElement | null>;
-  workspaceNavRef: RefObject<HTMLElement | null>;
-  workspaceNavOverflow: { left: boolean; right: boolean };
   folders: CloudFolder[];
   folderSceneCounts: ReadonlyMap<string, number>;
   workspaceStats: CloudWorkspaceStats | null;
   mobileFoldersOpen: boolean;
   createPending: boolean;
+  commandPaletteShortcut: string;
   onBrandNavigate?: () => void;
   onCreateScene: () => void;
+  onOpenCommandPalette: () => void;
   onSearchChange: (value: string) => void;
   onChangeView: (view: BoardView) => void;
   onSelectFolder: (folderId: string) => void;
@@ -45,15 +46,15 @@ export const WorkspaceSidebar = ({
   selectedFolderId,
   searchQuery,
   searchInputRef,
-  workspaceNavRef,
-  workspaceNavOverflow,
   folders,
   folderSceneCounts,
   workspaceStats,
   mobileFoldersOpen,
   createPending,
+  commandPaletteShortcut,
   onBrandNavigate,
   onCreateScene,
+  onOpenCommandPalette,
   onSearchChange,
   onChangeView,
   onSelectFolder,
@@ -98,6 +99,16 @@ export const WorkspaceSidebar = ({
           <span aria-hidden="true">＋</span>
           新建画板
         </button>
+        <button
+          className="sidebar-command-button"
+          type="button"
+          onClick={onOpenCommandPalette}
+          title={`打开命令面板（${commandPaletteShortcut}）`}
+          aria-keyshortcuts={commandPaletteShortcut}
+        >
+          <CommandIcon />
+          命令面板
+        </button>
         <label className="workspace-search">
           <SearchIcon />
           <input
@@ -117,16 +128,8 @@ export const WorkspaceSidebar = ({
         </label>
       </div>
     </header>
-    <div
-      className={`workspace-nav-shell${
-        workspaceNavOverflow.left ? " has-overflow-left" : ""
-      }${workspaceNavOverflow.right ? " has-overflow-right" : ""}`}
-    >
-      <nav
-        ref={workspaceNavRef}
-        className="workspace-nav"
-        aria-label="画板导航"
-      >
+    <div className="workspace-nav-shell">
+      <nav className="workspace-nav" aria-label="画板导航">
         <button
           data-workspace-view="all"
           className={view === "all" && !selectedFolderId ? "is-selected" : ""}

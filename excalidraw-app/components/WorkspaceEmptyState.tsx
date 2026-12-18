@@ -4,12 +4,14 @@ type WorkspaceEmptyStateProps = {
   trash: boolean;
   hasFilters: boolean;
   onCreateScene: () => void;
+  onClearFilters?: () => void;
 };
 
 export const WorkspaceEmptyState = ({
   trash,
   hasFilters,
   onCreateScene,
+  onClearFilters,
 }: WorkspaceEmptyStateProps) => (
   <div className="workspace-empty-state">
     <div className="empty-state-icon">
@@ -25,6 +27,15 @@ export const WorkspaceEmptyState = ({
           ? "试试更换关键词或筛选条件。"
           : "创建一个画板，把下一个想法画出来。"}
     </p>
+    {hasFilters && onClearFilters && (
+      <button
+        className="secondary-button"
+        type="button"
+        onClick={onClearFilters}
+      >
+        清空筛选条件
+      </button>
+    )}
     {!hasFilters && !trash && (
       <button className="primary-button" type="button" onClick={onCreateScene}>
         新建第一个画板
