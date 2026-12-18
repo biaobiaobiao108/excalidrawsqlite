@@ -220,6 +220,7 @@ export const WorkspaceSidebar = ({
               <button
                 type="button"
                 className="folder-row-select"
+                aria-label={`${folder.name}，${folderSceneCounts.get(folder.id) || 0} 个画板`}
                 onClick={() => onSelectFolder(folder.id)}
               >
                 <span className="folder-row-icon" aria-hidden="true">
@@ -228,7 +229,6 @@ export const WorkspaceSidebar = ({
                   />
                 </span>
                 <span>{folder.name}</span>
-                <small>{folderSceneCounts.get(folder.id) || 0}</small>
               </button>
               <button
                 type="button"
@@ -239,6 +239,13 @@ export const WorkspaceSidebar = ({
               >
                 <MoreIcon />
               </button>
+              <span
+                className="folder-row-count"
+                aria-hidden="true"
+                onClick={() => onSelectFolder(folder.id)}
+              >
+                {folderSceneCounts.get(folder.id) || 0}
+              </span>
             </div>
           ))}
         </div>

@@ -94,7 +94,7 @@ html.dark .folder-row:hover {
 }
 
 .workspace-nav button span,
-.folder-row small {
+.folder-row-count {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -241,8 +241,9 @@ html.dark .folder-row:hover {
   stroke-width: 1.7;
 }
 
-.folder-row small {
-  color: var(--workspace-muted);
+.folder-row-count {
+  margin-inline-end: 0.75rem;
+  cursor: pointer;
 }
 
 .folder-row.is-selected .folder-row-icon {
