@@ -120,7 +120,7 @@ describe("workspace styling guards", () => {
       /@container\s*\(max-width:\s*14rem\)\s*\{[^}]*\.workspace-search kbd\s*\{[^}]*display:\s*none;/s,
     );
     expect(workspaceStyles).toMatch(
-      /@container\s*\(max-width:\s*19rem\)\s*\{[^}]*\.workspace-nav\s*\{[^}]*flex-wrap:\s*wrap;[^}]*\}/s,
+      /\.workspace-nav\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*overflow-x:\s*visible;/s,
     );
     expect(workspaceStyles).toMatch(
       /\.workspace-layout\s*\{[^}]*grid-template-columns:\s*clamp\(\s*300px,\s*calc\(16rem \+ 44px\),\s*440px\s*\)/s,
