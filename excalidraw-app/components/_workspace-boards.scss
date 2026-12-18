@@ -676,7 +676,58 @@ html.dark .board-card-actions {
   block-size: 30px;
 }
 
-.loading-state {
-  color: var(--workspace-muted);
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.board-skeleton {
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+}
+
+.board-skeleton-thumb {
+  aspect-ratio: 2 / 1;
+  background: var(--workspace-surface);
+  animation: board-skeleton-pulse var(--duration-page) var(--easing-standard)
+    infinite alternate;
+}
+
+.board-skeleton-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.board-skeleton-line {
+  border-radius: 4px;
+  background: var(--workspace-surface-hover);
+  animation: board-skeleton-pulse var(--duration-page) var(--easing-standard)
+    infinite alternate;
+}
+
+.board-skeleton-title {
+  inline-size: 55%;
+  block-size: 14px;
+}
+
+.board-skeleton-meta {
+  inline-size: 80%;
+  block-size: 11px;
+}
+
+@keyframes board-skeleton-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
 }
 

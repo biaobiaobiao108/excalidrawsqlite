@@ -157,6 +157,16 @@ html.dark #root {
   color: var(--text-secondary);
   font-family: var(--ui-font, system-ui, sans-serif);
 
+  .editor-loading-spinner {
+    inline-size: 28px;
+    block-size: 28px;
+    border: 3px solid var(--border-strong);
+    border-block-start-color: var(--brand-primary);
+    border-radius: 50%;
+    animation: editor-loading-spin var(--duration-page) var(--easing-standard)
+      infinite;
+  }
+
   p {
     margin: 0;
     text-align: center;
@@ -181,6 +191,18 @@ html.dark #root {
 html.dark .editor-loading-state {
   background: var(--surface-canvas, #141715);
   color: var(--text-secondary);
+}
+
+@keyframes editor-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-loading-spinner {
+    animation: none;
+  }
 }
 
 @media screen and (min-width: 1200px) {

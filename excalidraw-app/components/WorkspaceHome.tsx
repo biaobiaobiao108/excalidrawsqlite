@@ -1398,8 +1398,19 @@ export const WorkspaceHome = ({
               inert={pageTransitionPending && !loading}
             >
               {loading ? (
-                <div className="workspace-empty-state loading-state">
-                  正在加载画板...
+                <div role="status" aria-label="正在加载画板">
+                  <span className="visually-hidden">正在加载画板</span>
+                  <div className="board-grid" aria-hidden="true">
+                    {Array.from({ length: 8 }, (_, index) => (
+                      <div className="board-skeleton" key={index}>
+                        <div className="board-skeleton-thumb" />
+                        <div className="board-skeleton-body">
+                          <div className="board-skeleton-line board-skeleton-title" />
+                          <div className="board-skeleton-line board-skeleton-meta" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ) : filteredScenes.length === 0 ? (
                 <WorkspaceEmptyState

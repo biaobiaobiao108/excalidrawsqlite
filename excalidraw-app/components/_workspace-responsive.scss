@@ -504,6 +504,11 @@
     animation: none !important;
   }
 
+  .board-skeleton-thumb,
+  .board-skeleton-line {
+    animation: none !important;
+  }
+
   .workspace-home * {
     scroll-behavior: auto !important;
     transition: none !important;

@@ -40,7 +40,10 @@ const EditorLoadingState = ({
         </button>
       </>
     ) : (
-      "正在加载编辑器..."
+      <>
+        <span className="editor-loading-spinner" aria-hidden="true" />
+        <p>正在加载编辑器</p>
+      </>
     )}
   </div>
 );
