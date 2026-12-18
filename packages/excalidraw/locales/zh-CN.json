@@ -603,6 +603,7 @@
       "cloud_heading": "狐涂画板，纸墨随心。",
       "cloud_heading_line2": "随笔绘制，云端实时持久化。",
       "cloud_heading_line3": "",
+      "dropHint": "也可以将图片拖入画布，或按 Ctrl+V 粘贴图片。",
       "center_heading": "您的绘图已保存在您的浏览器存储中。",
       "center_heading_line2": "浏览器存储可能会被无意清除。",
       "center_heading_line3": "将您的工作定期保存到一个文件，以避免丢失。",

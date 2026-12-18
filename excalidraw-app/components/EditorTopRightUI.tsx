@@ -50,22 +50,6 @@ export const EditorTopRightUI = ({
       <button
         type="button"
         className="cloud-save-top-btn"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          background: "var(--brand-primary, #315f4c)",
-          border: "1px solid var(--brand-primary, #315f4c)",
-          borderRadius: "8px",
-          padding: "6px 12px",
-          fontSize: "0.85rem",
-          fontWeight: 500,
-          cursor:
-            !currentSceneId || isCloudSaveBusy ? "not-allowed" : "pointer",
-          color: "#fff",
-          height: "36px",
-          opacity: !currentSceneId || isCloudSaveBusy ? 0.65 : 1,
-        }}
         disabled={!currentSceneId || isCloudSaveBusy}
         aria-busy={cloudSaveStatus === "saving"}
         onClick={() => {
@@ -101,20 +85,6 @@ export const EditorTopRightUI = ({
       <button
         type="button"
         className="cloud-scenes-top-btn"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          background: "var(--surface-panel, #f7f6f1)",
-          border: "1px solid var(--border-subtle, #e7e5dd)",
-          borderRadius: "8px",
-          padding: "6px 12px",
-          fontSize: "0.85rem",
-          fontWeight: 500,
-          cursor: "pointer",
-          color: "var(--text-primary, #1f2622)",
-          height: "36px",
-        }}
         onClick={onNavigateHome}
         title="管理我的云端画板"
       >

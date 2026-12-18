@@ -15,6 +15,7 @@
 - 构建与运行时：Bun 构建、TypeScript 类型检查、WASM 与字体资产路径、预压缩资源。
 - 字体与资源：CJK 字体按需加载、字体路径配置、自托管字体回退。
 - 编辑体验：Mermaid/Markdown 图表编辑、命令菜单、右键菜单、主题同步。
+- 样式收敛：移除 `Actions.scss`、`Switch.scss`、`FilledButton.scss` 的 `transition: all`；欢迎屏在我方适配层自绘字标与菜单，`locales/zh-CN.json` 与 `en.json` 仅新增 `welcomeScreen.app.dropHint` 一键。
 - 性能：自适应 Canvas 渲染比例、图片缓存预算、延迟加载 Mermaid 与 AI 工具。
 - 安全：移除动态 eval、SVG 净化、严格 CSP 相关资源约束。
 - 测试适配：Bun test、happy-dom、原生文件选择器与定时器 mock。
