@@ -9,7 +9,7 @@
   ],
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
-    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@testing-library/react": "^16",
     "@testing-library/user-event": "^14",
     "@types/node": "26.6.6",
@@ -61,7 +61,7 @@
     "build:packages": "bun run --cwd packages/common build:esm && bun run --cwd packages/fractional-indexing build:esm && bun run --cwd packages/laser-pointer build:esm && bun run --cwd packages/math build:esm && bun run --cwd packages/element build:esm && bun run --cwd packages/excalidraw build:esm"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "linkedom": "^0.18.15",
     "zod": "^4.6.7"
   }
