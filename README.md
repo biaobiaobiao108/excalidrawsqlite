@@ -1,8 +1,8 @@
 # 狐涂画板（Bun + SQLite 自托管版）
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Bun Version](https://img.shields.io/badge/Bun-1.4%2B-black?logo=bun)](https://bun.sh) [![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](https://github.com/biaobiaobiao108/excalidrawsqlite/pkgs/container/excalidrawsqlite)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Bun Version](https://img.shields.io/badge/Bun-1.5.0%2B-black?logo=bun)](https://bun.sh) [![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](https://github.com/biaobiaobiao108/excalidrawsqlite/pkgs/container/excalidrawsqlite)
 
-一个基于 **Bun 1.4+** 与 **原生 SQLite** 驱动的纯净、自托管虚拟手绘风格白板。专为注重数据隐私、追求极速体验的个人与团队打造。支持多画板管理、30s 防抖自动云端持久化、画板图元数量统计、图片附件归档、HttpOnly 密码保护与极速 Docker/Podman 容器化部署。
+一个基于 **Bun 1.5.0+** 与 **原生 SQLite** 驱动的纯净、自托管虚拟手绘风格白板。专为注重数据隐私、追求极速体验的个人与团队打造。支持多画板管理、30s 防抖自动云端持久化、画板图元数量统计、图片附件归档、HttpOnly 密码保护与极速 Docker/Podman 容器化部署。
 
 ---
 
@@ -70,7 +70,7 @@ SQLite 以 schema 基线和 `PRAGMA user_version` 标记版本；启动时从当
 
 ### 5. ⚡ 现代浏览器性能基线
 
-- 生产构建面向现代浏览器（支持最新 Chrome、Edge、Firefox、Safari、iOS Safari），去除过时 polyfill。Bun 1.4 使用 `target: "browser"` 表达该目标。
+- 生产构建面向现代浏览器（支持最新 Chrome、Edge、Firefox、Safari、iOS Safari），去除过时 polyfill。Bun 使用 `target: "browser"` 表达该目标。
 - **按需动态加载**：Mermaid 图表引擎、CodeMirror 和 pako 压缩回退在使用时加载。进入编辑器或后台补生成中文预览时异步加载霞鹜文楷和小赖字体的 CDN 样式表，浏览器按字符下载字体分片。Excalifont 保留在本地。
 - **静态资源预压缩**：生产构建生成 Brotli 与 Gzip 副本，服务端按 `Accept-Encoding` 返回预压缩资源；浏览器数据处理优先使用原生 `CompressionStream` 与 `DecompressionStream`。
 
@@ -79,7 +79,7 @@ SQLite 以 schema 基线和 `PRAGMA user_version` 标记版本；启动时从当
 - 通过环境变量 `AUTH_PASSWORD` 开启密码保护。
 - 服务端签发安全 `HttpOnly` 会话 Cookie，会话记录持久化于 SQLite，浏览器端不存放明文凭证。
 - 设置 `MCP_TOKEN` 后可通过 MCP Streamable HTTP 接入 Agent，列出/读取/新建画板，并添加或移除 Excalidraw 图元。
-- 服务端注入严格的 **Content Security Policy (CSP)**，禁止 `unsafe-inline` 和 `unsafe-eval` 脚本执行。
+- 服务端注入 Content Security Policy：`script-src` 只允许同源脚本与 WASM，不允许 `unsafe-inline`/`unsafe-eval`。`img-src`、`connect-src`、`frame-src` 放行 HTTPS，是因为画板可引用外部图片、嵌入网页与远程字体；嵌入 iframe 运行在沙箱中且弹窗不逃逸沙箱。不要打开来源不明的共享画板。
 
 ### 7. 📦 完整备份与一键归档
 
@@ -254,7 +254,7 @@ bun run dev
 }
 ```
 
-只接受路径令牌，`Authorization: Bearer` 和 `?token=...` 均不生效。令牌使用 `encodeURIComponent` 编码后放在 `/mcp/` 后面；无需额外配置请求头。远程连接使用 HTTPS，并在反向代理访问日志中对 MCP 令牌路径脱敏。
+只接受路径令牌，`Authorization: Bearer` 和 `?token=...` 均不生效。令牌放在 URL 路径中是刻意设计：许多 MCP Agent 客户端只支持填写服务 URL，不支持自定义鉴权请求头，路径令牌是这些客户端唯一通用的接入方式。令牌使用 `encodeURIComponent` 编码后放在 `/mcp/` 后面。代价是令牌会出现在客户端配置与代理访问日志中：远程连接必须使用 HTTPS，在反向代理访问日志中对 MCP 令牌路径脱敏，完整 URL 按密码保管，泄漏后立即更换 `MCP_TOKEN` 并重启服务。
 
 容器经 HTTPS 反代部署时，在 Compose 同目录的 `.env` 设置 `MCP_TOKEN`、`PUBLIC_URL=https://boards.example.com` 和 `TRUST_PROXY=true`，然后执行 `docker compose up -d --build`。默认 Compose 已将这三个变量传给容器，并只把应用端口绑定到 `127.0.0.1`。MCP 客户端填写公网地址 `https://boards.example.com/mcp/<URL 编码后的令牌>`；无需登录网页，也无需 `Authorization` 请求头。建议用独立域名的根路径部署，当前应用不支持通过 `X-Forwarded-Prefix` 挂载到任意子路径。
 

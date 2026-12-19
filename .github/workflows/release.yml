@@ -185,7 +185,7 @@ jobs:
           本版本的多架构容器镜像（`linux/amd64` 与 `linux/arm64`）已成功构建并发布至 GitHub Packages。
 
           - **GHCR 镜像地址**: `ghcr.io/__REPO_LOWER__:__RELEASE_TAG__`__LATEST_ALIAS__
-          - **全栈轻量架构**: Bun 1.4+ + 原生 SQLite 持久化 + 纯净无广告 UI (镜像体积仅 ~130MB)
+          - **全栈轻量架构**: Bun 1.5.0+ + 原生 SQLite 持久化 + 纯净无广告 UI
 
           ---
 
