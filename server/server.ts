@@ -39,8 +39,10 @@ export type {
   ServerRuntime,
 } from "./types";
 
-export const resolveServerHostname = (configuredHost = process.env.HOST) =>
-  configuredHost || "0.0.0.0";
+export const resolveServerHostname = (
+  configuredHost = process.env.HOST,
+  isDev = false,
+) => configuredHost || (isDev ? "127.0.0.1" : "0.0.0.0");
 
 const isLoopbackHostname = (hostname: string) => {
   const host = hostname
@@ -48,6 +50,23 @@ const isLoopbackHostname = (hostname: string) => {
     .toLowerCase()
     .replace(/^\[|\]$/g, "");
   return host === "localhost" || host === "::1" || host.startsWith("127.");
+};
+
+// The HTTP layer treats an empty password as anonymous for in-process tests,
+// so the real entry point must refuse a network-wide unauthenticated bind.
+export const assertUnauthenticatedBindingAllowed = (
+  hostname: string,
+  config: { authPassword: string; allowAnonymous: boolean },
+) => {
+  if (
+    !config.authPassword &&
+    !config.allowAnonymous &&
+    !isLoopbackHostname(hostname)
+  ) {
+    throw new Error(
+      `未设置 AUTH_PASSWORD 且未显式 ALLOW_ANONYMOUS=true 时，服务只能监听回环地址（当前：${hostname}）`,
+    );
+  }
 };
 
 type StoppableServer = {
@@ -193,15 +212,8 @@ export const startServer = async () => {
   const port = Number(process.env.PORT) || DEFAULT_PORT;
   const isDev =
     process.argv.includes("--dev") || process.env.NODE_ENV === "development";
-  const hostname = resolveServerHostname();
-  if (
-    (!runtime.config.authPassword || runtime.config.allowAnonymous) &&
-    !isLoopbackHostname(hostname)
-  ) {
-    console.warn("[Server] 未启用密码保护，网络内其他设备可免密访问", {
-      hostname,
-    });
-  }
+  const hostname = resolveServerHostname(process.env.HOST, isDev);
+  assertUnauthenticatedBindingAllowed(hostname, runtime.config);
 
   let closeDevWatcher: (() => void) | null = null;
   if (isDev) {

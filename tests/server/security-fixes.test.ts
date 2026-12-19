@@ -4,6 +4,10 @@ import path from "node:path";
 import { describe, expect, it } from "bun:test";
 
 import { isSecureRequest } from "../../server/http";
+import {
+  assertUnauthenticatedBindingAllowed,
+  resolveServerHostname,
+} from "../../server/server";
 import { buildStaticPath } from "../../server/static";
 
 const makeRuntime = (overrides: { nodeEnv?: string; trustProxy?: boolean }) =>
@@ -15,6 +19,36 @@ const makeRuntime = (overrides: { nodeEnv?: string; trustProxy?: boolean }) =>
   }) as any;
 
 describe("server security hardening", () => {
+  it("refuses a non-loopback bind without password or explicit anonymous mode", () => {
+    expect(() =>
+      assertUnauthenticatedBindingAllowed("0.0.0.0", {
+        authPassword: "",
+        allowAnonymous: false,
+      }),
+    ).toThrow(/回环地址/);
+    expect(() =>
+      assertUnauthenticatedBindingAllowed("127.0.0.1", {
+        authPassword: "",
+        allowAnonymous: false,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertUnauthenticatedBindingAllowed("0.0.0.0", {
+        authPassword: "",
+        allowAnonymous: true,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertUnauthenticatedBindingAllowed("0.0.0.0", {
+        authPassword: "secret-password",
+        allowAnonymous: false,
+      }),
+    ).not.toThrow();
+    expect(resolveServerHostname("", true)).toBe("127.0.0.1");
+    expect(resolveServerHostname("", false)).toBe("0.0.0.0");
+    expect(resolveServerHostname("192.0.2.10", true)).toBe("192.0.2.10");
+  });
+
   it("treats uppercase X-Forwarded-Proto HTTPS as secure when trustProxy is enabled", () => {
     const runtime = makeRuntime({ trustProxy: true });
     const req = new Request("http://example.com/api/health", {
