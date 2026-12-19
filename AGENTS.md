@@ -21,5 +21,18 @@
 
 ## 验证与提交
 
+```bash
+bun run dev            # 一体化开发服务（:8080），无需预先 build
+bun run build          # 前端 + 服务端生产构建
+bun run start          # 运行构建产物，须先 build
+bun run lint
+bun run format:check
+bun run test:typecheck
+bun run test:unit      # 纯逻辑；test:ui 为组件测试，test:server 为后端测试
+bun run test:all       # lint、类型、unit/ui/server、构建与体积检查
+```
+
+- 不要用 `bun run test` 代替全量测试：`bunfig.toml` 的 `[test].root` 指向 `tests/unit`，该命令只跑单元测试。
+- `test:all` 不含 `format:check` 与 CI 单独执行的 `bun audit`（见 `.github/workflows/quality.yml`）。
 - 每个完成的改动集都提交；提交标题用中文并带 `feat:`、`fix:`、`docs:`、`test:`、`chore:` 或 `ci:`。多 agent 并行时由主 agent 核验并提交完整改动。
 - Docker 镜像构建与健康冒烟由 CI 负责，本地不重复构建。
