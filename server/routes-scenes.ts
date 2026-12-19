@@ -317,15 +317,13 @@ export const handleSceneRoute = async ({
       }
       const sceneRevision = storedSceneRevision(versionRow.revision);
       const sceneUpdatedAt = Number(versionRow.updated_at) || 0;
-      // `POST /open` bumps last_opened_at on every visit but does not change
-      // the document. Keeping it out of the validator lets the browser reuse
-      // the cached body instead of re-downloading the whole scene each time.
       const etag = `"scene-${sha256Hex(
         JSON.stringify([
           id,
           sceneRevision,
           sceneUpdatedAt,
           versionRow.thumbnail_file_id,
+          versionRow.last_opened_at,
         ]),
       )}"`;
       if (

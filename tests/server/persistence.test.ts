@@ -1401,18 +1401,20 @@ describe("cloud persistence server", () => {
       headers: { Cookie: cookie },
     });
     expect(opened.status).toBe(200);
-    expect(
-      (await responseJson<{ lastOpenedAt: number }>(opened)).lastOpenedAt,
-    ).toBeGreaterThan(0);
-    // Opening only records last_opened_at, which is not part of the document
-    // the browser caches, so the validator must still match and avoid a full
-    // scene download on every visit.
+    const { lastOpenedAt } = await responseJson<{ lastOpenedAt: number }>(
+      opened,
+    );
+    expect(lastOpenedAt).toBeGreaterThan(0);
     const afterOpen = await request(handler, "/api/scenes/scene_page_a", {
       headers: { Cookie: cookie, "If-None-Match": sceneEtag! },
     });
-    expect(afterOpen.status).toBe(304);
-
-    const openedEtag = sceneEtag;
+    expect(afterOpen.status).toBe(200);
+    expect(await afterOpen.json()).toMatchObject({
+      last_opened_at: lastOpenedAt,
+    });
+    const openedEtag = afterOpen.headers.get("etag")!;
+    expect(openedEtag).toBeTruthy();
+    expect(openedEtag).not.toBe(sceneEtag);
     const thumbnail = await request(
       handler,
       "/api/scenes/scene_page_a/thumbnail",
