@@ -2,7 +2,7 @@
   "private": true,
   "name": "excalidraw-monorepo",
   "version": "1.12.9",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "excalidraw-app",
     "packages/*"
@@ -16,7 +16,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "bun-types": "1.4.4",
+    "bun-types": "1.5.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "fast-check": "^4.11.0",
@@ -43,7 +43,7 @@
     "sass": "1.79.4"
   },
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.5.0"
   },
   "homepage": ".",
   "scripts": {
@@ -54,15 +54,15 @@
     "build:server": "bun scripts/build-server.ts",
     "format": "bun fmt \"excalidraw-app/**/*.ts\" \"excalidraw-app/**/*.tsx\" \"packages/**/*.ts\" \"packages/**/*.tsx\" \"server/**/*.ts\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"tests/**/*.tsx\" \"public/*.js\" \"*.d.ts\" eslint.config.mjs package.json \"excalidraw-app/package.json\" \"packages/*/package.json\" tsconfig.json tsconfig.tests.json",
     "format:check": "bun run format --check",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "bun lint --no-script",
+    "lint:fix": "bun lint --no-script --fix",
     "test": "bun test --check --max-concurrency=1",
     "test:unit": "bun test --check --max-concurrency=1 ./tests/unit",
     "test:ui": "bun test --check --max-concurrency=1 --preload ./tests/setup/dom.ts ./tests/ui",
     "test:server": "bun test --check --max-concurrency=1 ./tests/server",
     "test:size": "bun run build && bun scripts/check-bundle-size.ts",
     "test:all": "bun run lint && bun run test:typecheck && bun run test:unit && bun run test:ui && bun run test:server && bun run test:size",
-    "test:typecheck": "bun check -p tsconfig.json && bun check -p tsconfig.tests.json",
+    "test:typecheck": "bun check -i -p tsconfig.json && bun check -i -p tsconfig.tests.json",
     "build:packages": "bun run --cwd packages/common build:esm && bun run --cwd packages/fractional-indexing build:esm && bun run --cwd packages/laser-pointer build:esm && bun run --cwd packages/math build:esm && bun run --cwd packages/element build:esm && bun run --cwd packages/excalidraw build:esm"
   },
   "dependencies": {

@@ -2,7 +2,7 @@
 
 ## 项目与边界
 
-狐涂画板是 Bun 1.4.4+ 自托管白板与 MCP 服务：`excalidraw-app/` 为 React + Bun 原生 HTML Bundler 前端，`server/` 为单进程 Bun HTTP/WebSocket + `bun:sqlite` 服务端，`packages/` 为 Excalidraw 核心分叉。目录、部署、API 与 MCP 契约按任务查阅 [README.md](README.md)。
+狐涂画板是 Bun 1.5.0+ 自托管白板与 MCP 服务：`excalidraw-app/` 为 React + Bun 原生 HTML Bundler 前端，`server/` 为单进程 Bun HTTP/WebSocket + `bun:sqlite` 服务端，`packages/` 为 Excalidraw 核心分叉。目录、部署、API 与 MCP 契约按任务查阅 [README.md](README.md)。
 
 - 全部 JavaScript/TypeScript 操作使用 `bun`；不引入 npm、yarn 或 Node 构建链。
 - `packages/*` 不得依赖前端应用层或服务端（ESLint 强制）。上游改动优先放 `excalidraw-app/` 适配层；核心补丁记录在 [dev-docs/excalidraw-fork.md](dev-docs/excalidraw-fork.md)。

@@ -9,6 +9,7 @@
 .yarn
 *.log
 *.tgz
+*.tsbuildinfo
 build
 dist
 firebase
