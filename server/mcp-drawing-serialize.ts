@@ -67,7 +67,7 @@ export const inputDrawingElements = (current: readonly ExcalidrawElement[]) => {
     roundness: element.roundness,
     // Degrees are the public input protocol; discard conversion noise while
     // retaining sub-pixel precision for any supported canvas dimension.
-    rotation: Number(((element.angle * 180) / Math.PI).toFixed(10)),
+    rotation: Number((((element.angle ?? 0) * 180) / Math.PI).toFixed(10)),
   });
   const textStyle = (element: ExcalidrawTextElement) => ({
     ...writableStyle(element),
@@ -77,7 +77,8 @@ export const inputDrawingElements = (current: readonly ExcalidrawElement[]) => {
   });
   for (const element of active) {
     const fields: string[] = [];
-    if (element.groupIds.length > 8) fields.push("groupIds");
+    const groupIds = element.groupIds ?? [];
+    if (groupIds.length > 8) fields.push("groupIds");
     if (element.frameId) fields.push("frameId");
     if (element.locked) fields.push("locked");
     if (element.link) fields.push("link");
@@ -94,8 +95,8 @@ export const inputDrawingElements = (current: readonly ExcalidrawElement[]) => {
       id: element.id,
       type: element.type,
       ...writableStyle(element),
-      ...(element.groupIds.length <= 8 && element.groupIds.length
-        ? { groupIds: [...element.groupIds] }
+      ...(groupIds.length <= 8 && groupIds.length
+        ? { groupIds: [...groupIds] }
         : {}),
     };
     let candidate: Record<string, unknown>;

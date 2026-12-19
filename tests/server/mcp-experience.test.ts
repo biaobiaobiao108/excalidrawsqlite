@@ -25,10 +25,8 @@ test("drawing iterations return final positions, warn about overlaps and combine
       MCP_TOKEN: "experience-test",
     }),
   });
-  const handler = createMcpRequestHandler(
-    runtime,
-    createRequestHandler(runtime),
-  );
+  const rest = createRequestHandler(runtime);
+  const handler = createMcpRequestHandler(runtime, rest);
   const client = new Client(
     { name: "experience-test", version: "1.0.0" },
     { versionNegotiation: { mode: "auto" } },
@@ -47,6 +45,43 @@ test("drawing iterations return final positions, warn about overlaps and combine
   };
   try {
     await client.connect(transport);
+    const legacy = {
+      id: "box",
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width: 80,
+      height: 60,
+    };
+    const response = await rest(
+      new Request("http://localhost/api/scenes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: "legacy",
+          name: "旧版图元",
+          elements: [legacy],
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    const input = await call("get_board", { boardId: "legacy", view: "input" });
+    expect(input.elements).toMatchObject([{ ...legacy, rotation: 0 }]);
+    const duplicate = await call("copy_elements", {
+      boardId: "legacy",
+      elementIds: ["box"],
+      dx: 100,
+      dy: 0,
+    });
+    expect(duplicate.idMap.box).toBeString();
+    const result = await call("get_board", {
+      boardId: "legacy",
+      view: "input",
+    });
+    expect(result.elements).toMatchObject([
+      legacy,
+      { ...legacy, id: duplicate.idMap.box, x: 100 },
+    ]);
     const created = await call("create_board", {
       name: "体验回归",
       elements: [

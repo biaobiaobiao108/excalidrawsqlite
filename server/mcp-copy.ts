@@ -47,7 +47,7 @@ export const copyDrawingSelection = (
   }
   const usedIds = new Set(target.map((element) => element.id));
   const usedGroupIds = new Set(
-    target.flatMap((element) => [...element.groupIds]),
+    target.flatMap((element) => element.groupIds ?? []),
   );
   const groupIdMap: Record<string, string> = Object.create(null);
   const copyGroup = (id: string) => {
