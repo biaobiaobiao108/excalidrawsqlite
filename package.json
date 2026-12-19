@@ -8,7 +8,6 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@happy-dom/global-registrator": "^21.0.4",
     "@modelcontextprotocol/client": "2.4.0",
     "@testing-library/react": "^16",
@@ -17,13 +16,9 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "bun-types": "1.5.0",
-    "eslint": "10.16.0",
-    "eslint-plugin-react-hooks": "7.1.1",
     "fast-check": "^4.11.0",
-    "globals": "17.14.0",
     "happy-dom": "^21.0.4",
-    "sass": "1.79.4",
-    "typescript-eslint": "8.74.0"
+    "sass": "1.79.4"
   },
   "overrides": {
     "@babel/runtime": "7.29.10",
@@ -52,7 +47,7 @@
     "build": "bun run build:frontend && bun run build:server",
     "build:frontend": "bun --cwd ./excalidraw-app build",
     "build:server": "bun scripts/build-server.ts",
-    "format": "bun fmt \"excalidraw-app/**/*.ts\" \"excalidraw-app/**/*.tsx\" \"packages/**/*.ts\" \"packages/**/*.tsx\" \"server/**/*.ts\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"tests/**/*.tsx\" \"public/*.js\" \"*.d.ts\" eslint.config.mjs package.json \"excalidraw-app/package.json\" \"packages/*/package.json\" tsconfig.json tsconfig.tests.json",
+    "format": "bun fmt \"excalidraw-app/**/*.ts\" \"excalidraw-app/**/*.tsx\" \"packages/**/*.ts\" \"packages/**/*.tsx\" \"server/**/*.ts\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"tests/**/*.tsx\" \"public/*.js\" \"*.d.ts\" package.json \"excalidraw-app/package.json\" \"packages/*/package.json\" tsconfig.json tsconfig.tests.json",
     "format:check": "bun run format --check",
     "lint": "bun lint --no-script",
     "lint:fix": "bun lint --no-script --fix",

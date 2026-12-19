@@ -627,7 +627,7 @@ bun run test:ui
 # 运行后端持久化测试 (基于 Bun 原生测试驱动)
 bun run test:server
 
-# ESLint 静态检查（React Hooks、TypeScript 推荐规则及项目约定）
+# bun lint 静态检查（React Hooks、TypeScript 推荐规则及项目约定，配置见 bunfig.toml）
 bun run lint
 
 # 全局类型检查（由 Bun 原生 bun check 执行）

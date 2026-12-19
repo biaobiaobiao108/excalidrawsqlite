@@ -19,6 +19,7 @@ export const useAtomWithInitialValue = <T, A extends PrimitiveAtom<T>>(
 ) => {
   const [value, setValue] = useAtom(atom);
 
+  /* eslint-disable react-hooks/exhaustive-deps -- initialValue 只在挂载时种入一次 */
   useLayoutEffect(() => {
     if (typeof initialValue === "function") {
       // @ts-ignore setValue accepts lazy updater overloads
@@ -27,6 +28,7 @@ export const useAtomWithInitialValue = <T, A extends PrimitiveAtom<T>>(
       setValue(initialValue);
     }
   }, []);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   return [value, setValue] as const;
 };

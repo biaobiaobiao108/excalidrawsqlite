@@ -239,7 +239,7 @@ export class CloudSaveQueue {
   }
 
   private async withOtherDraftLock<T>(key: string, run: () => Promise<T>) {
-    const useDraft = () => {
+    const runDraft = () => {
       if (this.isDraftInUse(key)) {
         throw new Error("这份草稿已在当前编辑器中打开");
       }
@@ -247,10 +247,10 @@ export class CloudSaveQueue {
     };
     const locks = getDraftLocks();
     const lockName = getDraftLockName(key);
-    if (!locks || (await getHeldDraftLock(lockName))) return useDraft();
+    if (!locks || (await getHeldDraftLock(lockName))) return runDraft();
     return locks.request(lockName, { ifAvailable: true }, (lock) => {
       if (!lock) throw new Error("这份草稿正在其他标签页中使用");
-      return useDraft();
+      return runDraft();
     });
   }
 
