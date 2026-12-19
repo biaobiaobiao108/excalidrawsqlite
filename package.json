@@ -9,7 +9,7 @@
   ],
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@testing-library/react": "^16",
     "@testing-library/user-event": "^14",
     "@types/node": "26.6.6",
