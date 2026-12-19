@@ -2148,7 +2148,7 @@ class App extends React.Component<AppProps, AppState> {
                           src?.sandbox?.allowSameOrigin
                             ? "allow-same-origin"
                             : ""
-                        } allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads`}
+                        } allow-scripts allow-forms allow-popups allow-presentation allow-downloads`}
                       />
                     )}
                   </div>

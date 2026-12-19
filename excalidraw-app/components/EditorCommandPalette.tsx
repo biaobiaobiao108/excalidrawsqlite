@@ -1,7 +1,5 @@
 import { lazy, Suspense } from "react";
 import { DEFAULT_CATEGORIES } from "@excalidraw/excalidraw/components/CommandPalette/constants";
-import { t } from "@excalidraw/excalidraw/i18n";
-import { clearPwaEvent, getPwaEvent } from "../app-pwa";
 
 const LazyCommandPalette = lazy(async () => {
   const { CommandPalette } =
@@ -53,22 +51,6 @@ export const EditorCommandPalette = ({
             "返回",
           ],
           perform: onNavigateHome,
-        },
-        {
-          label: t("labels.installPWA"),
-          category: DEFAULT_CATEGORIES.app,
-          predicate: () => !!getPwaEvent(),
-          perform: () => {
-            const event = getPwaEvent();
-            if (event) {
-              event.prompt();
-              event.userChoice.then(() => {
-                // event cannot be reused, but we’ll hopefully
-                // grab new one as the event should be fired again
-                clearPwaEvent();
-              });
-            }
-          },
         },
       ]}
     />

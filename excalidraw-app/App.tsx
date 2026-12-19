@@ -8,7 +8,6 @@ import {
 } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 
-import "./app-pwa";
 import { appQueryClient } from "./app-query";
 import { Provider, appJotaiStore } from "./app-jotai";
 import { WorkspaceHome } from "./components/WorkspaceHome";
