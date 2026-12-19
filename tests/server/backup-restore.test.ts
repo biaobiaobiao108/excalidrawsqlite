@@ -3,7 +3,11 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { createDatabaseSnapshot, createFullBackup } from "../../server/backup";
+import {
+  createDatabaseSnapshot,
+  createFullBackup,
+  createTarFileHeader,
+} from "../../server/backup";
 import { withStorageMutationLock } from "../../server/files";
 import { createServerConfig } from "../../server/config";
 import { createRequestHandler } from "../../server/routes";
@@ -39,6 +43,27 @@ afterEach(async () => {
 });
 
 describe("full backup restore", () => {
+  it("encodes sizes above the 11-digit octal limit in PAX without losing long paths", () => {
+    const limit = 2 ** 33;
+    const regular = createTarFileHeader("excalidraw.db", limit - 1);
+    const decoder = new TextDecoder();
+    expect(regular.byteLength).toBe(512);
+    expect(decoder.decode(regular.slice(124, 135))).toBe("77777777777");
+    for (const name of ["excalidraw.db", "files/" + "a".repeat(100)]) {
+      const header = createTarFileHeader(name, limit);
+      expect(header.byteLength).toBe(1536);
+      expect(header[156]).toBe(120);
+      const length = parseInt(decoder.decode(header.slice(124, 135)), 8);
+      expect(decoder.decode(header.slice(512, 512 + length))).toBe(
+        (name.length > 100 ? `116 path=${name}\n` : "") +
+          "19 size=8589934592\n",
+      );
+      expect(decoder.decode(header.slice(1024 + 124, 1024 + 135))).toBe(
+        "00000000000",
+      );
+    }
+  });
+
   it("restores boards and attachment bytes into a fresh data directory", async () => {
     const root = path.join(
       os.tmpdir(),

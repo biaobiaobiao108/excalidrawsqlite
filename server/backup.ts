@@ -61,21 +61,50 @@ const createTarHeader = (name: string, size: number, type: "file" | "pax") => {
   return header;
 };
 
-const createPaxPath = (pathValue: string) => {
-  const body = `path=${pathValue}\n`;
+const MAX_TAR_OCTAL_SIZE = 0o77777777777;
+
+const paxRecord = (key: "path" | "size", value: string) => {
+  const body = `${key}=${value}\n`;
   const bodyByteLength = textEncoder.encode(body).byteLength;
   let recordLength = bodyByteLength + 2;
   while (String(recordLength).length + bodyByteLength + 1 !== recordLength) {
     recordLength = String(recordLength).length + bodyByteLength + 1;
   }
-  return textEncoder.encode(`${recordLength} ${body}`);
+  return `${recordLength} ${body}`;
+};
+
+const paxData = (name: string, size: number) => {
+  const pathRecord = name.length > 100 ? paxRecord("path", name) : "";
+  const sizeRecord =
+    size > MAX_TAR_OCTAL_SIZE ? paxRecord("size", String(size)) : "";
+  return pathRecord || sizeRecord
+    ? textEncoder.encode(pathRecord + sizeRecord)
+    : null;
+};
+
+export const createTarFileHeader = (name: string, size: number) => {
+  const pax = paxData(name, size);
+  // PAX overrides the fixed header's 11 octal digits for large files.
+  const header = createTarHeader(
+    name.slice(-100),
+    size > MAX_TAR_OCTAL_SIZE ? 0 : size,
+    "file",
+  );
+  if (!pax) return header;
+  const result = new Uint8Array(
+    2 * TAR_BLOCK_SIZE + paddedTarSize(pax.byteLength),
+  );
+  result.set(createTarHeader("PaxHeader", pax.byteLength, "pax"));
+  result.set(pax, TAR_BLOCK_SIZE);
+  result.set(header, result.byteLength - TAR_BLOCK_SIZE);
+  return result;
 };
 
 const paddedTarSize = (size: number) =>
   Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
 
 const tarEntrySize = (name: string, size: number) => {
-  const paxSize = name.length > 100 ? createPaxPath(name).byteLength : 0;
+  const paxSize = paxData(name, size)?.byteLength ?? 0;
   return (
     TAR_BLOCK_SIZE +
     (paxSize ? TAR_BLOCK_SIZE + paddedTarSize(paxSize) : 0) +
@@ -117,7 +146,7 @@ const writeTarManifest = async (
   expectedSize: number,
   signal?: AbortSignal,
 ) => {
-  await writer.write(createTarHeader("manifest.json", expectedSize, "file"));
+  await writer.write(createTarFileHeader("manifest.json", expectedSize));
   let written = 0;
   const writeText = async (value: string) => {
     signal?.throwIfAborted();
@@ -166,16 +195,7 @@ const writeTarFile = async (
   expectedHash?: string,
 ) => {
   signal?.throwIfAborted();
-  if (name.length > 100) {
-    const paxPath = createPaxPath(name);
-    await writer.write(createTarHeader("PaxHeader", paxPath.byteLength, "pax"));
-    await writer.write(paxPath);
-    await writePadding(writer, paxPath.byteLength);
-  }
-
-  await writer.write(
-    createTarHeader(name.length > 100 ? name.slice(-100) : name, size, "file"),
-  );
+  await writer.write(createTarFileHeader(name, size));
   const reader = Bun.file(filePath).stream().getReader();
   const hasher =
     expectedHash === undefined ? null : new Bun.CryptoHasher("sha256");
