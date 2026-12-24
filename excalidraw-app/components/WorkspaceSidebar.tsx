@@ -8,6 +8,7 @@ import {
   FolderAppearanceIcon,
   FolderIcon,
   GridIcon,
+  LogoutIcon,
   MoreIcon,
   SearchIcon,
   StarIcon,
@@ -26,9 +27,13 @@ type WorkspaceSidebarProps = {
   workspaceStats: CloudWorkspaceStats | null;
   mobileFoldersOpen: boolean;
   createPending: boolean;
+  showLogout: boolean;
+  logoutPending: boolean;
   commandPaletteShortcut: string;
+  searchShortcut: string;
   onBrandNavigate?: () => void;
   onCreateScene: () => void;
+  onLogout: () => void;
   onOpenCommandPalette: () => void;
   onSearchChange: (value: string) => void;
   onChangeView: (view: BoardView) => void;
@@ -51,9 +56,13 @@ export const WorkspaceSidebar = ({
   workspaceStats,
   mobileFoldersOpen,
   createPending,
+  showLogout,
+  logoutPending,
   commandPaletteShortcut,
+  searchShortcut,
   onBrandNavigate,
   onCreateScene,
+  onLogout,
   onOpenCommandPalette,
   onSearchChange,
   onChangeView,
@@ -124,7 +133,7 @@ export const WorkspaceSidebar = ({
               }
             }}
           />
-          <kbd>Ctrl+K</kbd>
+          <kbd>{searchShortcut}</kbd>
         </label>
       </div>
     </header>
@@ -251,5 +260,18 @@ export const WorkspaceSidebar = ({
         </div>
       </div>
     </div>
+    {showLogout && (
+      <div className="workspace-sidebar-footer">
+        <button
+          type="button"
+          className="workspace-logout-button"
+          onClick={onLogout}
+          disabled={logoutPending}
+        >
+          <LogoutIcon />
+          <span>{logoutPending ? "退出中..." : "退出登录"}</span>
+        </button>
+      </div>
+    )}
   </aside>
 );

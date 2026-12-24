@@ -156,7 +156,9 @@ const BoardThumbnail = ({
         containerRef={containerRef}
         label={
           failed || scene.deleted_at
-            ? "预览暂不可用"
+            ? (scene.element_count || 0) > 0
+              ? "预览暂不可用"
+              : "空白画板"
             : (scene.element_count || 0) > 0
               ? "正在生成预览…"
               : "空白画板"

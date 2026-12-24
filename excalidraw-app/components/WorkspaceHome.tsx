@@ -16,6 +16,7 @@ import {
   createCloudScene,
   deleteCloudFolder,
   deleteCloudScene,
+  logoutCloudSession,
   permanentlyDeleteCloudScenes,
   renameCloudFolder,
   restoreCloudScenes,
@@ -278,6 +279,35 @@ export const WorkspaceHome = ({
       requireAuthentication();
     }
   }, [authBlocked, requireAuthentication]);
+
+  const handleLogout = useCallback(async () => {
+    const action = "auth:logout";
+    if (!beginPendingAction(action)) {
+      return;
+    }
+    try {
+      await logoutCloudSession();
+      queryClient.setQueryData(
+        workspaceKeys.auth,
+        (
+          current:
+            { authRequired: boolean; authenticated: boolean } | undefined,
+        ) => (current ? { ...current, authenticated: false } : current),
+      );
+      void queryClient.invalidateQueries({ queryKey: workspaceKeys.auth });
+      setRealtimeAuthorized(false);
+      requireAuthentication();
+    } catch (requestError: any) {
+      setError(requestError?.message || "退出登录失败");
+    } finally {
+      finishPendingAction(action);
+    }
+  }, [
+    beginPendingAction,
+    finishPendingAction,
+    queryClient,
+    requireAuthentication,
+  ]);
 
   useEffect(
     () => onAuthRequired(requireAuthentication),
@@ -746,6 +776,27 @@ export const WorkspaceHome = ({
     }
   };
 
+  // Moving boards to trash is recoverable, but batch/single entry points
+  // share one confirm step so a mistaken click never removes boards
+  // silently. Permanent deletion keeps its own danger-styled dialog.
+  const confirmMoveToTrash = (
+    targets: CloudSceneSummary[],
+    run: () => Promise<void>,
+  ) => {
+    setConfirmDialog({
+      title:
+        targets.length > 1
+          ? `移入回收站所选 ${targets.length} 个画板`
+          : "移入回收站",
+      message:
+        targets.length > 1
+          ? `确定要移入回收站所选 ${targets.length} 个画板吗？可随时从回收站还原。`
+          : `确定要移入回收站画板“${targets[0]?.name}”吗？可随时从回收站还原。`,
+      confirmLabel: "移入回收站",
+      onConfirm: run,
+    });
+  };
+
   const handleDeleteScene = async (scene: CloudSceneSummary) => {
     if (view === "trash") {
       setConfirmDialog({
@@ -776,19 +827,21 @@ export const WorkspaceHome = ({
       return;
     }
 
-    const action = `scene:${scene.id}:delete`;
-    if (!beginSceneAction(scene.id, action)) {
-      return;
-    }
-    try {
-      await deleteCloudScene(scene.id, false);
-      removeScenesFromWorkspaceCache(queryClient, new Set([scene.id]));
-      notifyWorkspaceChanged(true);
-    } catch (requestError: any) {
-      handleRequestError(requestError, "删除画板失败");
-    } finally {
-      finishPendingAction(action);
-    }
+    confirmMoveToTrash([scene], async () => {
+      const action = `scene:${scene.id}:delete`;
+      if (!beginSceneAction(scene.id, action)) {
+        return;
+      }
+      try {
+        await deleteCloudScene(scene.id, false);
+        removeScenesFromWorkspaceCache(queryClient, new Set([scene.id]));
+        notifyWorkspaceChanged(true);
+      } catch (requestError: any) {
+        handleRequestError(requestError, "删除画板失败");
+      } finally {
+        finishPendingAction(action);
+      }
+    });
   };
 
   const handleEmptyTrash = () => {
@@ -885,31 +938,42 @@ export const WorkspaceHome = ({
     return completed.map((result) => result.scene);
   };
 
-  const handleBatchMoveToTrash = async (targets: CloudSceneSummary[]) => {
-    const action = "batch:trash";
+  const handleBatchMoveToTrash = (targets: CloudSceneSummary[]) => {
     if (
       !targets.length ||
-      !beginBatchAction(
-        targets.map((scene) => scene.id),
-        action,
+      Array.from(pendingActionsRef.current).some(
+        (pending) =>
+          pending.startsWith("batch:") ||
+          targets.some((scene) => pending.startsWith(`scene:${scene.id}:`)),
       )
     ) {
       return;
     }
-    setError("");
-    try {
-      const results = await runCloudSceneBatch(targets, trashCloudScenes);
-      const completed = reportSceneBatchFailures(results, "移入回收站");
-      if (!completed.length) {
+    confirmMoveToTrash(targets, async () => {
+      const action = "batch:trash";
+      if (
+        !beginBatchAction(
+          targets.map((scene) => scene.id),
+          action,
+        )
+      ) {
         return;
       }
-      const completedIds = new Set(completed.map((scene) => scene.id));
-      removeScenesFromWorkspaceCache(queryClient, completedIds);
-      removeSceneIdsFromSelection([...completedIds]);
-      notifyWorkspaceChanged(true);
-    } finally {
-      finishPendingAction(action);
-    }
+      setError("");
+      try {
+        const results = await runCloudSceneBatch(targets, trashCloudScenes);
+        const completed = reportSceneBatchFailures(results, "移入回收站");
+        if (!completed.length) {
+          return;
+        }
+        const completedIds = new Set(completed.map((scene) => scene.id));
+        removeScenesFromWorkspaceCache(queryClient, completedIds);
+        removeSceneIdsFromSelection([...completedIds]);
+        notifyWorkspaceChanged(true);
+      } finally {
+        finishPendingAction(action);
+      }
+    });
   };
 
   const handleBatchRestore = async (targets: CloudSceneSummary[]) => {
@@ -1269,7 +1333,11 @@ export const WorkspaceHome = ({
           workspaceStats={workspaceStats}
           mobileFoldersOpen={mobileFoldersOpen}
           createPending={isActionPending("scene:create")}
+          showLogout={Boolean(authQuery.data?.authRequired)}
+          logoutPending={isActionPending("auth:logout")}
+          onLogout={() => void handleLogout()}
           commandPaletteShortcut={isDarwin ? "Meta+K" : "Alt+K"}
+          searchShortcut={isDarwin ? "⌃K" : "Ctrl+K"}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onBrandNavigate={
             onSelectScene

@@ -118,6 +118,17 @@
   gap: 1.15rem;
 }
 
+.folder-dialog-error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--accent-danger-border);
+  border-radius: 6px;
+  background: var(--accent-danger-surface);
+  color: var(--accent-danger);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
 .folder-metadata-form label {
   color: var(--workspace-text);
   font-size: 0.875rem;

@@ -150,6 +150,53 @@ html.dark .folder-row:hover {
   display: contents;
 }
 
+.workspace-sidebar-footer {
+  margin-block-start: auto;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--workspace-border);
+}
+
+.workspace-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--workspace-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  text-align: start;
+  transition: background-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard), transform var(--duration-press) var(--easing-standard);
+
+  svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: 0 0 auto;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--workspace-text);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+html.dark .workspace-logout-button:hover:not(:disabled) {
+  background: var(--workspace-surface-hover);
+}
+
 .mobile-folder-toggle {
   display: none;
 }

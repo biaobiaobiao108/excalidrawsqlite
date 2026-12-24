@@ -56,6 +56,12 @@ export const CommandIcon = () => (
   </svg>
 );
 
+export const LogoutIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9" />
+  </svg>
+);
+
 export const FolderAppearanceIcon = ({ icon }: { icon: FolderIconName }) => {
   if (icon === "folder") {
     return <FolderIcon />;

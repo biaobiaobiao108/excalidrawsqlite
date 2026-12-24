@@ -338,6 +338,10 @@
   .board-grid .board-card-selection-toggle {
     opacity: 1;
     transform: none;
+    border: 1px solid var(--workspace-border);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    filter: none;
   }
 
   .board-grid .board-card-open {
@@ -398,6 +402,10 @@
     block-size: 36px;
     opacity: 1;
     pointer-events: auto;
+    border: 1px solid var(--workspace-border);
+    border-radius: 50%;
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
   }
 
   .board-grid .board-card-actions .icon-button svg {
@@ -418,13 +426,12 @@
     appearance: none;
     -webkit-appearance: none;
     -webkit-tap-highlight-color: transparent;
-    border: 0;
+    border: 1px solid var(--workspace-border);
     border-radius: 50%;
-    background: transparent;
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
     color: var(--workspace-text);
     cursor: pointer;
-    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.95))
-      drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
   }
 
   .board-grid .board-card-mobile-menu-toggle svg {

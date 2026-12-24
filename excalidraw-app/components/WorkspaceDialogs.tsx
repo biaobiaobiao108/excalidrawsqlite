@@ -109,84 +109,114 @@ export const FolderDialog = ({
   onChangeAppearance: (
     next: Partial<Pick<FolderDialogState, "icon" | "color">>,
   ) => void;
-}) => (
-  <WorkspaceModal
-    className="folder-dialog"
-    title={state.id ? "编辑文件夹" : "新建文件夹"}
-    onClose={onClose}
-  >
-    <form
-      className="metadata-form folder-metadata-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave();
-      }}
+}) => {
+  const [nameError, setNameError] = useState("");
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  return (
+    <WorkspaceModal
+      className="folder-dialog"
+      title={state.id ? "编辑文件夹" : "新建文件夹"}
+      onClose={onClose}
     >
-      <label>
-        <span>名称</span>
-        <input
-          value={state.name}
-          maxLength={80}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </label>
-      <fieldset className="folder-appearance-fieldset folder-icon-fieldset">
-        <legend>图标</legend>
-        <div className="folder-icon-options">
-          {FOLDER_ICON_OPTIONS.map((option) => (
+      <form
+        className="metadata-form folder-metadata-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!state.name.trim()) {
+            setNameError("请输入文件夹名称");
+            nameInputRef.current?.focus();
+            return;
+          }
+          onSave();
+        }}
+      >
+        <label>
+          <span>名称</span>
+          <input
+            ref={nameInputRef}
+            value={state.name}
+            maxLength={80}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "folder-name-error" : undefined}
+            onChange={(event) => {
+              if (nameError) {
+                setNameError("");
+              }
+              onChange(event.target.value);
+            }}
+          />
+        </label>
+        {nameError && (
+          <p
+            className="folder-dialog-error"
+            id="folder-name-error"
+            role="alert"
+          >
+            {nameError}
+          </p>
+        )}
+        <fieldset className="folder-appearance-fieldset folder-icon-fieldset">
+          <legend>图标</legend>
+          <div className="folder-icon-options">
+            {FOLDER_ICON_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={state.icon === option.id ? "is-selected" : ""}
+                aria-label={option.label}
+                aria-pressed={state.icon === option.id}
+                title={option.label}
+                onClick={() => onChangeAppearance({ icon: option.id })}
+                disabled={pending}
+              >
+                <FolderAppearanceIcon icon={option.id} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="folder-appearance-fieldset folder-color-fieldset">
+          <legend>颜色</legend>
+          <div className="folder-color-options">
+            {FOLDER_COLOR_OPTIONS.map((option) => (
+              <button
+                key={option.color}
+                type="button"
+                className={
+                  state.color.toLowerCase() === option.color
+                    ? "is-selected"
+                    : ""
+                }
+                style={
+                  { "--swatch-color": option.color } as React.CSSProperties
+                }
+                aria-label={option.label}
+                aria-pressed={state.color.toLowerCase() === option.color}
+                title={option.label}
+                onClick={() => onChangeAppearance({ color: option.color })}
+                disabled={pending}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <div className="dialog-actions folder-dialog-actions">
+          {state.id && onDelete && (
             <button
-              key={option.id}
               type="button"
-              className={state.icon === option.id ? "is-selected" : ""}
-              aria-label={option.label}
-              aria-pressed={state.icon === option.id}
-              title={option.label}
-              onClick={() => onChangeAppearance({ icon: option.id })}
+              className="danger-button folder-delete-button"
+              onClick={onDelete}
               disabled={pending}
             >
-              <FolderAppearanceIcon icon={option.id} />
+              删除文件夹
             </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="folder-appearance-fieldset folder-color-fieldset">
-        <legend>颜色</legend>
-        <div className="folder-color-options">
-          {FOLDER_COLOR_OPTIONS.map((option) => (
-            <button
-              key={option.color}
-              type="button"
-              className={
-                state.color.toLowerCase() === option.color ? "is-selected" : ""
-              }
-              style={{ "--swatch-color": option.color } as React.CSSProperties}
-              aria-label={option.label}
-              aria-pressed={state.color.toLowerCase() === option.color}
-              title={option.label}
-              onClick={() => onChangeAppearance({ color: option.color })}
-              disabled={pending}
-            />
-          ))}
-        </div>
-      </fieldset>
-      <div className="dialog-actions folder-dialog-actions">
-        {state.id && onDelete && (
-          <button
-            type="button"
-            className="danger-button folder-delete-button"
-            onClick={onDelete}
-            disabled={pending}
-          >
-            删除文件夹
+          )}
+          <button type="submit" className="primary-button" disabled={pending}>
+            {pending ? "保存中..." : state.id ? "保存修改" : "创建文件夹"}
           </button>
-        )}
-        <button type="submit" className="primary-button" disabled={pending}>
-          {pending ? "保存中..." : state.id ? "保存修改" : "创建文件夹"}
-        </button>
-      </div>
-    </form>
-  </WorkspaceModal>
-);
+        </div>
+      </form>
+    </WorkspaceModal>
+  );
+};
 
 export const WorkspaceContextMenu = ({
   state,
