@@ -240,6 +240,19 @@ describe("workspace styling guards", () => {
     }
   });
 
+  test("editor dark theme overrides win over upstream theme variables", async () => {
+    const indexStyles = await Bun.file("excalidraw-app/index.scss").text();
+    // The doubled class raises specificity above upstream
+    // .excalidraw.theme--dark, whose chunk loads later than index.scss.
+    expect(indexStyles).toContain("&.theme--dark.theme--dark {");
+    const upstreamTheme = await Bun.file(
+      "packages/excalidraw/css/theme.scss",
+    ).text();
+    expect(upstreamTheme).toContain("--color-slider-track:");
+    expect(indexStyles).toContain("--color-slider-track: #d8e2da;");
+    expect(indexStyles).toContain("--color-slider-track: #2d3b33;");
+  });
+
   test("keeps accent and danger tokens at WCAG AA contrast", async () => {
     const themeTokens = await Bun.file("excalidraw-app/index.scss").text();
     const lightTokens = readCssBlock(themeTokens, ":root");

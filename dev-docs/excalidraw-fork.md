@@ -16,6 +16,8 @@
 - 字体与资源：CJK 字体按需加载、字体路径配置、自托管字体回退。
 - 编辑体验：Mermaid/Markdown 图表编辑、命令菜单、右键菜单、主题同步。
 - 样式收敛：移除 `Actions.scss`、`Switch.scss`、`FilledButton.scss` 的 `transition: all`；欢迎屏在我方适配层自绘字标与菜单，`locales/zh-CN.json` 与 `en.json` 仅新增 `welcomeScreen.app.dropHint` 一键。
+- 样式收敛补充：`Card.tsx` 的 lime/pink 配色改用应用层 `--brand-*`/`--accent-danger-solid` token（保存到本地对话框去原生亮绿）；编辑器深色模式的 `--color-*` 覆盖在 `excalidraw-app/index.scss` 的 `.excalidraw.theme--dark` 块补齐 surface/slider 变量，与浅色块选择器对齐，修复深色下原生紫回落（`--color-selection: #3530c4`、`hsl(244...)` 滑轨）。
+- 键盘：`components/App.tsx` 的 Tab 处理仅在元素类型转换场景（存在可转换类型或转换面板已打开）时 `preventDefault`，其余情况放行焦点移动，解除画布焦点陷阱。
 - 性能：自适应 Canvas 渲染比例、图片缓存预算、延迟加载 Mermaid 与 AI 工具。
 - 安全：移除动态 eval、SVG 净化、严格 CSP 相关资源约束。
 - 测试适配：Bun test、happy-dom、原生文件选择器与定时器 mock。

@@ -1,4 +1,3 @@
-
 // Remove the browser's default focus ring across the app. Components that need
 // a designed keyboard-focus treatment provide their own :focus-visible style.
 :focus {
@@ -42,8 +41,10 @@
   --shadow-danger: 0 4px 12px rgba(180, 35, 24, 0.2);
   --shadow-overlay: 0 12px 36px rgba(32, 45, 37, 0.16);
   --shadow-dialog: 0 20px 60px rgba(34, 48, 39, 0.18);
-  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 16%, transparent);
-  --shadow-focus-danger: 0 0 0 3px color-mix(in srgb, var(--accent-danger) 16%, transparent);
+  --shadow-focus: 0 0 0 3px
+    color-mix(in srgb, var(--brand-primary) 16%, transparent);
+  --shadow-focus-danger: 0 0 0 3px
+    color-mix(in srgb, var(--accent-danger) 16%, transparent);
 }
 
 html.dark {
@@ -76,7 +77,8 @@ html.dark {
   --shadow-card-hover: 0 8px 22px rgba(0, 0, 0, 0.4);
   --shadow-brand: 0 4px 12px rgba(67, 123, 98, 0.25);
   --shadow-danger: 0 4px 12px rgba(179, 55, 47, 0.35);
-  --shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-overlay:
+    0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.55);
 
   background-color: var(--surface-canvas, #141715);
@@ -188,6 +190,52 @@ html.dark #root {
   }
 }
 
+.cloud-bootstrap-error-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+
+  button {
+    min-block-size: 36px;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--border-strong, #cfcbbe);
+    border-radius: 6px;
+    background: var(--surface-elevated, #ffffff);
+    color: var(--text-primary, #1f2622);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      transform var(--duration-press) var(--easing-standard);
+
+    &:hover {
+      background: var(--surface-hover, #eeeee8);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--brand-primary, #315f4c);
+      outline-offset: 2px;
+    }
+
+    &.is-primary {
+      border-color: var(--brand-primary, #315f4c);
+      background: var(--brand-primary, #315f4c);
+      color: var(--text-on-brand, #ffffff);
+      box-shadow: var(--shadow-brand);
+
+      &:hover {
+        background: var(--brand-hover, #294f40);
+      }
+    }
+  }
+}
+
 html.dark .editor-loading-state {
   background: var(--surface-canvas, #141715);
   color: var(--text-secondary);
@@ -238,6 +286,7 @@ html.dark .editor-loading-state {
     --color-on-surface: #26342d;
     --color-border-outline: #788980;
     --color-border-outline-variant: #d6ddd7;
+    --color-slider-track: #d8e2da;
     --default-bg-color: #fbfaf7;
     --input-bg-color: var(--surface-elevated);
     --input-border-color: #e2e0d8;
@@ -256,7 +305,11 @@ html.dark .editor-loading-state {
     --color-logo-text: #1f2622;
   }
 
-  &.theme--dark {
+  // Double the class in this selector: upstream theme.scss defines
+  // .excalidraw.theme--dark in a chunk that loads after this file, so an
+  // equal-specificity rule here loses on source order despite these
+  // overrides being the intended brand values.
+  &.theme--dark.theme--dark {
     --color-primary-contrast-offset: #437b62;
     --color-selection: #437b62;
     --color-primary: #437b62;
@@ -270,6 +323,22 @@ html.dark .editor-loading-state {
     --color-on-primary-container: #437b62;
     --color-surface-primary-container: #1d2d24;
     --color-promo: #437b62;
+    --color-surface-low: #1f2421;
+    --color-surface-mid: #242a26;
+    --color-surface-high: #2d3530;
+    --color-surface-lowest: #242a26;
+    --color-on-surface: #e8ece9;
+    --color-border-outline: #5d6861;
+    --color-border-outline-variant: #2e3631;
+    --color-slider-track: #2d3b33;
+    --default-bg-color: #141715;
+    --input-bg-color: #1f2421;
+    --input-border-color: #2e3631;
+    --input-hover-bg-color: #242a26;
+    --island-bg-color: #242a26;
+    --island-bg-color-alt: #1f2421;
+    --popup-secondary-bg-color: #1f2421;
+    --default-border-color: #2e3631;
     --focus-highlight-color: #437b62;
     --select-highlight-color: #437b62;
     --link-color: #4f9173;
@@ -336,7 +405,9 @@ html.dark .editor-loading-state {
   background: var(--brand-primary, #315f4c) !important;
   border: 1px solid var(--brand-primary, #315f4c) !important;
   color: var(--text-on-brand) !important;
-  transition: transform var(--duration-press) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard);
+  transition:
+    transform var(--duration-press) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard);
 
   &:hover:not(:disabled) {
     background: var(--brand-hover, #294f40) !important;
@@ -366,7 +437,9 @@ html.dark .editor-loading-state {
   background: var(--surface-panel, #f7f6f1) !important;
   border: 1px solid var(--border-subtle, #e7e5dd) !important;
   color: var(--text-primary, #1f2622) !important;
-  transition: transform var(--duration-press) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard);
+  transition:
+    transform var(--duration-press) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard);
 
   &:hover {
     background: var(--surface-hover, #eeeee8) !important;
@@ -417,4 +490,3 @@ html.dark .editor-loading-state {
   font-weight: 500;
   text-align: center;
 }
-

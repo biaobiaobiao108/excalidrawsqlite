@@ -5917,27 +5917,32 @@ class App extends React.Component<AppProps, AppState> {
               CLASSES.CONVERT_ELEMENT_TYPE_POPUP,
             ))
         ) {
-          event.preventDefault();
-
           const conversionType =
             getConversionTypeFromElements(selectedElements);
+          const popupType = editorJotaiStore.get(
+            convertElementTypePopupAtom,
+          )?.type;
 
-          if (
-            editorJotaiStore.get(convertElementTypePopupAtom)?.type === "panel"
-          ) {
-            if (
-              convertElementTypes(this, {
-                conversionType,
-                direction: event.shiftKey ? "left" : "right",
-              })
-            ) {
-              this.store.scheduleCapture();
+          // Only intercept Tab when it actually drives element-type
+          // conversion. Otherwise let focus move to the editor chrome
+          // (toolbar, save button, dialogs) like a normal document.
+          if (conversionType || popupType === "panel") {
+            event.preventDefault();
+            if (popupType === "panel") {
+              if (
+                convertElementTypes(this, {
+                  conversionType,
+                  direction: event.shiftKey ? "left" : "right",
+                })
+              ) {
+                this.store.scheduleCapture();
+              }
             }
-          }
-          if (conversionType) {
-            this.updateEditorAtom(convertElementTypePopupAtom, {
-              type: "panel",
-            });
+            if (conversionType) {
+              this.updateEditorAtom(convertElementTypePopupAtom, {
+                type: "panel",
+              });
+            }
           }
         }
 

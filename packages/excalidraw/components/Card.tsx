@@ -8,14 +8,16 @@ const COLOR_MAP = {
     darkest: "var(--color-primary-darkest)",
   },
   lime: {
-    base: "#74b816", // open-color lime[7]
-    darker: "#66a80f", // open-color lime[8]
-    darkest: "#5c940d", // open-color lime[9]
+    // Brand pine green from the app theme instead of upstream lime. The
+    // app tokens are defined for both light and dark themes.
+    base: "var(--brand-primary, #315f4c)",
+    darker: "var(--brand-hover, #294f40)",
+    darkest: "var(--brand-active, #203f33)",
   },
   pink: {
-    base: "#d6336c", // open-color pink[7]
-    darker: "#c2255c", // open-color pink[8]
-    darkest: "#a61e4d", // open-color pink[9]
+    base: "var(--accent-danger-solid, #b42318)",
+    darker: "var(--accent-danger-solid-hover, #a61e14)",
+    darkest: "var(--accent-danger, #a63e3b)",
   },
 };
 
