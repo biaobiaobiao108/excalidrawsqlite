@@ -109,8 +109,11 @@ export const securityHeaders = (runtime: ServerRuntime, req: Request) => {
     "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
+    // unload defaults to self in most browsers, but an explicit allowlist
+    // that omits it makes Chromium log a policy violation for the editor's
+    // beforeunload save protection. Allow it for self only.
     "Permissions-Policy":
-      "camera=(), microphone=(), geolocation=(), payment=()",
+      "camera=(), microphone=(), geolocation=(), payment=(), unload=(self)",
     "Content-Security-Policy": CSP_DIRECTIVES,
   });
   if (isSecureRequest(runtime, req)) {
