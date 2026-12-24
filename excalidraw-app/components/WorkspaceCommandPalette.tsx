@@ -575,6 +575,9 @@ export const WorkspaceCommandPalette: React.FC<
   // 分组命令列表
   const groupedCommands = useMemo<CommandGroup[]>(() => {
     const trimmed = normalizeText(query);
+    // Command matching uses normalized text, but a create intent must keep
+    // the name exactly as typed, including case and accented characters.
+    const rawTrimmed = query.trim();
 
     // 1. 当无搜索词时，展示“最近使用”（如有）+ 常规分组
     if (!trimmed) {
@@ -666,7 +669,11 @@ export const WorkspaceCommandPalette: React.FC<
 
     // 智能识别新建意图并动态生成置顶指令
     const dynamicActions: PaletteCommand[] = [];
-    const createIntent = parseCreateIntent(trimmed, folders, selectedFolderId);
+    const createIntent = parseCreateIntent(
+      rawTrimmed,
+      folders,
+      selectedFolderId,
+    );
 
     if (createIntent && createIntent.sceneName) {
       const targetFolder = folders.find((f) => f.id === createIntent.folderId);
