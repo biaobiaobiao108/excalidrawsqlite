@@ -61,7 +61,7 @@
   },
   "dependencies": {
     "@braintree/sanitize-url": "^7.1.2",
-    "@codemirror/commands": "^6.11.1",
+    "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
