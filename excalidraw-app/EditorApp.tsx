@@ -300,16 +300,9 @@ const ExcalidrawWrapper = (props: {
       if (editorSession.getSceneId() !== sceneId) {
         return;
       }
+      // Keep "已保存" until the next edit instead of reverting to the
+      // ambiguous idle label after a fixed delay.
       setCloudSaveStatus("saved");
-      if (savedStatusTimerRef.current) {
-        clearTimeout(savedStatusTimerRef.current);
-      }
-      savedStatusTimerRef.current = setTimeout(() => {
-        if (editorSession.getSceneId() === sceneId) {
-          setCloudSaveStatus("idle");
-        }
-        savedStatusTimerRef.current = null;
-      }, 2000);
     },
     [editorSession, setCloudSaveStatus],
   );
@@ -1657,18 +1650,24 @@ const ExcalidrawWrapper = (props: {
         {cloudBootstrapError && (
           <ErrorDialog onClose={() => void navigateHomeAfterSave()}>
             <div>{cloudBootstrapError}</div>
-            <button type="button" onClick={() => void navigateHomeAfterSave()}>
-              返回工作台
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                editorSession.clearBootstrapError();
-                void bootstrapCloud();
-              }}
-            >
-              重试
-            </button>
+            <div className="cloud-bootstrap-error-actions">
+              <button
+                type="button"
+                onClick={() => void navigateHomeAfterSave()}
+              >
+                返回工作台
+              </button>
+              <button
+                type="button"
+                className="is-primary"
+                onClick={() => {
+                  editorSession.clearBootstrapError();
+                  void bootstrapCloud();
+                }}
+              >
+                重试
+              </button>
+            </div>
           </ErrorDialog>
         )}
         {errorMessage && (

@@ -1206,6 +1206,90 @@ describe("cloud save queue", () => {
     expect(snapshots.size).toBe(0);
   });
 
+  it("recognizes a restored snapshot the server already committed without another write", async () => {
+    const { persistence, snapshots } = createPersistence();
+    const committed = snapshot("committed during unload");
+    snapshots.set("scene", committed);
+    let writes = 0;
+    const conflicts: string[] = [];
+    const queue = new CloudSaveQueue(
+      { ...callbacks, onConflict: (_id, draft) => conflicts.push(draft.name) },
+      {
+        persistence,
+        saveFilesToCloud: async () => {},
+        saveCloudScene: async (id) => {
+          writes++;
+          return { success: true, id, updated_at: Date.now(), revision: 3 };
+        },
+        fetchCloudScene: async () => ({
+          id: "scene",
+          name: committed.name,
+          elements: committed.elements,
+          appState: committed.appState,
+          created_at: 1,
+          updated_at: 2,
+          revision: 2,
+          tags: [],
+          favorite: false,
+          folder_id: null,
+          last_opened_at: null,
+          thumbnail_file_id: null,
+        }),
+      },
+    );
+    try {
+      await queue.restoreScene("scene");
+      expect(await queue.flush("scene")).toBe("saved");
+      expect(writes).toBe(0);
+      expect(conflicts).toEqual([]);
+      expect(queue.getRevision("scene")).toBe(2);
+      expect(queue.hasPending("scene")).toBe(false);
+    } finally {
+      queue.dispose();
+    }
+  });
+
+  it("surfaces a conflict without a write when remote content diverged from a restored snapshot", async () => {
+    const { persistence, snapshots } = createPersistence();
+    snapshots.set("scene", snapshot("local draft"));
+    let writes = 0;
+    const conflicts: string[] = [];
+    const queue = new CloudSaveQueue(
+      { ...callbacks, onConflict: (_id, draft) => conflicts.push(draft.name) },
+      {
+        persistence,
+        saveFilesToCloud: async () => {},
+        saveCloudScene: async (id) => {
+          writes++;
+          return { success: true, id, updated_at: Date.now(), revision: 3 };
+        },
+        fetchCloudScene: async () => ({
+          id: "scene",
+          name: "remote edit",
+          elements: [],
+          appState: { viewBackgroundColor: "#ffffff", gridSize: 20 },
+          created_at: 1,
+          updated_at: 2,
+          revision: 2,
+          tags: [],
+          favorite: false,
+          folder_id: null,
+          last_opened_at: null,
+          thumbnail_file_id: null,
+        }),
+      },
+    );
+    try {
+      await queue.restoreScene("scene");
+      expect(await queue.flush("scene")).toBe("conflict");
+      expect(writes).toBe(0);
+      expect(conflicts).toEqual(["local draft"]);
+      expect(queue.hasPending("scene")).toBe(true);
+    } finally {
+      queue.dispose();
+    }
+  });
+
   it("rebases a fast follow-up snapshot onto the revision from the active save", async () => {
     const { persistence } = createPersistence();
     let releaseFirstSave!: () => void;

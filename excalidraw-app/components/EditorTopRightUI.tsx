@@ -28,13 +28,15 @@ export const EditorTopRightUI = ({
       ? "处理冲突"
       : cloudSaveStatus === "saving"
         ? "保存中..."
-        : cloudSaveStatus === "error"
-          ? "重试保存"
-          : cloudSaveStatus === "saved"
-            ? "已保存"
-            : isMobile
-              ? "保存"
-              : "保存到云端";
+        : cloudSaveStatus === "pending"
+          ? "未保存"
+          : cloudSaveStatus === "error"
+            ? "重试保存"
+            : cloudSaveStatus === "saved"
+              ? "已保存"
+              : isMobile
+                ? "保存"
+                : "保存到云端";
 
   return (
     <div className="excalidraw-ui-top-right">

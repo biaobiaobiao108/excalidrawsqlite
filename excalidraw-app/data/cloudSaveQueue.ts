@@ -605,6 +605,45 @@ export class CloudSaveQueue {
 
     try {
       await this.waitForPersistence(sceneId);
+      // A snapshot restored after reload may already be committed on the
+      // server: the previous page's unload flush can land even though its
+      // response was lost. Check before submitting so recovery does not
+      // spend a 409 round trip, and route genuinely divergent content
+      // straight to conflict handling.
+      const recovered = this.recoveredDrafts.get(sceneId);
+      if (
+        recovered &&
+        snapshot.baseRevision !== undefined &&
+        snapshot.baseRevision === recovered.baseRevision
+      ) {
+        try {
+          const remote = await this.dependencies.fetchCloudScene(sceneId, {
+            forceRefresh: true,
+          });
+          if (!isCurrentSave()) {
+            return;
+          }
+          if (remote.revision !== snapshot.baseRevision) {
+            if (this.snapshotMatchesScene(snapshot, remote)) {
+              await this.markSnapshotSaved(
+                sceneId,
+                snapshot,
+                remote.revision,
+                snapshot,
+                true,
+              );
+              return;
+            }
+            this.conflicts.set(sceneId, snapshot);
+            this.blocked.set(sceneId, "conflict");
+            this.setStatus(sceneId, "conflict");
+            this.callbacks.onConflict(sceneId, snapshot);
+            return;
+          }
+        } catch {
+          // Fall through to the normal save attempt below.
+        }
+      }
       let forceUpload = false;
       for (let attempt = 0; attempt < RETRY_DELAYS_MS.length; attempt++) {
         let sentSnapshot = snapshot;
