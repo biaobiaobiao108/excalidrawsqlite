@@ -47,7 +47,7 @@ describe("image decode memory budget", () => {
     const pendingReleases: Array<() => void> = [];
 
     class ControlledImage {
-      onload: ((this: GlobalEventHandlers, ev: Event) => any) | null = null;
+      onload: ((this: GlobalEventHandlers, ev: Event) => void) | null = null;
       onerror: OnErrorEventHandler = null;
       naturalWidth = 10;
       naturalHeight = 10;
@@ -61,7 +61,10 @@ describe("image decode memory budget", () => {
         waitingStarts.splice(0).forEach((resolve) => resolve());
         pendingReleases.push(() => {
           activeDecodes -= 1;
-          this.onload?.call(this as any, new Event("load"));
+          this.onload?.call(
+            this as unknown as GlobalEventHandlers,
+            new Event("load"),
+          );
         });
       }
     }
@@ -117,7 +120,7 @@ describe("image decode memory budget", () => {
     let startedCount = 0;
 
     class PendingImage {
-      onload: ((this: GlobalEventHandlers, ev: Event) => any) | null = null;
+      onload: ((this: GlobalEventHandlers, ev: Event) => void) | null = null;
       onerror: OnErrorEventHandler = null;
       naturalWidth = 10;
       naturalHeight = 10;
@@ -165,14 +168,14 @@ describe("image decode memory budget", () => {
       expect(cache.getMemoryStats().pendingDecodeBytes).toBe(64 * 1024 * 1024);
       expect(cache.getMemoryStats().pendingDecodes).toBe(1);
       currentImages[0]?.onload?.call(
-        currentImages[0] as any,
+        currentImages[0] as unknown as GlobalEventHandlers,
         new Event("load"),
       );
       await waitForStarts(2);
       expect(startedCount).toBe(2);
       expect(cache.getMemoryStats().pendingDecodeBytes).toBe(4 * 1024 * 1024);
       currentImages[1]?.onload?.call(
-        currentImages[1] as any,
+        currentImages[1] as unknown as GlobalEventHandlers,
         new Event("load"),
       );
       await loading;
@@ -192,7 +195,7 @@ describe("image decode memory budget", () => {
     });
 
     class PendingUnknownImage {
-      onload: ((this: GlobalEventHandlers, ev: Event) => any) | null = null;
+      onload: ((this: GlobalEventHandlers, ev: Event) => void) | null = null;
       onerror: OnErrorEventHandler = null;
       naturalWidth = 10;
       naturalHeight = 10;
@@ -224,7 +227,7 @@ describe("image decode memory budget", () => {
       await decodeStarted;
       expect(cache.getMemoryStats().pendingDecodeBytes).toBe(8 * 1024 * 1024);
       currentImages[0]?.onload?.call(
-        currentImages[0] as any,
+        currentImages[0] as unknown as GlobalEventHandlers,
         new Event("load"),
       );
       await loading;
@@ -239,7 +242,7 @@ describe("image decode memory budget", () => {
     let shouldReject = true;
 
     class RejectOnceImage {
-      onload: ((this: GlobalEventHandlers, ev: Event) => any) | null = null;
+      onload: ((this: GlobalEventHandlers, ev: Event) => void) | null = null;
       onerror: OnErrorEventHandler = null;
       naturalWidth = 10;
       naturalHeight = 10;
@@ -252,7 +255,12 @@ describe("image decode memory budget", () => {
           queueMicrotask(() => this.onerror?.("decode failed", "", 0, 0));
           return;
         }
-        queueMicrotask(() => this.onload?.call(this as any, new Event("load")));
+        queueMicrotask(() =>
+          this.onload?.call(
+            this as unknown as GlobalEventHandlers,
+            new Event("load"),
+          ),
+        );
       }
     }
 

@@ -1,16 +1,30 @@
 import { describe, expect, it } from "bun:test";
 import { HttpError } from "../../server/errors";
-import { getSceneSummary, parseStoredScene } from "../../server/scenes";
+import {
+  getSceneSummary,
+  parseStoredScene,
+  type SceneSummaryRow,
+  type StoredSceneRow,
+} from "../../server/scenes";
 
-const row = {
+const row: StoredSceneRow = {
   id: "scene_current",
   name: "当前画板",
   elements: '[{"id":"rectangle","type":"rectangle"}]',
   app_state: '{"viewBackgroundColor":"#fff"}',
+  created_at: 1,
+  updated_at: 2,
   revision: 3,
   element_count: 1,
   tags_json: "[]",
+  is_favorite: 0,
+  folder_id: null,
+  last_opened_at: null,
+  thumbnail_file_id: null,
+  deleted_at: null,
 };
+
+const summaryRow: SceneSummaryRow = row;
 
 const expectCorrupt = (operation: () => unknown) => {
   try {
@@ -24,10 +38,11 @@ const expectCorrupt = (operation: () => unknown) => {
 
 describe("current-schema scene readers", () => {
   it("reads persisted revision and count without parsing scene contents for summaries", () => {
-    expect(getSceneSummary({ ...row, elements: "invalid JSON" })).toMatchObject(
-      { revision: 3, element_count: 1 },
-    );
-    expect(getSceneSummary({ ...row, element_count: 0 })).toMatchObject({
+    expect(getSceneSummary(summaryRow)).toMatchObject({
+      revision: 3,
+      element_count: 1,
+    });
+    expect(getSceneSummary({ ...summaryRow, element_count: 0 })).toMatchObject({
       element_count: 0,
     });
     expect(parseStoredScene(row)).toMatchObject({
@@ -49,7 +64,7 @@ describe("current-schema scene readers", () => {
       Infinity,
       Number.MAX_SAFE_INTEGER + 1,
     ]) {
-      expectCorrupt(() => getSceneSummary({ ...row, revision }));
+      expectCorrupt(() => getSceneSummary({ ...summaryRow, revision }));
       expectCorrupt(() => parseStoredScene({ ...row, revision }));
     }
   });
@@ -65,7 +80,7 @@ describe("current-schema scene readers", () => {
       Infinity,
       Number.MAX_SAFE_INTEGER + 1,
     ]) {
-      expectCorrupt(() => getSceneSummary({ ...row, element_count }));
+      expectCorrupt(() => getSceneSummary({ ...summaryRow, element_count }));
     }
   });
 

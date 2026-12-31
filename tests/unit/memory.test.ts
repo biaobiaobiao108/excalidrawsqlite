@@ -145,7 +145,14 @@ describe("memory budgets", () => {
   });
 
   it("retains file ids referenced by history deltas", () => {
-    const elementDelta = Delta.create<any>(
+    type FileDelta = {
+      isDeleted: boolean;
+      type: string;
+      fileId: FileId;
+      version: number;
+      versionNonce: number;
+    };
+    const elementDelta = Delta.create<FileDelta>(
       { isDeleted: true, version: 0, versionNonce: 1 },
       {
         isDeleted: false,
@@ -155,11 +162,16 @@ describe("memory budgets", () => {
         versionNonce: 2,
       },
     );
+    type ElementDelta = Parameters<typeof ElementsDelta.create>[0][string];
     const history = new History({} as Store);
 
     history.record(
       StoreDelta.create(
-        ElementsDelta.create({ "element-a": elementDelta as any }, {}, {}),
+        ElementsDelta.create(
+          { "element-a": elementDelta as unknown as ElementDelta },
+          {},
+          {},
+        ),
         AppStateDelta.empty(),
       ),
     );
@@ -187,7 +199,7 @@ describe("memory budgets", () => {
     cache.set(fileId("old-image"), imageEntry(8, 8));
     cache.set(fileId("pending-image"), {
       image: Promise.resolve({} as HTMLImageElement),
-      mimeType: "image/png" as any,
+      mimeType: "image/png",
       estimatedDecodedBytes: 512,
     });
 

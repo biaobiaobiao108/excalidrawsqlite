@@ -1,5 +1,21 @@
 import { describe, expect, it } from "bun:test";
+
 import { newElement } from "../../packages/element/src/newElement";
+import type { NonDeletedExcalidrawElement } from "../../packages/element/src/types";
+import type { Scene } from "../../packages/element/src/Scene";
+
+type TestRenderer = {
+  getVisibleElementCandidates: (
+    elements: Map<string, NonDeletedExcalidrawElement>,
+    bounds: [number, number, number, number],
+  ) => NonDeletedExcalidrawElement[];
+  visibleElementIndex: {
+    buckets: unknown;
+    largeElements: NonDeletedExcalidrawElement[];
+  };
+  destroy: () => void;
+};
+
 const originalDocument = Object.getOwnPropertyDescriptor(
   globalThis,
   "document",
@@ -26,6 +42,9 @@ Object.defineProperties(globalThis, {
   window: { configurable: true, value: fakeWindow },
 });
 const { Renderer } = await import("../../packages/excalidraw/scene/Renderer");
+
+const createRenderer = (): TestRenderer =>
+  new Renderer({} as unknown as Scene) as unknown as TestRenderer;
 if (originalDocument)
   Object.defineProperty(globalThis, "document", originalDocument);
 else Reflect.deleteProperty(globalThis, "document");
@@ -34,7 +53,7 @@ else Reflect.deleteProperty(globalThis, "window");
 
 describe("renderer visible index", () => {
   it("updates moved and replaced elements and rebuilds on reorder", () => {
-    const renderer = new Renderer({} as any) as any;
+    const renderer = createRenderer();
     const a = newElement({
       type: "rectangle",
       x: 0,
@@ -49,10 +68,10 @@ describe("renderer visible index", () => {
       width: 20,
       height: 20,
     });
-    const map = (...elements: any[]) =>
+    const map = (...elements: NonDeletedExcalidrawElement[]) =>
       new Map(elements.map((element) => [element.id, element]));
     const visible = (
-      elements: Map<string, any>,
+      elements: Map<string, NonDeletedExcalidrawElement>,
       bounds: [number, number, number, number],
     ) => renderer.getVisibleElementCandidates(elements, bounds);
     expect(visible(map(a, b), [0, 0, 100, 100])).toEqual([a]);
@@ -85,7 +104,7 @@ describe("renderer visible index", () => {
   });
 
   it("moves elements between large-element and grid buckets", () => {
-    const renderer = new Renderer({} as any) as any;
+    const renderer = createRenderer();
     const large = newElement({
       type: "rectangle",
       x: 0,
@@ -93,8 +112,9 @@ describe("renderer visible index", () => {
       width: 300000,
       height: 1000,
     });
-    const map = (element: any) => new Map([[element.id, element]]);
-    const candidates = (element: any) =>
+    const map = (element: NonDeletedExcalidrawElement) =>
+      new Map([[element.id, element]]);
+    const candidates = (element: NonDeletedExcalidrawElement) =>
       renderer.getVisibleElementCandidates(map(element), [0, 0, 100, 100]);
     expect(candidates(large)).toEqual([large]);
     expect(renderer.visibleElementIndex.largeElements).toHaveLength(1);

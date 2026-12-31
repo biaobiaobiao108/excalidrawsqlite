@@ -12,6 +12,8 @@ import {
   type CloudSaveSnapshot,
 } from "../../excalidraw-app/data/cloudSync";
 import type { CloudSceneData } from "../../excalidraw-app/data/cloudStorage";
+import type { FileId } from "@excalidraw/element/types";
+import type { BinaryFileData } from "@excalidraw/excalidraw/types";
 
 const elementArb = fc.record({
   id: fc.string({ minLength: 1 }),
@@ -32,7 +34,9 @@ const appStateArb = fc.record({
 const snapshotArb: fc.Arbitrary<CloudSaveSnapshot> = fc.record({
   sceneId: fc.string({ minLength: 1 }),
   name: fc.string(),
-  elements: fc.array(elementArb, { maxLength: 12 }) as fc.Arbitrary<any>,
+  elements: fc.array(elementArb, { maxLength: 12 }) as unknown as fc.Arbitrary<
+    CloudSaveSnapshot["elements"]
+  >,
   appState: appStateArb,
   files: fc.constant({}),
   baseRevision: fc.option(fc.nat(), { nil: undefined }),
@@ -283,15 +287,18 @@ describe("cloud save queue state transitions", () => {
     const { queue } = createQueue();
     queue.enqueue(
       snapshot({
-        elements: [{ id: "a" }, { id: "b" }] as any,
+        elements: [
+          { id: "a" },
+          { id: "b" },
+        ] as unknown as CloudSaveSnapshot["elements"],
         files: {
           f: {
-            id: "f",
+            id: "f" as FileId,
             mimeType: "image/png",
-            dataURL: "data:image/png;base64,AAAA",
+            dataURL: "data:image/png;base64,AAAA" as BinaryFileData["dataURL"],
             created: 1,
           },
-        } as any,
+        },
       }),
     );
 

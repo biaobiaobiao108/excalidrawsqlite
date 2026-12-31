@@ -1,3 +1,8 @@
+import type {
+  ExcalidrawElement,
+  OrderedExcalidrawElement,
+} from "@excalidraw/element/types";
+
 import {
   CloudApiError,
   CLOUD_READ_RETRIES,
@@ -38,8 +43,8 @@ export const CLOUD_SCENE_BATCH_SIZE = 500;
 export interface CloudSceneData {
   id: string;
   name: string;
-  elements: readonly any[];
-  appState: Record<string, any>;
+  elements: readonly OrderedExcalidrawElement[];
+  appState: Record<string, unknown>;
   created_at: number;
   updated_at: number;
   revision: number;
@@ -224,8 +229,8 @@ export async function createCloudScene(data: {
   id?: string;
   idempotencyKey?: string;
   name?: string;
-  elements?: readonly any[];
-  appState?: any;
+  elements?: readonly ExcalidrawElement[];
+  appState?: Record<string, unknown>;
   tags?: string[];
   favorite?: boolean;
   folder_id?: string | null;
@@ -398,8 +403,8 @@ export async function saveCloudScene(
   id: string,
   data: {
     name?: string;
-    elements?: readonly any[];
-    appState?: any;
+    elements?: readonly ExcalidrawElement[];
+    appState?: Record<string, unknown>;
     baseRevision?: number;
   },
 ): Promise<{

@@ -10,7 +10,7 @@ import {
   UNTRACKED_FILE_CLEANUP_BATCH_SIZE,
 } from "./config";
 import { randomHex } from "./crypto";
-import { HttpError } from "./errors";
+import { errorCode, HttpError } from "./errors";
 import { MAX_SVG_FILE_BYTES, sanitizeSvgBytes } from "./svg";
 import { isRecord, validateId } from "./validation";
 
@@ -172,10 +172,10 @@ const finalizeAtomicFileWrite = async (
 
     try {
       await fs.promises.rename(tempPath, filePath);
-    } catch (error: any) {
+    } catch (error) {
       // Windows does not replace an existing file with rename(). Keep the
       // atomic path on POSIX and use a safe replacement fallback on Windows.
-      if (error?.code !== "EEXIST" && error?.code !== "EPERM") {
+      if (errorCode(error) !== "EEXIST" && errorCode(error) !== "EPERM") {
         throw error;
       }
       await fs.promises.rm(filePath, { force: true });
@@ -876,8 +876,8 @@ const recoverInterruptedFileReplacements = async (runtime: ServerRuntime) => {
     try {
       await fs.promises.rename(backupPath, filePath);
       console.info("[Files] 恢复中断替换的附件", { filePath });
-    } catch (error: any) {
-      if (error?.code === "ENOENT" && (await fileExists(filePath))) {
+    } catch (error) {
+      if (errorCode(error) === "ENOENT" && (await fileExists(filePath))) {
         continue;
       }
       // Keep an unrecoverable backup in place for a later retry or manual

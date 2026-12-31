@@ -1,5 +1,5 @@
 import { HttpError } from "./errors";
-import { getSceneSummary } from "./scenes";
+import { getSceneSummary, type SceneSummaryRow } from "./scenes";
 
 import type { ServerRuntime } from "./types";
 
@@ -245,12 +245,9 @@ export const listScenePage = (
        ORDER BY ${orderColumn} DESC, scenes.id DESC
        LIMIT ?`,
   );
-  const rows = statement.all(...params, limit + 1) as Array<{
-    id: string;
-    updated_at: number;
-    deleted_at: number | null;
-    cursor_value: number;
-  }>;
+  const rows = statement.all(...params, limit + 1) as Array<
+    SceneSummaryRow & { cursor_value: number }
+  >;
   const hasMore = rows.length > limit;
   const totalCount =
     includeTotal === "false"

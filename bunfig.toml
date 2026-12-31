@@ -13,7 +13,7 @@ ignorePatterns = [
 "react-hooks/rules-of-hooks" = "error"
 "react-hooks/exhaustive-deps" = "warn"
 "@typescript-eslint/ban-ts-comment" = ["error", { "ts-ignore" = "allow-with-description", minimumDescriptionLength = 10 }]
-"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-explicit-any" = "error"
 "@typescript-eslint/no-namespace" = ["error", { allowDeclarations = true }]
 "@typescript-eslint/no-unused-vars" = ["error", { args = "none", caughtErrors = "none", varsIgnorePattern = "^_" }]
 "no-unused-expressions" = ["error", { allowShortCircuit = true, allowTernary = true }]
@@ -40,4 +40,5 @@ rules = {
   "no-async-promise-executor" = "off",
   "no-case-declarations" = "off",
   "no-useless-assignment" = "off",
+  "@typescript-eslint/no-explicit-any" = "off",
 }

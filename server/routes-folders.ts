@@ -1,5 +1,5 @@
 import { randomHex } from "./crypto";
-import { HttpError } from "./errors";
+import { errorMessage, HttpError } from "./errors";
 import { jsonResponse, readJson } from "./http";
 import { storedSceneRevision } from "./scenes";
 import {
@@ -70,12 +70,8 @@ export const handleFolderRoute = async ({
           );
         })
         .immediate();
-    } catch (error: any) {
-      if (
-        String(error?.message || "")
-          .toLowerCase()
-          .includes("unique")
-      ) {
+    } catch (error) {
+      if (errorMessage(error).toLowerCase().includes("unique")) {
         throw new HttpError(409, "FOLDER_EXISTS", "文件夹 ID 已存在");
       }
       throw error;

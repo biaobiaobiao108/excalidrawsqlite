@@ -72,7 +72,10 @@ describe("explicit cloud save snapshot", () => {
         name: "edited while loading",
         elements: [
           ...current.elements,
-          { ...image("new-edit"), type: "rectangle" } as any,
+          {
+            ...image("new-edit"),
+            type: "rectangle",
+          } as CloudSaveSnapshot["elements"][number],
         ],
         appState: { ...current.appState, viewBackgroundColor: "#ff0000" },
         files: { [fileId]: file(fileId) },

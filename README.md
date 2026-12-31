@@ -197,7 +197,7 @@ bun run start
 AUTH_PASSWORD=your-password bun run dev
 ```
 
-打开浏览器访问 `http://localhost:8080`，修改任意 `excalidraw-app` 或 `packages` 源码即可体验毫秒级增量重新编译并自动刷新。开发服务器默认监听 `0.0.0.0`，同一局域网内的设备可通过 `http://<本机局域网 IP>:8080` 访问；未设置 `AUTH_PASSWORD` 时网络内设备可免密访问，仅需本机访问时可设置 `HOST=127.0.0.1`。
+打开浏览器访问 `http://localhost:8080`，修改任意 `excalidraw-app` 或 `packages` 源码即可体验毫秒级增量重新编译并自动刷新。开发服务器默认只监听 `127.0.0.1`；需要局域网访问时显式设置 `HOST=0.0.0.0`，同一局域网设备可通过 `http://<本机局域网 IP>:8080` 访问。未设置 `AUTH_PASSWORD` 且监听非回环地址时服务会拒绝启动，除非显式设置 `ALLOW_ANONYMOUS=true`（见 `assertUnauthenticatedBindingAllowed`）。
 
 ---
 
@@ -212,7 +212,7 @@ AUTH_PASSWORD=your-password bun run dev
 | `ALLOW_ANONYMOUS`          | `false`             | **二选一** | 设为 `true` 时显式允许免密匿名直接访问；生产环境未设置密码时必须显式开启。                                                                                                                                                   |
 | `TRUST_PROXY`              | `false`             |     否     | 仅在应用端口被可信反向代理隔离保护时设为 `true`，用于识别 HTTPS 并下发 Secure Cookie。代理需覆盖 `X-Forwarded-For` 为实际客户端 IP，且应用端口不得允许不可信客户端直连；直连部署应保持 `false`，以防伪造转发头绕过登录限流。 |
 | `PORT`                     | `8080`              |     否     | 服务端监听端口。                                                                                                                                                                                                             |
-| `HOST`                     | `0.0.0.0`           |     否     | 服务监听地址。默认绑定所有网络接口；仅需本机访问时设置 `HOST=127.0.0.1`。 |
+| `HOST`                     | 开发 `127.0.0.1`，生产 `0.0.0.0` | 否 | 服务监听地址。未设置时开发模式监听 `127.0.0.1`，生产模式监听 `0.0.0.0`；Docker 镜像显式设为 `0.0.0.0`。 |
 | `DATA_DIR`                 | `./data`            |     否     | SQLite 数据库文件与图片附件存储目录。                                                                                                                                                                                        |
 | `AUTH_SESSION_TTL_MS`      | `604800000` (7 天)  |     否     | 登录会话在服务端与浏览器 Cookie 中的有效期（毫秒）。                                                                                                                                                                         |
 | `TRASH_RETENTION_DAYS`     | `30` (30 天)        |     否     | 回收站画板保留天数。设为 `0` 禁用自动清理；超期后自动物理删除并触发关联附件 GC，新库的空闲页由增量 auto-vacuum 按页回收（旧库需手动 `VACUUM` 才能立即缩小文件）。                                                                 |
@@ -220,6 +220,8 @@ AUTH_PASSWORD=your-password bun run dev
 | `MAX_SCENE_BODY_BYTES`     | `16777216` (16MB)   |     否     | 单个画板 JSON 数据最大请求体大小。                                                                                                                                                                                           |
 | `MAX_IN_FLIGHT_BODY_BYTES` | `67108864` (64MB)   |     否     | 所有并发请求体的聚合字节预算；不包含 JSON 解析后对象及运行时额外分配。若配置低于单请求上限，会自动提升到安全下限。启用 MCP 时，下限至少为两倍单画板请求上限，为工具内部 API 调用保留预算。                                   |
 | `MAX_BACKUP_BYTES`         | `134217728` (128MB) |     否     | 单次数据库快照或完整备份的原始内容大小上限。                                                                                                                                                                                 |
+| `CORS_ORIGIN`              | _无_                |     否     | 允许跨域携带凭证请求的 Origin，多个值以逗号分隔。未配置时只接受同源请求。                                                                                                                                                     |
+| `AUTH_ATTEMPTS_PER_WINDOW` | `5`                 |     否     | 每个客户端在 15 分钟窗口内的登录与 MCP 令牌验证尝试次数上限。                                                                                                                                                                       |
 
 构建版本标识统一通过 `BUILD_SHA` 注入（Docker 同名 build arg），不接受旧构建环境变量别名。默认静态产物目录仅为 `excalidraw-app/build`，自定义目录需显式指定 `STATIC_DIR`；不会再回退到旧的 `dist/build` 目录。损坏或缺失的修订号、图元数量、场景 JSON 会明确报错，不推测版本或返回空场景。
 

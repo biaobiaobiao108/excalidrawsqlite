@@ -1550,9 +1550,16 @@ describe("MCP drawing contracts", () => {
       }),
     ]);
     expect(updated.updatedCount).toBe(1);
-    const arrow = updated.elements.find((e) => e.id === "arrow1") as any;
-    expect(arrow.endBinding?.elementId).toBe("n3");
-    const endPointGlobalY = arrow.y + arrow.points[arrow.points.length - 1][1];
+    const arrow = updated.elements.find((e) => e.id === "arrow1") as
+      | {
+          endBinding?: { elementId?: string } | null;
+          y: number;
+          points: number[][];
+        }
+      | undefined;
+    expect(arrow?.endBinding?.elementId).toBe("n3");
+    const endPointGlobalY =
+      (arrow?.y ?? 0) + (arrow?.points[arrow.points.length - 1]?.[1] ?? 0);
     expect(endPointGlobalY).toBeGreaterThanOrEqual(180);
   });
 });

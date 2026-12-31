@@ -9,6 +9,7 @@ import type { ExcalidrawInitialDataState } from "@excalidraw/excalidraw/types";
 import { fetchCloudScene, type CloudSceneData } from "./cloudStorage";
 import { importFromLocalStorage } from "./localStorage";
 import { LocalData } from "./LocalData";
+import type { FileReferenceElement } from "./cloudSaveTypes";
 
 /**
  * Cloud scenes still mirror their attachments into IndexedDB (undo and offline
@@ -78,7 +79,7 @@ export const initializeScene = async (
   return { scene };
 };
 
-export const getCloudFileIds = (elements: readonly any[]) => {
+export const getCloudFileIds = (elements: readonly FileReferenceElement[]) => {
   const fileIds = new Set<FileId>();
   for (const element of elements) {
     if (
@@ -86,7 +87,7 @@ export const getCloudFileIds = (elements: readonly any[]) => {
       element.isDeleted !== true &&
       typeof element.fileId === "string"
     ) {
-      fileIds.add(element.fileId);
+      fileIds.add(element.fileId as FileId);
     }
   }
   return [...fileIds];

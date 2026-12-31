@@ -122,7 +122,13 @@ export const handleFileRoute = async ({
   if (pathname.startsWith("/api/files/") && req.method === "GET") {
     const id = getPathId(pathname, "/api/files/", "file");
     return await withStorageMutationLock(runtime, async () => {
-      const row = stmts.getFileById.get(id) as any;
+      const row = stmts.getFileById.get(id) as {
+        storage_path: string | null;
+        mime_type: string;
+        byte_size: number;
+        sha256: string;
+        created_at: number;
+      } | null;
       if (!row?.storage_path) {
         throw new HttpError(404, "FILE_NOT_FOUND", "文件不存在");
       }

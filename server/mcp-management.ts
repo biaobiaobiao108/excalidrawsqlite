@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { HttpError } from "./errors";
-import { getSceneSummary } from "./scenes";
+import { getSceneSummary, type SceneSummaryRow } from "./scenes";
 import { validateTags } from "./validation";
 import type { ServerRuntime } from "./types";
 import { mcpError } from "./mcp-response";
@@ -190,7 +190,9 @@ const metadataSchema = z.strictObject({
 });
 type ManageInput = z.infer<typeof metadataSchema>;
 function readSummary(runtime: ServerRuntime, id: string) {
-  const row = getPreparedStatements(runtime).getSceneSummaryById.get(id);
+  const row = getPreparedStatements(runtime).getSceneSummaryById.get(
+    id,
+  ) as SceneSummaryRow | null;
   if (!row) throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在");
   return getSceneSummary(row);
 }

@@ -10,6 +10,7 @@ import { createMcpRequestHandler } from "../../server/mcp";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
 import { createServerConfig } from "../../server/config";
+import type { McpData } from "./mcp-test-helpers";
 
 it("MCP supports folders, favorites, tags, safe trash and independent bounded batch management", async () => {
   const directory = path.join(
@@ -39,7 +40,7 @@ it("MCP supports folders, favorites, tags, safe trash and independent bounded ba
   );
   const call = async (name: string, args: Record<string, unknown>) => {
     const response = await client.callTool({ name, arguments: args });
-    const data = response.structuredContent as Record<string, any>;
+    const data = response.structuredContent as McpData;
     if (data.error?.recoverable === false) expect(response.isError).toBe(true);
     else expect(response.isError).not.toBe(true);
     expect(response.content).toHaveLength(1);
@@ -451,7 +452,7 @@ it("MCP supports folders, favorites, tags, safe trash and independent bounded ba
       .sort()
       .reverse()
       .concat(recentIds[0]!);
-    let recentCursor: string | undefined;
+    let recentCursor: string | null | undefined;
     const recentPageIds: string[] = [];
     for (let index = 0; index < 3; index++) {
       const recentPage = await call("list_boards", {

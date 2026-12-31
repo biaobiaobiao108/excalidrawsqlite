@@ -19,9 +19,9 @@
   background: var(--workspace-bg);
   color: var(--workspace-text);
   font-family: var(--ui-font, system-ui, sans-serif);
-  animation: workspace-page-enter var(--duration-page) var(--easing-standard) both;
+  animation: workspace-page-enter var(--duration-page) var(--easing-standard)
+    both;
 }
-
 
 html.dark .workspace-home,
 html.dark .workspace-dialog {
@@ -196,7 +196,8 @@ html.dark .workspace-dialog {
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color var(--duration-fast) var(--easing-standard),
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
     border-color var(--duration-fast) var(--easing-standard),
     transform var(--duration-press) var(--easing-standard);
 
@@ -228,7 +229,9 @@ html.dark .workspace-dialog {
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard),
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
     transform var(--duration-fast) var(--easing-standard);
 }
 
@@ -306,7 +309,10 @@ html.dark .workspace-dialog {
   background: transparent;
   color: var(--accent-danger);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard), opacity var(--duration-fast) var(--easing-standard);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard),
+    opacity var(--duration-fast) var(--easing-standard);
 
   svg {
     inline-size: 19px;
@@ -355,4 +361,3 @@ html.dark .workspace-dialog {
   font-weight: 400;
   line-height: 1;
 }
-

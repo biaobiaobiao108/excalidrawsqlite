@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 import { sha256Hex } from "./crypto";
 import { HttpError } from "./errors";
 import type { ServerRuntime } from "./types";
-import { getSceneSummary } from "./scenes";
+import { getSceneSummary, type SceneSummaryRow } from "./scenes";
 
 export const CREATE_REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_CREATE_REQUESTS = 10_000;
@@ -198,7 +198,7 @@ export const lookupMcpCreateReplay = (
         "此 idempotencyKey 已用于不同请求参数；请为新操作使用新 key",
       );
     }
-    const row = stmts.summary.get(record.scene_id) as any;
+    const row = stmts.summary.get(record.scene_id) as SceneSummaryRow | null;
     if (!row || row.deleted_at != null) {
       throw new HttpError(
         409,

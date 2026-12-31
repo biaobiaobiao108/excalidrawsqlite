@@ -1,10 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
+import type { ExcalidrawElement } from "../../packages/element/src/types";
 import {
   isInitializedImageElement,
   isLinearElement,
   isTextElement,
 } from "../../packages/element/src/typeChecks";
+
+const asElement = (value: unknown) => value as ExcalidrawElement;
 
 const element = (type: string, extra: Record<string, unknown> = {}) => ({
   id: `${type}-1`,
@@ -19,7 +22,7 @@ describe("element type checks", () => {
     ["arrow", false],
     ["image", false],
   ])("recognizes text elements (%s)", (type, expected) => {
-    expect(isTextElement(element(type) as any)).toBe(expected);
+    expect(isTextElement(asElement(element(type)))).toBe(expected);
   });
 
   it.each([
@@ -28,13 +31,15 @@ describe("element type checks", () => {
     ["rectangle", false],
     ["freedraw", false],
   ])("recognizes linear elements (%s)", (type, expected) => {
-    expect(isLinearElement(element(type) as any)).toBe(expected);
+    expect(isLinearElement(asElement(element(type)))).toBe(expected);
   });
 
   it("requires a file id for initialized images", () => {
-    expect(isInitializedImageElement(element("image") as any)).toBe(false);
+    expect(isInitializedImageElement(asElement(element("image")))).toBe(false);
     expect(
-      isInitializedImageElement(element("image", { fileId: "file-1" }) as any),
+      isInitializedImageElement(
+        asElement(element("image", { fileId: "file-1" })),
+      ),
     ).toBe(true);
     expect(isInitializedImageElement(null)).toBe(false);
   });

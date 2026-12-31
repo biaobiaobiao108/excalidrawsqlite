@@ -10,6 +10,7 @@ import { createServerConfig } from "../../server/config";
 import { createMcpRequestHandler } from "../../server/mcp";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
+import type { McpData } from "./mcp-test-helpers";
 
 test("drawing iterations return final positions, warn about overlaps and combine additions with updates", async () => {
   const directory = path.join(
@@ -41,7 +42,7 @@ test("drawing iterations return final positions, warn about overlaps and combine
     const response = await client.callTool({ name, arguments: args });
     expect(response.isError).not.toBe(true);
     expect(response.structuredContent).toMatchObject({ ok: true });
-    return response.structuredContent as Record<string, any>;
+    return response.structuredContent as McpData;
   };
   try {
     await client.connect(transport);
@@ -116,16 +117,14 @@ test("drawing iterations return final positions, warn about overlaps and combine
       boardId: created.boardId,
       view: "full",
     });
-    const movedBox = full.elements.find((element: any) => element.id === "a");
+    const movedBox = full.elements.find((element) => element.id === "a");
     expect(movedBox).toMatchObject({
       x: 300,
       y: 0,
       width: 100,
       height: 80,
     });
-    const label = full.elements.find(
-      (element: any) => element.id === "caption",
-    );
+    const label = full.elements.find((element) => element.id === "caption");
     expect(label).toBeDefined();
     const noop = await call("update_board", {
       boardId: created.boardId,
@@ -143,7 +142,7 @@ test("drawing iterations return final positions, warn about overlaps and combine
     });
     expect(
       copied.warnings.some(
-        (warning: any) =>
+        (warning) =>
           warning.code === "ELEMENT_OVERLAP" &&
           warning.elementId === copied.idMap.a,
       ),
@@ -166,9 +165,7 @@ test("drawing iterations return final positions, warn about overlaps and combine
       ],
     });
     expect(
-      combined.warnings.some(
-        (warning: any) => warning.code === "ELEMENT_OVERLAP",
-      ),
+      combined.warnings.some((warning) => warning.code === "ELEMENT_OVERLAP"),
     ).toBe(true);
     const read = await call("get_board", {
       boardId: created.boardId,

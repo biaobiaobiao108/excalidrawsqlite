@@ -1,4 +1,5 @@
-@use "../../packages/excalidraw/components/CommandPalette/palette-style" as palette;
+@use "../../packages/excalidraw/components/CommandPalette/palette-style" as
+  palette;
 
 .workspace-command-palette-dialog {
   @include palette.light-colors;
@@ -16,7 +17,9 @@
     background: var(--surface-elevated);
     box-shadow: var(--shadow-dialog);
     user-select: none;
-    transition: background-color var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard);
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      border-color var(--duration-fast) var(--easing-standard);
   }
 
   .workspace-dialog-form-content {
@@ -72,7 +75,8 @@
     gap: 0.5rem;
     margin-block-start: 0.65rem;
     padding-block-start: 0.55rem;
-    border-block-start: 1px solid var(--border-subtle, var(--color-gray-20, #e7e5dd));
+    border-block-start: 1px solid
+      var(--border-subtle, var(--color-gray-20, #e7e5dd));
     color: var(--text-tertiary, var(--color-gray-50, #727d76));
     font-size: 0.6875rem;
 
@@ -113,4 +117,3 @@ html.dark .workspace-command-palette-dialog,
     box-shadow: var(--shadow-dialog);
   }
 }
-

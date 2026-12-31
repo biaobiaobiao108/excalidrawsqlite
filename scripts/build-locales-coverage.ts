@@ -9,15 +9,19 @@ for await (const file of new Bun.Glob("*.json").scan({
 }
 
 const flatten = (
-  object: Record<string, any> = {},
-  result: Record<string, any> = {},
+  object: Record<string, unknown> = {},
+  result: Record<string, unknown> = {},
   extraKey = "",
 ) => {
   for (const key in object) {
     if (typeof object[key] !== "object" || object[key] === null) {
       result[extraKey + key] = object[key];
     } else {
-      flatten(object[key], result, `${extraKey}${key}.`);
+      flatten(
+        object[key] as Record<string, unknown>,
+        result,
+        `${extraKey}${key}.`,
+      );
     }
   }
   return result;

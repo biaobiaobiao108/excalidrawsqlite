@@ -1182,11 +1182,14 @@ describe("cloud persistence server", () => {
     const cookie = await authenticate(handler);
     const originalRun = runtime.db.run.bind(runtime.db);
     let sessionCleanupRuns = 0;
-    runtime.db.run = ((sql: string, bindings?: any) => {
+    runtime.db.run = ((
+      sql: string,
+      bindings?: Array<string | number | null>,
+    ) => {
       if (sql === "DELETE FROM sessions WHERE expires_at <= ?") {
         sessionCleanupRuns += 1;
       }
-      return originalRun(sql, bindings);
+      return bindings ? originalRun(sql, bindings) : originalRun(sql);
     }) as typeof runtime.db.run;
 
     const status = await request(handler, "/api/auth/status", {
@@ -3756,7 +3759,10 @@ describe("cloud persistence server", () => {
       .get(createdData.id) as { elements: string; element_count: number };
     const updatedElements = JSON.parse(updatedRow.elements);
     expect(updatedElements).toHaveLength(2);
-    expect(updatedElements.map((el: any) => el.id)).toEqual(["el_1", "el_4"]);
+    expect(updatedElements.map((el: { id: string }) => el.id)).toEqual([
+      "el_1",
+      "el_4",
+    ]);
     expect(updatedRow.element_count).toBe(2);
   });
 

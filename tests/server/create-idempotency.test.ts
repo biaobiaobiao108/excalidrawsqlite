@@ -54,7 +54,7 @@ describe("persistent create idempotency", () => {
       { type: "rectangle", x: 1, y: 2, width: 20, height: 10 },
       { id: "duplicate", type: "ellipse", x: 4, y: 5, width: 8, height: 9 },
       { id: "duplicate", type: "diamond", x: 7, y: 8, width: 10, height: 11 },
-    ] as any[];
+    ] as Array<Record<string, unknown>>;
     const createBody = () => {
       const appState = {};
       return {

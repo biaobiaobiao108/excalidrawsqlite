@@ -24,7 +24,7 @@ declare module "*.jpg" {
 }
 
 declare module "*.svg" {
-  const content: any;
+  const content: string;
   export default content;
 }
 
@@ -56,7 +56,7 @@ interface ImportMetaEnv {
   VITE_APP_DEBUG_ENABLE_TEXT_CONTAINER_BOUNDING_BOX?: string;
   PROD?: boolean | string;
   DEV?: boolean | string;
-  [key: string]: any;
+  [key: string]: string | boolean | undefined;
 }
 
 interface ImportMeta {

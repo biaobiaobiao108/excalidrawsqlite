@@ -137,21 +137,13 @@
   border-radius: 12px;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-card);
-  animation: workspace-card-enter var(--duration-page) var(--easing-standard) both;
-  transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard),
+  animation: workspace-card-enter var(--duration-page) var(--easing-standard)
+    both;
+  transition:
+    border-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard),
     transform var(--duration-fast) var(--easing-standard);
 }
-
-
-
-
-
-
-
-
-
-
-
 
 .board-card:hover {
   border-color: var(--border-strong);
@@ -193,7 +185,9 @@
   cursor: pointer;
   opacity: 0;
   transform: scale(0.94);
-  transition: opacity var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard),
+  transition:
+    opacity var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard),
     color var(--duration-fast) var(--easing-standard);
 
   svg {
@@ -430,7 +424,11 @@
 }
 
 .board-card-folder {
-  background: color-mix(in srgb, var(--folder-accent, #668f78) 14%, var(--surface-elevated));
+  background: color-mix(
+    in srgb,
+    var(--folder-accent, #668f78) 14%,
+    var(--surface-elevated)
+  );
   color: var(--text-secondary);
   gap: 0.22rem;
 
@@ -550,7 +548,10 @@
   color: var(--workspace-text);
   cursor: pointer;
   opacity: 0.85;
-  transition: color var(--duration-fast) var(--easing-standard), opacity var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    opacity var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
 
   svg {
     inline-size: 16px;
@@ -730,4 +731,3 @@ html.dark .board-card-actions {
     opacity: 1;
   }
 }
-

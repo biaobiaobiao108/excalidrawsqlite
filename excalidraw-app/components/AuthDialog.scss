@@ -93,7 +93,9 @@
     outline: none;
     background-color: var(--surface-panel, #f7f6f1);
     color: var(--text-primary, #1f2622);
-    transition: border-color var(--duration-fast) var(--easing-standard), box-shadow var(--duration-fast) var(--easing-standard),
+    transition:
+      border-color var(--duration-fast) var(--easing-standard),
+      box-shadow var(--duration-fast) var(--easing-standard),
       background-color var(--duration-fast) var(--easing-standard);
 
     &::placeholder {
@@ -128,7 +130,9 @@
     background: transparent;
     color: var(--text-secondary, #5d6861);
     cursor: pointer;
-    transition: color var(--duration-fast) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard);
+    transition:
+      color var(--duration-fast) var(--easing-standard),
+      background-color var(--duration-fast) var(--easing-standard);
 
     &:hover {
       color: var(--brand-primary, #315f4c);
@@ -194,7 +198,9 @@
     font-weight: 600;
     cursor: pointer;
     box-shadow: var(--shadow-brand);
-    transition: background-color var(--duration-fast) var(--easing-standard), transform var(--duration-press) var(--easing-standard),
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      transform var(--duration-press) var(--easing-standard),
       box-shadow var(--duration-fast) var(--easing-standard);
 
     &:hover:not(:disabled) {
@@ -242,7 +248,8 @@
 }
 
 .is-shaking {
-  animation: auth-dialog-shake var(--duration-page) cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: auth-dialog-shake var(--duration-page)
+    cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -330,4 +337,3 @@ html.dark .auth-dialog,
     }
   }
 }
-

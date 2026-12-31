@@ -11,6 +11,28 @@ import {
 
 import type { ServerRuntime } from "./types";
 
+export type SceneSummaryRow = {
+  id: string;
+  name: string;
+  created_at: number;
+  updated_at: number;
+  revision: unknown;
+  size?: unknown;
+  element_count: unknown;
+  tags_json: unknown;
+  is_favorite: unknown;
+  folder_id: string | null;
+  folder_name?: string | null;
+  last_opened_at: number | null;
+  thumbnail_file_id: string | null;
+  deleted_at: number | null;
+};
+
+export type StoredSceneRow = SceneSummaryRow & {
+  elements: unknown;
+  app_state: unknown;
+};
+
 const storedInteger = (value: unknown, minimum: number): number => {
   if (
     typeof value !== "number" ||
@@ -24,7 +46,7 @@ const storedInteger = (value: unknown, minimum: number): number => {
 
 export const storedSceneRevision = (value: unknown) => storedInteger(value, 1);
 
-const parseSceneJson = (value: unknown): any => {
+const parseSceneJson = (value: unknown): unknown => {
   try {
     if (typeof value !== "string") {
       throw new Error("Missing stored JSON");
@@ -50,10 +72,10 @@ export const parseStoredAppState = (
   if (!appState || typeof appState !== "object" || Array.isArray(appState)) {
     throw new HttpError(500, "CORRUPT_SCENE", "画板数据损坏");
   }
-  return appState;
+  return appState as Record<string, unknown>;
 };
 
-export const parseStoredScene = (row: any) => {
+export const parseStoredScene = (row: StoredSceneRow) => {
   try {
     const elements = parseStoredElements(row.elements);
     const appState = parseStoredAppState(row.app_state);
@@ -77,7 +99,7 @@ export const parseStoredScene = (row: any) => {
   }
 };
 
-export const getSceneSummary = (row: any) => ({
+export const getSceneSummary = (row: SceneSummaryRow) => ({
   id: row.id,
   name: row.name,
   created_at: row.created_at,
@@ -121,14 +143,23 @@ const assertFolderExists = (
   }
 };
 
+export type ExistingSceneMetadata = {
+  name: unknown;
+  tags_json: unknown;
+  is_favorite: unknown;
+  folder_id: string | null;
+};
+
 export const parseSceneMetadata = (
   runtime: ServerRuntime,
   body: Record<string, unknown>,
-  existing?: any,
+  existing?: ExistingSceneMetadata | null,
 ) => {
   const name = hasOwn(body, "name")
     ? validateName(body.name)
-    : existing?.name || "未命名白板";
+    : typeof existing?.name === "string" && existing.name
+      ? existing.name
+      : "未命名白板";
   const tags = hasOwn(body, "tags")
     ? validateTags(body.tags)
     : existing

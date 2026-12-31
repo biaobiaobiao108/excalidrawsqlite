@@ -119,10 +119,10 @@ export async function buildFrontend(options: BuildOptions = {}) {
     }
   }
   // 3. Sass compiler plugin for .scss files
-  const sassPlugin = {
+  const sassPlugin: Bun.BunPlugin = {
     name: "bun-sass-plugin",
-    setup(build: any) {
-      build.onLoad({ filter: /\.scss$/ }, async (args: any) => {
+    setup(build) {
+      build.onLoad({ filter: /\.scss$/ }, async (args) => {
         const result = sass.compile(args.path, {
           loadPaths: [
             path.dirname(args.path),
@@ -139,10 +139,10 @@ export async function buildFrontend(options: BuildOptions = {}) {
   };
 
   // 4. HTML preprocessor plugin
-  const htmlPlugin = {
+  const htmlPlugin: Bun.BunPlugin = {
     name: "bun-html-plugin",
-    setup(build: any) {
-      build.onLoad({ filter: /\.html$/ }, async (args: any) => {
+    setup(build) {
+      build.onLoad({ filter: /\.html$/ }, async (args) => {
         let content = await Bun.file(args.path).text();
 
         content = content.replace(/<%\s*if[\s\S]*?%>/g, "");

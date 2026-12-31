@@ -16,6 +16,7 @@ import { createMcpRequestHandler } from "../../server/mcp";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
 import { createServerConfig } from "../../server/config";
+import type { McpData } from "./mcp-test-helpers";
 
 test("compact reading preserves labels, geometry and connections without paint/editor noise", () => {
   const { elements } = createDrawingBatch(
@@ -126,7 +127,7 @@ test("default compact reads filter folded labels, paginate semantic objects and 
     const response = await client.callTool({ name, arguments: args });
     expect(response.isError).not.toBe(true);
     expect(response.structuredContent).toMatchObject({ ok: true });
-    return response.structuredContent as Record<string, any>;
+    return response.structuredContent as McpData;
   };
   try {
     await client.connect(transport);
@@ -175,7 +176,7 @@ test("default compact reads filter folded labels, paginate semantic objects and 
       truncated: false,
       pointCoordinateSystem: "relative",
     });
-    expect(compact.elements.map((element: any) => element.id)).toEqual([
+    expect(compact.elements.map((element) => element.id)).toEqual([
       "a",
       "b",
       "edge",
@@ -217,7 +218,7 @@ test("default compact reads filter folded labels, paginate semantic objects and 
       query: "待办",
       type: "rectangle",
     });
-    expect(searched.elements.map((element: any) => element.id)).toEqual(["a"]);
+    expect(searched.elements.map((element) => element.id)).toEqual(["a"]);
     const first = await call("get_board", {
       boardId: created.boardId,
       view: "compact",
@@ -234,10 +235,7 @@ test("default compact reads filter folded labels, paginate semantic objects and 
       boardId: created.boardId,
       offset: first.nextOffset,
     });
-    expect(next.elements.map((element: any) => element.id)).toEqual([
-      "b",
-      "edge",
-    ]);
+    expect(next.elements.map((element) => element.id)).toEqual(["b", "edge"]);
     const batch = await call("get_boards_batch", {
       boardIds: [created.boardId],
       maxChars: 1000,
@@ -274,12 +272,10 @@ test("default compact reads filter folded labels, paginate semantic objects and 
       view: "full",
     });
     expect(
-      targetRead.elements.find((element: any) => element.id === copied.idMap.a),
+      targetRead.elements.find((element) => element.id === copied.idMap.a),
     ).toMatchObject({ x: 40, y: 50 });
     expect(
-      targetRead.elements.find(
-        (element: any) => element.id === copied.idMap.edge,
-      ),
+      targetRead.elements.find((element) => element.id === copied.idMap.edge),
     ).toMatchObject({
       startBinding: { elementId: copied.idMap.a },
       endBinding: null,

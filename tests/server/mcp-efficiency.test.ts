@@ -10,6 +10,7 @@ import { createMcpRequestHandler } from "../../server/mcp";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
 import { createServerConfig } from "../../server/config";
+import type { McpData } from "./mcp-test-helpers";
 
 it("keeps normal receipts small, exposes IDs on demand and persists semantic diagrams once", async () => {
   const directory = path.join(
@@ -46,7 +47,7 @@ it("keeps normal receipts small, exposes IDs on demand and persists semantic dia
     const response = await client.callTool({ name, arguments: args });
     expect(response.isError, JSON.stringify(response)).not.toBe(true);
     expect(response.structuredContent).toHaveProperty("ok", true);
-    return response.structuredContent as Record<string, any>;
+    return response.structuredContent as McpData;
   };
   try {
     await client.connect(transport);

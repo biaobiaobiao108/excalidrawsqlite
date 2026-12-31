@@ -12,7 +12,7 @@ const createRuntimeStub = () => {
       run: (sql: string) => calls.push(sql),
       close: () => calls.push("close"),
     },
-  } as any;
+  } as unknown as Parameters<typeof shutdownServer>[0]["runtime"];
   return { calls, runtime };
 };
 

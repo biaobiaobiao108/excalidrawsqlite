@@ -101,7 +101,7 @@ const saveDataStateToLocalStorage = (
     if (localStorageQuotaExceeded) {
       appJotaiStore.set(localStorageQuotaExceededAtom, false);
     }
-  } catch (error: any) {
+  } catch (error) {
     // Unable to access window.localStorage
     console.error(error);
     if (isQuotaExceededError(error) && !localStorageQuotaExceeded) {
@@ -110,7 +110,7 @@ const saveDataStateToLocalStorage = (
   }
 };
 
-const isQuotaExceededError = (error: any) => {
+const isQuotaExceededError = (error: unknown) => {
   return error instanceof DOMException && error.name === "QuotaExceededError";
 };
 
@@ -208,7 +208,7 @@ export class LocalData {
           try {
             await set(id, fileData, filesStore);
             savedFiles.set(id, fileData);
-          } catch (error: any) {
+          } catch (error) {
             console.error(error);
             erroredFiles.set(id, fileData);
           }

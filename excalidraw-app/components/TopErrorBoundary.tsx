@@ -8,7 +8,7 @@ interface TopErrorBoundaryState {
 }
 
 export class TopErrorBoundary extends React.Component<
-  any,
+  { children?: React.ReactNode },
   TopErrorBoundaryState
 > {
   state: TopErrorBoundaryState = {
@@ -21,12 +21,12 @@ export class TopErrorBoundary extends React.Component<
   }
 
   componentDidCatch(_error: Error) {
-    const _localStorage: any = {};
+    const _localStorage: Record<string, unknown> = {};
     try {
       for (const [key, value] of Object.entries({ ...localStorage })) {
         try {
           _localStorage[key] = JSON.parse(value);
-        } catch (error: any) {
+        } catch {
           _localStorage[key] = value;
         }
       }
@@ -68,7 +68,7 @@ export class TopErrorBoundary extends React.Component<
                     try {
                       localStorage.clear();
                       window.location.reload();
-                    } catch (error: any) {
+                    } catch (error) {
                       console.error(error);
                     }
                   }}

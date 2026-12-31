@@ -55,6 +55,8 @@ import {
   fetchCloudFiles,
   createCloudScene,
   markCloudSceneOpened,
+  getCloudErrorStatus,
+  getErrorMessage,
 } from "./data/cloudStorage";
 
 import type { CloudSceneData } from "./data/cloudStorage";
@@ -97,6 +99,7 @@ import {
   subscribeCloudTabSync,
   type CloudDraftSummary,
   type CloudSaveStatus,
+  type FileReferenceElement,
 } from "./data/cloudSync";
 
 import type { CloudSaveSnapshot } from "./data/cloudSync";
@@ -378,8 +381,8 @@ const ExcalidrawWrapper = (props: {
   const openOtherDrafts = useCallback(async () => {
     try {
       setShowOtherDrafts((await refreshOtherDrafts()).length > 0);
-    } catch (error: any) {
-      setErrorMessage(error?.message || "读取本地草稿列表失败");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error, "读取本地草稿列表失败"));
     }
   }, [refreshOtherDrafts, setErrorMessage]);
 
@@ -418,7 +421,7 @@ const ExcalidrawWrapper = (props: {
 
   const loadCloudFilesIntoScene = useCallback(
     async (
-      elements: readonly any[],
+      elements: readonly FileReferenceElement[],
       sceneId?: string,
       loadId = editorSession.getApplyGeneration(),
       revalidate = true,
@@ -477,7 +480,7 @@ const ExcalidrawWrapper = (props: {
           ),
         ]);
         clearObsoleteLocalFiles(sceneFileIds);
-      } catch (error: any) {
+      } catch (error) {
         const isStale = Boolean(
           (sceneId &&
             editorSession.getSceneId() &&
@@ -487,7 +490,7 @@ const ExcalidrawWrapper = (props: {
         if (
           !isStale &&
           !loadController.signal.aborted &&
-          error?.status === 401
+          getCloudErrorStatus(error) === 401
         ) {
           const blockedSceneId = sceneId || editorSession.getSceneId();
           if (blockedSceneId) {
@@ -533,7 +536,7 @@ const ExcalidrawWrapper = (props: {
         gridSize: appState.gridSize,
       };
       const persistedElements = elements.filter(
-        (element: any) => element?.isDeleted !== true,
+        (element) => !element.isDeleted,
       );
       const signature = getCloudPersistenceSignature(
         name,
@@ -734,9 +737,7 @@ const ExcalidrawWrapper = (props: {
       const { baselineSignature, hasChanges } = getCloudSceneLoadSignatures(
         {
           name: cloudData.name,
-          elements: elements.filter(
-            (element: any) => element?.isDeleted !== true,
-          ),
+          elements: elements.filter((element) => !element.isDeleted),
           appState: {
             viewBackgroundColor: restoredAppState.viewBackgroundColor,
             gridSize: restoredAppState.gridSize,
@@ -748,9 +749,7 @@ const ExcalidrawWrapper = (props: {
         },
         {
           name: excalidrawAPI.getName() || "未命名白板",
-          elements: currentElements.filter(
-            (element: any) => element?.isDeleted !== true,
-          ),
+          elements: currentElements.filter((element) => !element.isDeleted),
           appState: {
             viewBackgroundColor: currentAppState.viewBackgroundColor,
             gridSize: currentAppState.gridSize,
@@ -887,9 +886,9 @@ const ExcalidrawWrapper = (props: {
         return true;
       }
       return false;
-    } catch (error: any) {
+    } catch (error) {
       setCloudSaveStatus("error");
-      setErrorMessage(error?.message || "保存云端画板失败");
+      setErrorMessage(getErrorMessage(error, "保存云端画板失败"));
       return false;
     }
   }, [
@@ -930,8 +929,11 @@ const ExcalidrawWrapper = (props: {
             );
             cloudSaveQueue.resumePending();
             return;
-          } catch (error: any) {
-            if (error?.status !== 400 && error?.status !== 404) {
+          } catch (error) {
+            if (
+              getCloudErrorStatus(error) !== 400 &&
+              getCloudErrorStatus(error) !== 404
+            ) {
               throw error;
             }
             editorSession.setBootstrapError("画板不存在或已删除");
@@ -966,12 +968,12 @@ const ExcalidrawWrapper = (props: {
         await loadSelectedCloudScene(scene.id);
         cloudSaveQueue.resumePending();
       })
-      .catch((error: any) => {
-        if (error?.status === 401) {
+      .catch((error: unknown) => {
+        if (getCloudErrorStatus(error) === 401) {
           setIsAuthOpen(true);
         } else {
           editorSession.setBootstrapError(
-            error?.message || "初始化云端画板失败",
+            getErrorMessage(error, "初始化云端画板失败"),
           );
         }
       });
@@ -1007,11 +1009,11 @@ const ExcalidrawWrapper = (props: {
           page.items[0] || (await createCloudScene({ name: "我的画板" }));
         await loadSelectedCloudScene(nextScene.id);
         cloudSaveQueue.resumePending();
-      } catch (error: any) {
-        if (error?.status === 401) {
+      } catch (error) {
+        if (getCloudErrorStatus(error) === 401) {
           setIsAuthOpen(true);
         } else {
-          setErrorMessage(error?.message || "删除画板后切换失败");
+          setErrorMessage(getErrorMessage(error, "删除画板后切换失败"));
         }
       }
     },
@@ -1048,15 +1050,15 @@ const ExcalidrawWrapper = (props: {
           cloudSaveQueue.resolveConflict(sceneId, remote.revision, keepLocal);
         }
         editorSession.resolveConflict(cloudConflict.sceneId);
-      } catch (error: any) {
-        if (error?.status === 401) {
+      } catch (error) {
+        if (getCloudErrorStatus(error) === 401) {
           authSceneIdsRef.current.add(cloudConflict.sceneId);
           setIsAuthOpen(true);
-        } else if (error?.status === 404) {
+        } else if (getCloudErrorStatus(error) === 404) {
           void handleSceneDeleted(cloudConflict.sceneId);
           editorSession.resolveConflict(cloudConflict.sceneId);
         } else {
-          setErrorMessage(error?.message || "处理云端冲突失败");
+          setErrorMessage(getErrorMessage(error, "处理云端冲突失败"));
         }
       } finally {
         editorSession.setResolvingConflict(false);
@@ -1108,8 +1110,8 @@ const ExcalidrawWrapper = (props: {
         await cloudSaveQueue.forgetOtherDraft(otherDraft!, draft);
         await refreshOtherDrafts();
       }
-    } catch (error: any) {
-      setErrorMessage(error?.message || "恢复本地草稿失败");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error, "恢复本地草稿失败"));
     } finally {
       editorSession.finishRecovery();
     }
@@ -1162,15 +1164,15 @@ const ExcalidrawWrapper = (props: {
       }
       refreshing = true;
       void loadSelectedCloudScene(sceneId, false)
-        .catch((error: any) => {
+        .catch((error: unknown) => {
           if (!isCurrent()) return;
-          if (error?.status === 401) {
+          if (getCloudErrorStatus(error) === 401) {
             authSceneIdsRef.current.add(sceneId);
             setIsAuthOpen(true);
-          } else if (error?.status === 404) {
+          } else if (getCloudErrorStatus(error) === 404) {
             void handleSceneDeleted(sceneId);
           } else {
-            setErrorMessage(error?.message || "同步远端画板失败");
+            setErrorMessage(getErrorMessage(error, "同步远端画板失败"));
           }
         })
         .finally(() => {
@@ -1616,8 +1618,10 @@ const ExcalidrawWrapper = (props: {
                           await cloudSaveQueue.forgetOtherDraft(otherDraft);
                           setShowOtherDrafts(false);
                           await refreshOtherDrafts();
-                        } catch (error: any) {
-                          setErrorMessage(error?.message || "丢弃草稿失败");
+                        } catch (error) {
+                          setErrorMessage(
+                            getErrorMessage(error, "丢弃草稿失败"),
+                          );
                         }
                       }
                     : undefined

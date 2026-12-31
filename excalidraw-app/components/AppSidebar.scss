@@ -2,7 +2,7 @@
 .excalidraw {
   .sidebar {
     background-color: var(--surface-sidebar, var(--sidebar-bg-color, #f4f2ec));
-    border-inline-start: 1px solid var(--border-subtle, var(--sidebar-border-color, #e7e5dd));
+    border-inline-start: 1px solid
+      var(--border-subtle, var(--sidebar-border-color, #e7e5dd));
   }
 }
-

@@ -15,6 +15,7 @@ import {
 } from "../../server/mcp-drawing";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
+import type { McpData } from "./mcp-test-helpers";
 
 const fixture = (trashRetentionDays = "7") => {
   const directory = path.join(
@@ -142,7 +143,7 @@ test("MCP input reports unsupported images, refuses copying them and preserves t
     const response = await client.callTool({ name, arguments: args });
     expect(response.isError).not.toBe(true);
     expect(response.structuredContent).toMatchObject({ ok: true });
-    return response.structuredContent as Record<string, any>;
+    return response.structuredContent as McpData;
   };
   try {
     const shape = createDrawingBatch([
@@ -183,7 +184,7 @@ test("MCP input reports unsupported images, refuses copying them and preserves t
     await client.connect(transport);
     const input = await call("get_board", { boardId: board.id, view: "input" });
     expect(input.elementCount).toBe(2);
-    expect(input.elements.map((element: any) => element.id)).toEqual(["shape"]);
+    expect(input.elements.map((element) => element.id)).toEqual(["shape"]);
     expect(input.unsupportedElementIds).toEqual(["image"]);
     expect(input.warnings).toContainEqual(
       expect.objectContaining({
@@ -218,13 +219,11 @@ test("MCP input reports unsupported images, refuses copying them and preserves t
       view: "full",
     });
     expect(updated.elementCount).toBe(3);
-    expect(
-      updated.elements.find((element: any) => element.id === "image"),
-    ).toEqual(
-      unchanged.elements.find((element: any) => element.id === "image"),
+    expect(updated.elements.find((element) => element.id === "image")).toEqual(
+      unchanged.elements.find((element) => element.id === "image"),
     );
     expect(
-      updated.elements.find((element: any) => element.id === "shape"),
+      updated.elements.find((element) => element.id === "shape"),
     ).toMatchObject({ x: 30 });
   } finally {
     await client.close();

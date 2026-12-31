@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { errorCode } from "./errors";
+
 import type { ServerRuntime } from "./types";
 import { PROJECT_ROOT } from "./paths";
 
@@ -108,8 +110,8 @@ export const buildStaticPath = (staticDir: string, pathname: string) => {
     ) {
       return null;
     }
-  } catch (error: any) {
-    if (error?.code !== "ENOENT") {
+  } catch (error) {
+    if (errorCode(error) !== "ENOENT") {
       return null;
     }
   }

@@ -6,7 +6,7 @@ import { Database } from "bun:sqlite";
 import { fileExists, getFilePath, withStorageMutationLock } from "./files";
 import { BACKUP_STAGING_DIR_PREFIX } from "./config";
 import { randomHex } from "./crypto";
-import { HttpError } from "./errors";
+import { errorCode, HttpError } from "./errors";
 
 import type { ServerRuntime } from "./types";
 
@@ -308,8 +308,8 @@ const stageAttachments = async (
           const target = path.join(stageDir, row.id);
           try {
             await fs.promises.link(source, target);
-          } catch (error: any) {
-            if (error?.code !== "EEXIST") {
+          } catch (error) {
+            if (errorCode(error) !== "EEXIST") {
               // Preserve a consistent snapshot on filesystems without hard links.
               await fs.promises.copyFile(source, target);
             }

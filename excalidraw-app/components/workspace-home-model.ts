@@ -1,5 +1,5 @@
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
-import type { FileId } from "@excalidraw/element/types";
+import { isInitializedImageElement } from "@excalidraw/element";
 
 import {
   CLOUD_SCENE_BATCH_SIZE,
@@ -130,13 +130,9 @@ export const migrateLocalScene =
     const fileIds = [
       ...new Set(
         restoredElements
-          .filter(
-            (element) =>
-              element.type === "image" &&
-              !element.isDeleted &&
-              typeof (element as any).fileId === "string",
-          )
-          .map((element) => (element as any).fileId as FileId),
+          .filter((element) => !element.isDeleted)
+          .filter(isInitializedImageElement)
+          .map((element) => element.fileId),
       ),
     ];
     const files: BinaryFiles = {};

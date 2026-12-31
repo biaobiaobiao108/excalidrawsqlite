@@ -47,8 +47,11 @@ html.dark .custom-select {
   font-size: 0.75rem;
   line-height: 1.35;
   text-align: start;
-  transition: border-color var(--duration-fast) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard),
-    box-shadow var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
+  transition:
+    border-color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard),
+    color var(--duration-fast) var(--easing-standard);
 }
 
 .custom-select__trigger:hover {
@@ -122,7 +125,8 @@ html.dark .custom-select {
   border-radius: 10px;
   background: var(--custom-select-bg);
   box-shadow: var(--shadow-overlay);
-  animation: custom-select-menu-enter var(--duration-fast) var(--easing-standard) both;
+  animation: custom-select-menu-enter var(--duration-fast)
+    var(--easing-standard) both;
 }
 
 html.dark .custom-select__menu {
@@ -262,4 +266,3 @@ html.dark .custom-select__menu {
     transform: translateY(3px);
   }
 }
-

@@ -1,5 +1,5 @@
 import { randomHex, sha256Hex } from "./crypto";
-import { HttpError } from "./errors";
+import { errorMessage, HttpError } from "./errors";
 import {
   findCreateReplay,
   isMcpCreateSession,
@@ -22,6 +22,8 @@ import {
   parseStoredScene,
   sanitizeSceneElements,
   storedSceneRevision,
+  type SceneSummaryRow,
+  type StoredSceneRow,
 } from "./scenes";
 import {
   getPathId,
@@ -124,7 +126,9 @@ export const handleSceneRoute = async ({
             .transaction(() => {
               const replayId = findCreateReplay(runtime.db, createRequest, now);
               if (!replayId) return;
-              const row = stmts.getSceneSummaryById.get(replayId) as any;
+              const row = stmts.getSceneSummaryById.get(
+                replayId,
+              ) as SceneSummaryRow | null;
               if (!row || row.deleted_at != null)
                 throw new HttpError(
                   409,
@@ -143,7 +147,9 @@ export const handleSceneRoute = async ({
               // Another process may have committed while file I/O yielded.
               const replayId = findCreateReplay(runtime.db, createRequest, now);
               if (replayId) {
-                const row = stmts.getSceneSummaryById.get(replayId) as any;
+                const row = stmts.getSceneSummaryById.get(
+                  replayId,
+                ) as SceneSummaryRow | null;
                 if (!row || row.deleted_at != null)
                   throw new HttpError(
                     409,
@@ -187,12 +193,8 @@ export const handleSceneRoute = async ({
               recordCreateRequest(runtime.db, createRequest, id, now);
           });
           transaction.immediate();
-        } catch (error: any) {
-          if (
-            String(error?.message || "")
-              .toLowerCase()
-              .includes("unique")
-          ) {
+        } catch (error) {
+          if (errorMessage(error).toLowerCase().includes("unique")) {
             throw new HttpError(409, "SCENE_EXISTS", "画板 ID 已存在");
           }
           throw error;
@@ -230,6 +232,7 @@ export const handleSceneRoute = async ({
         folder_id: storedFolderId,
         last_opened_at: null,
         thumbnail_file_id: null,
+        deleted_at: null,
       }),
       201,
     );
@@ -294,7 +297,7 @@ export const handleSceneRoute = async ({
       "/api/scenes/",
       "scene",
     );
-    const row = stmts.getSceneSummaryById.get(id);
+    const row = stmts.getSceneSummaryById.get(id) as SceneSummaryRow | null;
     if (!row) {
       throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在");
     }
@@ -334,7 +337,7 @@ export const handleSceneRoute = async ({
       ) {
         return { etag, row: null };
       }
-      const row = stmts.getSceneRawById.get(id);
+      const row = stmts.getSceneRawById.get(id) as StoredSceneRow | null;
       if (!row) {
         throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在或已删除");
       }
@@ -431,7 +434,9 @@ export const handleSceneRoute = async ({
       tagsUnchanged
     ) {
       return jsonResponse(runtime, req, {
-        ...getSceneSummary(stmts.getSceneSummaryById.get(id)),
+        ...getSceneSummary(
+          stmts.getSceneSummaryById.get(id) as SceneSummaryRow,
+        ),
         noop: true,
       });
     }
@@ -490,7 +495,7 @@ export const handleSceneRoute = async ({
       return true;
     });
     const changed = transaction.immediate();
-    const updated = stmts.getSceneSummaryById.get(id);
+    const updated = stmts.getSceneSummaryById.get(id) as SceneSummaryRow;
     if (!changed) {
       return jsonResponse(runtime, req, {
         ...getSceneSummary(updated),
@@ -516,7 +521,7 @@ export const handleSceneRoute = async ({
         runtime.bodyMemoryBudget,
       ),
     );
-    const existing = stmts.getSceneRawById.get(id) as any;
+    const existing = stmts.getSceneRawById.get(id) as StoredSceneRow | null;
     if (!existing) {
       throw new HttpError(404, "SCENE_NOT_FOUND", "画板不存在或已删除");
     }
@@ -683,7 +688,9 @@ export const handleSceneRoute = async ({
     );
     if (replaySceneId) {
       return jsonResponse(runtime, req, {
-        ...getSceneSummary(stmts.getSceneSummaryById.get(id)),
+        ...getSceneSummary(
+          stmts.getSceneSummaryById.get(id) as SceneSummaryRow,
+        ),
         idempotentReplay: true,
       });
     }

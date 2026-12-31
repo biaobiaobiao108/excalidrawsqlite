@@ -21,6 +21,18 @@ export class CloudApiError extends Error {
   }
 }
 
+export const getCloudErrorStatus = (error: unknown): number | undefined =>
+  error instanceof CloudApiError ? error.status : undefined;
+
+export const getCloudErrorCode = (error: unknown): string | undefined =>
+  error instanceof CloudApiError ? error.code : undefined;
+
+export const getErrorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
+
+export const isAbortError = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === "AbortError";
+
 const parseRetryAfterMs = (value: string | null) => {
   if (!value) return undefined;
   const seconds = Number(value);
@@ -102,7 +114,7 @@ export const fetchWithTimeout = async (
                 value.apply(target, args),
                 timeoutPromise,
               ]);
-            } catch (error: any) {
+            } catch (error) {
               if (callerSignal?.aborted) {
                 throw createAbortError();
               }
@@ -112,7 +124,7 @@ export const fetchWithTimeout = async (
               ) {
                 throw error;
               }
-              if (timedOut || error?.name === "AbortError") {
+              if (timedOut || isAbortError(error)) {
                 throw new CloudApiError(
                   `${fallback}（请求超时）`,
                   0,
@@ -128,7 +140,7 @@ export const fetchWithTimeout = async (
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     clearTimeoutIfNeeded();
     if (callerSignal?.aborted) {
       throw createAbortError();
@@ -136,7 +148,7 @@ export const fetchWithTimeout = async (
     if (error instanceof CloudApiError && error.code === "NETWORK_TIMEOUT") {
       throw error;
     }
-    if (timedOut || error?.name === "AbortError") {
+    if (timedOut || isAbortError(error)) {
       throw new CloudApiError(`${fallback}（请求超时）`, 0, "NETWORK_TIMEOUT");
     }
     throw new CloudApiError(fallback, 0, "NETWORK_ERROR");

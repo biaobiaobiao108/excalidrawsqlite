@@ -28,7 +28,8 @@
 
 .workspace-dialog::backdrop {
   background: rgba(34, 41, 36, 0.22);
-  animation: workspace-dialog-backdrop-enter var(--duration-enter) var(--easing-standard) both;
+  animation: workspace-dialog-backdrop-enter var(--duration-enter)
+    var(--easing-standard) both;
 }
 
 .workspace-dialog-content-shell {
@@ -45,7 +46,8 @@
   border-radius: 16px;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-dialog);
-  animation: workspace-dialog-enter var(--duration-enter) var(--easing-standard) both;
+  animation: workspace-dialog-enter var(--duration-enter) var(--easing-standard)
+    both;
 }
 
 .folder-dialog .workspace-dialog-content-shell {
@@ -163,7 +165,9 @@
   background: transparent;
   color: var(--workspace-muted);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--easing-standard), background-color var(--duration-fast) var(--easing-standard);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard);
 }
 
 .folder-icon-options button svg {
@@ -371,4 +375,3 @@
     display: none;
   }
 }
-

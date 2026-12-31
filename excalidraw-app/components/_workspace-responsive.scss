@@ -35,7 +35,6 @@
   .workspace-main {
     padding-inline: 1.4rem;
   }
-
 }
 
 @media (max-width: 720px) {
@@ -107,11 +106,7 @@
     border-inline-end: 0;
     border-block-end: 1px solid var(--workspace-border);
     background: var(--workspace-sidebar);
-    background: color-mix(
-      in srgb,
-      var(--workspace-sidebar) 97%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--workspace-sidebar) 97%, transparent);
     backdrop-filter: blur(14px);
   }
 
@@ -245,8 +240,10 @@
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
-    transition: grid-template-rows var(--duration-enter) var(--easing-standard),
-      opacity var(--duration-fast) var(--easing-standard), visibility 0s linear var(--duration-enter);
+    transition:
+      grid-template-rows var(--duration-enter) var(--easing-standard),
+      opacity var(--duration-fast) var(--easing-standard),
+      visibility 0s linear var(--duration-enter);
   }
 
   .folder-panel.is-open {
@@ -254,8 +251,10 @@
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
-    transition: grid-template-rows var(--duration-enter) var(--easing-standard),
-      opacity var(--duration-fast) var(--easing-standard), visibility 0s;
+    transition:
+      grid-template-rows var(--duration-enter) var(--easing-standard),
+      opacity var(--duration-fast) var(--easing-standard),
+      visibility 0s;
   }
 
   .folder-panel-content {
@@ -465,7 +464,8 @@
 }
 
 .excalidraw-app {
-  animation: editor-screen-enter var(--duration-page) var(--easing-standard) both;
+  animation: editor-screen-enter var(--duration-page) var(--easing-standard)
+    both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -531,4 +531,3 @@
     transform: translateY(4px);
   }
 }
-

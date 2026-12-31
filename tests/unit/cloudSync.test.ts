@@ -9,6 +9,20 @@ import {
   type CloudSaveSnapshot,
 } from "../../excalidraw-app/data/cloudSync";
 import { CloudApiError } from "../../excalidraw-app/data/cloudStorage";
+import type { FileId } from "@excalidraw/element/types";
+import type { BinaryFileData } from "@excalidraw/excalidraw/types";
+
+const asFileData = (value: {
+  id: string;
+  mimeType: BinaryFileData["mimeType"];
+  created: number;
+  dataURL: string;
+  version?: number;
+}): BinaryFileData => ({
+  ...value,
+  id: value.id as FileId,
+  dataURL: value.dataURL as BinaryFileData["dataURL"],
+});
 
 const snapshot = (name: string): CloudSaveSnapshot => ({
   sceneId: "scene",
@@ -68,19 +82,19 @@ describe("cloud save queue", () => {
       elements: [image],
       appState: { viewBackgroundColor: "#ffffff", gridSize: 20 },
       files: {
-        file: {
+        file: asFileData({
           id: "file",
           mimeType: "image/png",
           created: 1,
           version: 1,
           dataURL: "data:image/png;base64,AAAA",
-        },
-      } as any,
+        }),
+      },
     };
-    const replacedFile = {
+    const replacedFile: BinaryFileData = {
       ...original.files.file,
       version: 2,
-      dataURL: "data:image/png;base64,BBBB",
+      dataURL: "data:image/png;base64,BBBB" as BinaryFileData["dataURL"],
     };
 
     expect(replacedFile.dataURL.length).toBe(
@@ -89,7 +103,7 @@ describe("cloud save queue", () => {
     expect(
       getCloudSceneLoadSignatures(original, {
         ...original,
-        files: { file: replacedFile } as any,
+        files: { file: replacedFile },
       }).hasChanges,
     ).toBe(true);
   });
@@ -324,6 +338,46 @@ describe("cloud save queue", () => {
     }
   });
 
+  it("schedules the automatic save 30 seconds after enqueue", async () => {
+    const { persistence } = createPersistence();
+    const savedNames: string[] = [];
+    const queue = new CloudSaveQueue(callbacks, {
+      persistence,
+      saveFilesToCloud: async () => {},
+      saveCloudScene: async (id, data) => {
+        savedNames.push(data.name || "");
+        return { success: true, id, updated_at: Date.now(), revision: 2 };
+      },
+    });
+    const originalSetTimeout = globalThis.setTimeout;
+    const originalClearTimeout = globalThis.clearTimeout;
+    const scheduled: Array<{ callback: () => void; delay?: number }> = [];
+    globalThis.setTimeout = ((callback: () => void, delay?: number) => {
+      scheduled.push({ callback, delay });
+      return scheduled.length as unknown as ReturnType<typeof setTimeout>;
+    }) as typeof setTimeout;
+    globalThis.clearTimeout = (() => {}) as typeof clearTimeout;
+    try {
+      queue.enqueue(snapshot("autosave"));
+      expect(savedNames).toEqual([]);
+      const autosave = scheduled.find((entry) => entry.delay === 30_000);
+      expect(autosave).toBeDefined();
+      globalThis.setTimeout = originalSetTimeout;
+      globalThis.clearTimeout = originalClearTimeout;
+      autosave?.callback();
+      const deadline = Date.now() + 2_000;
+      while (queue.hasPending("scene") && Date.now() < deadline) {
+        await new Promise((resolve) => originalSetTimeout(resolve, 5));
+      }
+      expect(savedNames).toEqual(["autosave"]);
+      expect(queue.hasPending("scene")).toBe(false);
+    } finally {
+      globalThis.setTimeout = originalSetTimeout;
+      globalThis.clearTimeout = originalClearTimeout;
+      queue.dispose();
+    }
+  });
+
   it("keeps drafts from other editor sessions available without applying them", async () => {
     const { persistence, snapshots } = createPersistence();
     snapshots.set("first", {
@@ -554,7 +608,13 @@ describe("cloud save queue", () => {
     const { persistence, snapshots } = createPersistence();
     const old = { id: "old", version: 1 };
     const offline = { id: "offline", version: 1 };
-    let remote: any = {
+    let remote: {
+      id: string;
+      name: string;
+      elements: ReadonlyArray<{ id: string; version?: number }>;
+      appState: Record<string, unknown>;
+      revision: number;
+    } = {
       id: "scene",
       name: "board",
       elements: [old],
@@ -563,7 +623,7 @@ describe("cloud save queue", () => {
     };
     snapshots.set("scene", {
       ...snapshot("board"),
-      elements: [old, offline] as any,
+      elements: [old, offline] as unknown as CloudSaveSnapshot["elements"],
     });
     const queue = new CloudSaveQueue(callbacks, {
       persistence,
@@ -575,8 +635,11 @@ describe("cloud save queue", () => {
     });
     await queue.restoreScene("scene");
     const recovered = queue.getPendingSnapshot("scene")!;
-    const loaded = getCloudSceneRecoveryData(remote, recovered);
-    let canvas = loaded.elements;
+    const loaded = getCloudSceneRecoveryData(
+      remote as unknown as Parameters<typeof getCloudSceneRecoveryData>[0],
+      recovered,
+    );
+    let canvas: Array<{ id: string; version?: number }> = [...loaded.elements];
     queue.setRevision("scene", recovered.baseRevision!);
     await queue.flush("scene");
     expect(canvas.map((element) => element.id)).toEqual(["old", "offline"]);
@@ -584,12 +647,12 @@ describe("cloud save queue", () => {
     queue.enqueue({
       sceneId: "scene",
       name: loaded.name,
-      elements: canvas as any,
+      elements: canvas as unknown as CloudSaveSnapshot["elements"],
       appState: recovered.appState,
       files: {},
     });
     await queue.flush("scene");
-    expect(remote.elements.map((element: any) => element.id)).toEqual([
+    expect(remote.elements.map((element) => element.id)).toEqual([
       "old",
       "offline",
       "new",
@@ -660,13 +723,13 @@ describe("cloud save queue", () => {
       elements: [remoteImage],
       appState: { viewBackgroundColor: "#ffffff", gridSize: 20 },
       files: {
-        file: {
+        file: asFileData({
           id: "file",
           mimeType: "image/png",
           created: 1,
           dataURL: "data:image/png;base64,AA==",
-        },
-      } as any,
+        }),
+      },
     };
 
     // Completing asynchronous attachment hydration should not create a
@@ -1427,12 +1490,15 @@ describe("cloud save queue", () => {
       queue.enqueue({
         sceneId: "large_scene",
         name: "大图恢复测试",
-        elements: [{ id: "rect_1", type: "rectangle" }] as any,
+        elements: [
+          { id: "rect_1", type: "rectangle" },
+        ] as unknown as CloudSaveSnapshot["elements"],
         appState: { viewBackgroundColor: "#ffffff", gridSize: 20 },
         files: {
           large_file: {
-            id: "large_file" as any,
-            dataURL: `data:image/png;base64,${largePayload}` as any,
+            id: "large_file" as unknown as FileId,
+            dataURL:
+              `data:image/png;base64,${largePayload}` as BinaryFileData["dataURL"],
             mimeType: "image/png",
             created: 1,
           },
@@ -1492,12 +1558,12 @@ describe("cloud save queue", () => {
         name: "durable",
         elements: [
           { id: "image", type: "image", fileId: "file", isDeleted: false },
-        ] as any,
+        ] as unknown as CloudSaveSnapshot["elements"],
         appState: { viewBackgroundColor: "#ffffff", gridSize: 20 },
         files: {
           file: {
-            id: "file" as any,
-            dataURL: "data:image/png;base64,AAAA" as any,
+            id: "file" as unknown as FileId,
+            dataURL: "data:image/png;base64,AAAA" as BinaryFileData["dataURL"],
             mimeType: "image/png",
             created: 1,
             version: 1,

@@ -75,7 +75,10 @@ const getConfig = (outdir: string): BuildOptions => ({
   },
 });
 
-function buildDev(config: BuildOptions, envVars: Record<string, any>) {
+function buildDev(
+  config: BuildOptions,
+  envVars: Record<string, string | boolean>,
+) {
   return build({
     ...config,
     sourcemap: true,
@@ -85,7 +88,10 @@ function buildDev(config: BuildOptions, envVars: Record<string, any>) {
   });
 }
 
-function buildProd(config: BuildOptions, envVars: Record<string, any>) {
+function buildProd(
+  config: BuildOptions,
+  envVars: Record<string, string | boolean>,
+) {
   return build({
     ...config,
     minify: true,

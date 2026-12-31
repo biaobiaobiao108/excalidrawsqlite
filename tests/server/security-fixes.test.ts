@@ -16,7 +16,7 @@ const makeRuntime = (overrides: { nodeEnv?: string; trustProxy?: boolean }) =>
       nodeEnv: overrides.nodeEnv ?? "production",
       trustProxy: overrides.trustProxy ?? false,
     },
-  }) as any;
+  }) as unknown as Parameters<typeof isSecureRequest>[0];
 
 describe("server security hardening", () => {
   it("refuses a non-loopback bind without password or explicit anonymous mode", () => {

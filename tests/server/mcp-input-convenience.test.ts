@@ -10,6 +10,7 @@ import { createMcpRequestHandler } from "../../server/mcp";
 import { createRequestHandler } from "../../server/routes";
 import { createRuntime } from "../../server/runtime";
 import { createServerConfig } from "../../server/config";
+import type { McpData } from "./mcp-test-helpers";
 
 it("supports local linear origins and default tag replacement through the public SDK", async () => {
   const directory = path.join(
@@ -43,7 +44,7 @@ it("supports local linear origins and default tag replacement through the public
     const response = await client.callTool({ name, arguments: args });
     expect(response.isError).not.toBe(true);
     expect(response.structuredContent).toMatchObject({ ok: true });
-    return response.structuredContent as Record<string, any>;
+    return response.structuredContent as McpData;
   };
   try {
     await client.connect(transport);
