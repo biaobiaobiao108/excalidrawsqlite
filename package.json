@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "excalidraw-monorepo",
-  "version": "1.12.13",
+  "version": "1.12.14",
   "packageManager": "bun@1.5.0",
   "workspaces": [
     "excalidraw-app",
