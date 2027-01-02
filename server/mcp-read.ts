@@ -4,13 +4,16 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 export const compactDrawingElements = (
   current: readonly ExcalidrawElement[],
 ) => {
-  const active = current.filter((element) => !element.isDeleted);
-  const map = new Map(active.map((element) => [element.id, element]));
+  const byId = new Map<string, ExcalidrawElement>();
+  for (const element of current) {
+    if (!element.isDeleted) byId.set(element.id, element);
+  }
   const labels = new Map<string, ExcalidrawElement & { type: "text" }>();
   const labelOwners = new Map<string, string>();
-  for (const element of active) {
+  for (const element of current) {
+    if (element.isDeleted) continue;
     if (element.type !== "text" || !element.containerId) continue;
-    const owner = map.get(element.containerId);
+    const owner = byId.get(element.containerId);
     if (
       !owner?.boundElements?.some(
         (bound) => bound.type === "text" && bound.id === element.id,
@@ -22,50 +25,46 @@ export const compactDrawingElements = (
     labels.set(owner.id, element);
     labelOwners.set(element.id, owner.id);
   }
-  const elements = active
-    .filter((element) => !labelOwners.has(element.id))
-    .map((element) => {
-      const label = labels.get(element.id);
-      const fields = element as unknown as Record<string, unknown>;
-      return {
-        id: element.id,
-        type: element.type,
-        x: element.x,
-        y: element.y,
-        width: element.width,
-        height: element.height,
-        ...(element.angle
-          ? { rotation: Number(((element.angle * 180) / Math.PI).toFixed(10)) }
-          : {}),
-        ...(label
-          ? { text: label.originalText, labelId: label.id }
-          : element.type === "text"
-            ? {
-                text: element.originalText,
-                ...(element.containerId
-                  ? { containerId: element.containerId }
-                  : {}),
-              }
-            : {}),
-        ...("points" in element ? { points: element.points } : {}),
-        ...(element.type === "arrow"
-          ? {
-              ...(element.startBinding
-                ? {
-                    startBinding: { elementId: element.startBinding.elementId },
-                  }
-                : {}),
-              ...(element.endBinding
-                ? { endBinding: { elementId: element.endBinding.elementId } }
-                : {}),
-              startArrowhead: element.startArrowhead,
-              endArrowhead: element.endArrowhead,
-            }
-          : {}),
-        ...(element.frameId ? { frameId: element.frameId } : {}),
-        ...(typeof fields.name === "string" ? { name: fields.name } : {}),
-        ...(typeof fields.link === "string" ? { link: fields.link } : {}),
-      };
-    });
+  const elements: Record<string, unknown>[] = [];
+  for (const element of current) {
+    if (element.isDeleted || labelOwners.has(element.id)) continue;
+    const label = labels.get(element.id);
+    const fields = element as unknown as Record<string, unknown>;
+    const projected: Record<string, unknown> = {
+      id: element.id,
+      type: element.type,
+      x: element.x,
+      y: element.y,
+      width: element.width,
+      height: element.height,
+    };
+    if (element.angle) {
+      projected.rotation = Number(
+        ((element.angle * 180) / Math.PI).toFixed(10),
+      );
+    }
+    if (label) {
+      projected.text = label.originalText;
+      projected.labelId = label.id;
+    } else if (element.type === "text") {
+      projected.text = element.originalText;
+      if (element.containerId) projected.containerId = element.containerId;
+    }
+    if ("points" in element) projected.points = element.points;
+    if (element.type === "arrow") {
+      if (element.startBinding) {
+        projected.startBinding = { elementId: element.startBinding.elementId };
+      }
+      if (element.endBinding) {
+        projected.endBinding = { elementId: element.endBinding.elementId };
+      }
+      projected.startArrowhead = element.startArrowhead;
+      projected.endArrowhead = element.endArrowhead;
+    }
+    if (element.frameId) projected.frameId = element.frameId;
+    if (typeof fields.name === "string") projected.name = fields.name;
+    if (typeof fields.link === "string") projected.link = fields.link;
+    elements.push(projected);
+  }
   return { elements, labelOwners };
 };

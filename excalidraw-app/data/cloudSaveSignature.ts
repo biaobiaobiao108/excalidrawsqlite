@@ -15,38 +15,53 @@ export const getCloudPersistenceSignature = (
   elements: readonly FileReferenceElement[],
   appState: Pick<AppState, "viewBackgroundColor" | "gridSize">,
   files: BinaryFiles,
-  fileIds = elements
-    .filter(
-      (element) =>
+  fileIds?: readonly FileId[],
+) => {
+  // Excalidraw increments version/versionNonce for every persisted element
+  // change. Avoid serializing full element geometry and image data URLs on
+  // every pointer move; the autosave queue only needs a change fingerprint.
+  // Stream the same JSON shape field by field instead of allocating a tuple
+  // array per element and per file before one whole-object stringify.
+  const scalar = (value: unknown) =>
+    value === undefined ? "null" : (JSON.stringify(value) ?? "null");
+  const parts: string[] = [`{"name":${scalar(name)},"elements":[`];
+  for (let i = 0; i < elements.length; i++) {
+    const element = elements[i];
+    if (i) parts.push(",");
+    parts.push(
+      `[${scalar(element?.id)},${scalar(element?.version)},${scalar(
+        element?.versionNonce,
+      )},${scalar(element?.isDeleted)}]`,
+    );
+  }
+  parts.push(`],"appState":${JSON.stringify(appState)},"files":[`);
+  const appendFile = (fileId: FileId, first: boolean) => {
+    const file = files[fileId];
+    if (!first) parts.push(",");
+    parts.push(
+      `[${scalar(fileId)},${scalar(file?.mimeType)},${scalar(
+        file?.created,
+      )},${scalar(file?.version)},${scalar(file?.dataURL?.length)}]`,
+    );
+  };
+  if (fileIds) {
+    for (let i = 0; i < fileIds.length; i++) appendFile(fileIds[i], i === 0);
+  } else {
+    let first = true;
+    for (const element of elements) {
+      if (
         element?.type === "image" &&
         element.isDeleted !== true &&
-        typeof element.fileId === "string",
-    )
-    .map((element) => element.fileId as FileId),
-) =>
-  JSON.stringify({
-    name,
-    // Excalidraw increments version/versionNonce for every persisted element
-    // change. Avoid serializing full element geometry and image data URLs on
-    // every pointer move; the autosave queue only needs a change fingerprint.
-    elements: elements.map((element) => [
-      element.id,
-      element.version,
-      element.versionNonce,
-      element.isDeleted,
-    ]),
-    appState,
-    files: fileIds.map((fileId: FileId) => {
-      const file = files[fileId];
-      return [
-        fileId,
-        file?.mimeType,
-        file?.created,
-        file?.version,
-        file?.dataURL?.length,
-      ];
-    }),
-  });
+        typeof element.fileId === "string"
+      ) {
+        appendFile(element.fileId as FileId, first);
+        first = false;
+      }
+    }
+  }
+  parts.push("]}");
+  return parts.join("");
+};
 
 export const getCloudSceneLoadSignatures = (
   remoteScene: CloudScenePersistenceSignatureInput,

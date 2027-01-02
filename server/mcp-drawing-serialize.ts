@@ -4,7 +4,11 @@ import type {
   ExcalidrawElement,
   ExcalidrawTextElement,
 } from "@excalidraw/element/types";
-import { drawingElementSchema, style, type Spec } from "./mcp-drawing-schema";
+import {
+  drawingElementSchema,
+  writableStyleKeys,
+  type Spec,
+} from "./mcp-drawing-schema";
 
 export const compactElement = (element: ExcalidrawElement) => {
   const fields = element as unknown as Record<string, unknown>;
@@ -57,12 +61,10 @@ export const inputDrawingElements = (current: readonly ExcalidrawElement[]) => {
   }[] = [];
   const writableStyle = (element: ExcalidrawElement) => ({
     ...Object.fromEntries(
-      Object.keys(style)
-        .filter((key) => !["rotation", "roundness"].includes(key))
-        .map((key) => [
-          key,
-          (element as unknown as Record<string, unknown>)[key],
-        ]),
+      writableStyleKeys.map((key) => [
+        key,
+        (element as unknown as Record<string, unknown>)[key],
+      ]),
     ),
     roundness: element.roundness,
     // Degrees are the public input protocol; discard conversion noise while
@@ -193,22 +195,30 @@ export const inputDrawingElements = (current: readonly ExcalidrawElement[]) => {
   }
   // A projected arrow must not reference a target omitted from the projection.
   // Remove dependent arrows transitively, reporting all missing elements.
+  const arrowIds: string[] = [];
+  const bindings = new Map<string, string[]>();
+  for (const [id, spec] of candidates) {
+    if (spec.type !== "arrow") continue;
+    let list = bindings.get(id);
+    if (!list) {
+      list = [];
+      bindings.set(id, list);
+    }
+    arrowIds.push(id);
+    for (const bound of [spec.startBinding, spec.endBinding]) {
+      if (bound) list.push(bound.elementId);
+    }
+  }
   let changed = true;
   while (changed) {
     changed = false;
-    const available = new Set([
-      ...candidates.keys(),
-      ...[...foldedLabels]
-        .filter(([, parentId]) => candidates.has(parentId))
-        .map(([labelId]) => labelId),
-    ]);
-    for (const [id, spec] of candidates) {
-      if (
-        spec.type === "arrow" &&
-        [spec.startBinding, spec.endBinding].some(
-          (bound) => bound && !available.has(bound.elementId),
-        )
-      ) {
+    const available = new Set<string>(candidates.keys());
+    for (const [labelId, parentId] of foldedLabels) {
+      if (candidates.has(parentId)) available.add(labelId);
+    }
+    for (const id of arrowIds) {
+      if (!candidates.has(id)) continue;
+      if (!bindings.get(id)!.every((target) => available.has(target))) {
         candidates.delete(id);
         unsupported.add(id);
         warnings.push({

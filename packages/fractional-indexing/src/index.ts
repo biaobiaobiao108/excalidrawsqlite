@@ -110,7 +110,25 @@ export function validateOrderKey(
   key: string,
   digits: string = BASE_62_DIGITS,
 ): void {
-  const validChars = key.split("").every((char) => digits.includes(char));
+  // Hot path: syncInvalidIndices validates every element on large scenes.
+  // BASE_62_DIGITS is [0-9A-Za-z]; check ranges without allocating per char.
+  let validChars: boolean;
+  if (digits === BASE_62_DIGITS) {
+    validChars = true;
+    for (let i = 0; i < key.length; i++) {
+      const code = key.charCodeAt(i);
+      const valid =
+        (code >= 48 && code <= 57) ||
+        (code >= 65 && code <= 90) ||
+        (code >= 97 && code <= 122);
+      if (!valid) {
+        validChars = false;
+        break;
+      }
+    }
+  } else {
+    validChars = key.split("").every((char) => digits.includes(char));
+  }
   if (key === `A${digits[0].repeat(26)}` || !validChars) {
     throw new Error(`invalid order key: ${key}`);
   }

@@ -33,7 +33,7 @@ import { estimateTextLineWidth } from "./mcp-text-metrics";
 import {
   coordinate,
   isAutomaticArrow,
-  style,
+  writableStyleKeys,
   type Spec,
   type Update,
 } from "./mcp-drawing-schema";
@@ -60,12 +60,8 @@ export const props = (
       ? { groupIds: spec.groupId === null ? [] : [spec.groupId] }
       : {}),
   ...Object.fromEntries(
-    Object.keys(style)
-      .filter(
-        (key) =>
-          !["rotation", "roundness"].includes(key) &&
-          (spec as Record<string, unknown>)[key] !== undefined,
-      )
+    writableStyleKeys
+      .filter((key) => (spec as Record<string, unknown>)[key] !== undefined)
       .map((key) => [key, (spec as Record<string, unknown>)[key]]),
   ),
   ...(spec.rotation === undefined
@@ -200,7 +196,10 @@ export const connect = (
   requests: readonly (Spec | Update)[],
   autoPlace = false,
 ) => {
-  const map = new Map(elements.map((e) => [e.id, e]));
+  const map = new Map<string, ExcalidrawElement>();
+  for (const element of elements) {
+    map.set(element.id, element);
+  }
   for (const request of requests) {
     const arrow = map.get(request.id!);
     if (autoPlace && isAutomaticArrow(request)) {
@@ -532,34 +531,56 @@ export const connect = (
     if (arrow.type !== "arrow") {
       continue;
     }
-    const targets = new Set<string>();
-    if (arrow.startBinding?.elementId) {
-      targets.add(arrow.startBinding.elementId);
-    }
-    if (arrow.endBinding?.elementId) {
-      targets.add(arrow.endBinding.elementId);
-    }
-    for (const targetId of targets) {
-      const arrowIds = arrowIdsByTarget.get(targetId);
+    const startId = arrow.startBinding?.elementId;
+    const endId = arrow.endBinding?.elementId;
+    if (startId) {
+      const arrowIds = arrowIdsByTarget.get(startId);
       if (arrowIds) {
         arrowIds.push(arrow.id);
       } else {
-        arrowIdsByTarget.set(targetId, [arrow.id]);
+        arrowIdsByTarget.set(startId, [arrow.id]);
+      }
+    }
+    if (endId && endId !== startId) {
+      const arrowIds = arrowIdsByTarget.get(endId);
+      if (arrowIds) {
+        arrowIds.push(arrow.id);
+      } else {
+        arrowIdsByTarget.set(endId, [arrow.id]);
       }
     }
   }
   for (const element of map.values()) {
-    const bound = (element.boundElements || []).filter(
-      (b) => b.type !== "arrow",
-    );
-    for (const arrowId of arrowIdsByTarget.get(element.id) || []) {
-      bound.push({ type: "arrow", id: arrowId });
-    }
-    if (JSON.stringify(bound) !== JSON.stringify(element.boundElements || []))
+    const existing = element.boundElements || [];
+    const arrowIds = arrowIdsByTarget.get(element.id);
+    if (!arrowIds?.length) {
+      if (!existing.some((b) => b.type === "arrow")) {
+        continue;
+      }
+      const bound = existing.filter((b) => b.type !== "arrow");
       map.set(
         element.id,
         newElementWith(element, { boundElements: bound.length ? bound : null }),
       );
+      continue;
+    }
+    const bound = existing.filter((b) => b.type !== "arrow");
+    for (const arrowId of arrowIds) {
+      bound.push({ type: "arrow", id: arrowId });
+    }
+    const unchanged =
+      bound.length === existing.length &&
+      bound.every(
+        (entry, index) =>
+          entry.id === existing[index].id &&
+          entry.type === existing[index].type,
+      );
+    if (!unchanged) {
+      map.set(
+        element.id,
+        newElementWith(element, { boundElements: bound.length ? bound : null }),
+      );
+    }
   }
   return elements.map((e) => map.get(e.id)!);
 };

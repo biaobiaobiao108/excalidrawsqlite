@@ -219,8 +219,11 @@ export const syncMovedIndices = (
 export const syncInvalidIndices = <T extends ExcalidrawElement>(
   elements: readonly T[],
 ): Ordered<T>[] => {
-  const elementsMap = arrayToMap(elements);
   const indicesGroups = getInvalidIndicesGroups(elements);
+  if (!indicesGroups.length) {
+    return elements as Ordered<T>[];
+  }
+  const elementsMap = arrayToMap(elements);
   const elementsUpdates = generateIndices(elements, indicesGroups);
 
   for (const [element, { index }] of elementsUpdates) {

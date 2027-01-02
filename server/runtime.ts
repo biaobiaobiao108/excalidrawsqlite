@@ -26,11 +26,20 @@ export const createRuntime = (options: {
     fs.accessSync(path.dirname(dbPath), fs.constants.W_OK);
     fs.accessSync(filesDir, fs.constants.W_OK);
     db = new Database(dbPath, { create: true });
+    // A search scans every row, so lowercasing the query per row repeated the
+    // same work thousands of times. Queries are bound per statement and calls
+    // are synchronous, so a single-entry memo of the last query is exact.
+    let lastQuery: string | undefined;
+    let lastQueryLower: string | undefined;
     db.function("unicode_contains", { deterministic: true }, (value, query) => {
       if (typeof value !== "string" || typeof query !== "string") {
         return 0;
       }
-      return Number(value.toLowerCase().includes(query.toLowerCase()));
+      if (query !== lastQuery) {
+        lastQuery = query;
+        lastQueryLower = query.toLowerCase();
+      }
+      return Number(value.toLowerCase().includes(lastQueryLower!));
     });
     initializeDatabase(db);
 

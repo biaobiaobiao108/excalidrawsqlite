@@ -80,24 +80,46 @@ export const inspectDrawingOverlaps = (
   };
   if (before.length > SCENE_LIMIT || after.length > SCENE_LIMIT)
     incomplete("场景超过 50000 个图元，检测范围已截断");
-  const previous = new Map(
-    before.slice(0, SCENE_LIMIT).map((element) => [element.id, element]),
-  );
   const selected = new Set(changedIds.slice(0, 1000));
   if (changedIds.length > 1000)
     incomplete("变更超过 1000 个图元，检测范围已截断");
-  const candidates = after.slice(0, SCENE_LIMIT).filter((element) => {
-    if (!selected.has(element.id) || !eligible(element)) return false;
+  // Only changed elements need their previous geometry; collecting the whole
+  // previous scene into a Map cost more than the checks on large boards.
+  const previous = new Map<string, ExcalidrawElement>();
+  const beforeLimit = Math.min(before.length, SCENE_LIMIT);
+  for (let i = 0; i < beforeLimit; i++) {
+    const element = before[i];
+    if (selected.has(element.id)) previous.set(element.id, element);
+  }
+  // Stationary partners need their previous geometry only when a pair actually
+  // overlaps enough to warn, so build the full map lazily and at most once.
+  let previousAll: Map<string, ExcalidrawElement> | undefined;
+  const previousOf = (id: string) => {
+    if (selected.has(id)) return previous.get(id);
+    if (!previousAll) {
+      previousAll = new Map();
+      for (let i = 0; i < beforeLimit; i++) {
+        previousAll.set(before[i].id, before[i]);
+      }
+    }
+    return previousAll.get(id);
+  };
+  const candidates: ExcalidrawElement[] = [];
+  const afterLimit = Math.min(after.length, SCENE_LIMIT);
+  for (let i = 0; i < afterLimit; i++) {
+    const element = after[i];
+    if (!selected.has(element.id) || !eligible(element)) continue;
     const old = previous.get(element.id);
-    return (
+    if (
       !old ||
-      ["x", "y", "width", "height", "angle"].some(
-        (key) =>
-          old[key as keyof ExcalidrawElement] !==
-          element[key as keyof ExcalidrawElement],
-      )
-    );
-  });
+      old.x !== element.x ||
+      old.y !== element.y ||
+      old.width !== element.width ||
+      old.height !== element.height ||
+      old.angle !== element.angle
+    )
+      candidates.push(element);
+  }
   if (!candidates.length)
     return {
       warnings: [] as {
@@ -117,7 +139,8 @@ export const inspectDrawingOverlaps = (
   const index = new Map<string, ExcalidrawElement[]>();
   const largeElements: ExcalidrawElement[] = [];
   const boxMap = new Map<string, Box>();
-  for (const element of after.slice(0, SCENE_LIMIT)) {
+  for (let i = 0; i < afterLimit; i++) {
+    const element = after[i];
     if (!eligible(element)) continue;
     const box = bounds(element);
     if (!box) {
@@ -178,7 +201,7 @@ export const inspectDrawingOverlaps = (
         const ratio = overlap(box, boxMap.get(other.id)!);
         if (ratio < 0.8) continue;
         const old = previous.get(element.id),
-          oldOther = previous.get(other.id);
+          oldOther = previousOf(other.id);
         const oldBox = old && bounds(old),
           oldOtherBox = oldOther && bounds(oldOther);
         if (

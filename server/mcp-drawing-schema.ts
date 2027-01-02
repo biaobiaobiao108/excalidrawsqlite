@@ -79,6 +79,11 @@ export const style = {
     .optional()
     .describe("旋转角度，单位度，默认 0"),
 };
+const WRITABLE_STYLE_KEYS: string[] = [];
+for (const key of Object.keys(style)) {
+  if (key !== "rotation" && key !== "roundness") WRITABLE_STYLE_KEYS.push(key);
+}
+export const writableStyleKeys: readonly string[] = WRITABLE_STYLE_KEYS;
 const binding = z
   .object({
     elementId: idSchema,

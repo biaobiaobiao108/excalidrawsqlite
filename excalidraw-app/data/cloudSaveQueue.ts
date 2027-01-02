@@ -861,28 +861,58 @@ export class CloudSaveQueue {
       remote.appState.viewBackgroundColor ===
         snapshot.appState.viewBackgroundColor &&
       remote.appState.gridSize === snapshot.appState.gridSize &&
-      this.stableSerialize(remote.elements) ===
-        this.stableSerialize(snapshot.elements)
+      this.elementsEqual(remote.elements, snapshot.elements)
     );
   }
 
-  private stableSerialize(value: unknown): string {
-    if (Array.isArray(value)) {
-      return `[${value.map((item) => this.stableSerialize(item)).join(",")}]`;
+  // Structural equality with the same semantics as the previous
+  // sorted-key serialization (undefined-valued keys ignored, array order
+  // significant) without materializing two whole-scene strings or sorting
+  // every element's keys.
+  private elementsEqual(left: unknown, right: unknown): boolean {
+    if (left === right) return true;
+    if (
+      typeof left === "number" &&
+      typeof right === "number" &&
+      Number.isNaN(left) &&
+      Number.isNaN(right)
+    )
+      return true;
+    if (Array.isArray(left) && Array.isArray(right)) {
+      if (left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i++) {
+        if (!this.elementsEqual(left[i], right[i])) return false;
+      }
+      return true;
     }
-    if (value && typeof value === "object") {
-      return `{${Object.keys(value)
-        .sort()
-        .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
-        .map(
-          (key) =>
-            `${JSON.stringify(key)}:${this.stableSerialize(
-              (value as Record<string, unknown>)[key],
-            )}`,
+    if (
+      left &&
+      right &&
+      typeof left === "object" &&
+      typeof right === "object" &&
+      !Array.isArray(left) &&
+      !Array.isArray(right)
+    ) {
+      const leftRecord = left as Record<string, unknown>;
+      const rightRecord = right as Record<string, unknown>;
+      let leftCount = 0;
+      for (const key of Object.keys(leftRecord)) {
+        if (leftRecord[key] === undefined) continue;
+        leftCount++;
+        if (
+          !(key in rightRecord) ||
+          rightRecord[key] === undefined ||
+          !this.elementsEqual(leftRecord[key], rightRecord[key])
         )
-        .join(",")}}`;
+          return false;
+      }
+      let rightCount = 0;
+      for (const key of Object.keys(rightRecord)) {
+        if (rightRecord[key] !== undefined) rightCount++;
+      }
+      return leftCount === rightCount;
     }
-    return JSON.stringify(value) ?? "undefined";
+    return false;
   }
 
   private async markSnapshotSaved(
